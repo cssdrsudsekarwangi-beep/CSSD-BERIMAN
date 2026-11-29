@@ -2990,19 +2990,16 @@ const daftarAkun = [
   { username: "dwi",    password: "CSSD-10", nama: "Dwi",    role: "pelaksana" },
   { username: "yana",   password: "CSSD-11", nama: "Yana",   role: "pelaksana" }
 ];
-
-form.onsubmit = async function(e){
+form.onsubmit = function(e){
   e.preventDefault();
   const username = document.getElementById("user").value.trim().toLowerCase();
-  const password = pass.value;
-  penggunaAktif = daftarAkun.find(a => a.username === username);
-  if(!penggunaAktif){ msg.innerText = "Username atau kata sandi tidak sesuai."; return; }
+  const password = pass.value.trim();
 
+  penggunaAktif = daftarAkun.find(a => a.username === username);
   if(!penggunaAktif || penggunaAktif.password !== password){
     msg.innerText = "Username atau kata sandi tidak sesuai.";
     return;
   }
-
 
   msg.innerText = "";
   document.getElementById("login").style.display = "none";
@@ -3014,24 +3011,27 @@ form.onsubmit = async function(e){
     const el = document.getElementById(id);
     if(el) el.value = penggunaAktif.nama;
   });
-  if(penggunaAktif.role === "admin"){
-    document.getElementById("homeKartuQr").style.display = "flex";
+
+  const btnQr = document.getElementById("homeKartuQr");
+  if(btnQr){
+    btnQr.style.display = penggunaAktif.role === "admin" ? "flex" : "none";
   }
+
   tutupSemuaSubmenuKeBeranda();
   refreshAllViews();
 };
 
-async function keluarCssd(){
-  if(penggunaAktif?.email){
-    try{ await signOut(firebaseAuth); }catch(e){}
-  }
+function keluarCssd(){
   penggunaAktif = null;
+  const btnQr = document.getElementById("homeKartuQr");
+  if(btnQr) btnQr.style.display = "none";
   document.getElementById("dashboard").style.display = "none";
   document.getElementById("login").style.display = "flex";
   pass.value = "";
   document.getElementById("user").value = "";
 }
 document.getElementById("homeLogoutBtn").onclick = keluarCssd;
+
 
 document.getElementById("homePermintaanCssd").onclick = function(){ bukaSubmenuDariBeranda("isiPermintaanCssd"); renderPermintaanCssd(); };
 document.getElementById("tutupPermintaanCssd").onclick = tutupSemuaSubmenuKeBeranda;
