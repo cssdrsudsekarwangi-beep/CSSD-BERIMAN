@@ -830,28 +830,25 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
       <h3>Menu Utama</h3>
 
       <div class="home-grid">
-        <!-- 1. Permintaan Ruangan + Badge + Konfirmasi Otomatis -->
         <button class="home-card card-permintaan" id="homePermintaanCssd" type="button">
           <span id="badgePermintaanCssd" class="menu-badge tabular-nums">0</span>
           <span class="home-icon">📥</span>
           <strong>Permintaan Ruangan</strong>
         </button>
 
-        <!-- 2. Penerimaan Alat Kotor (Kartu bersih tanpa sub-teks) -->
         <button class="home-card card-penerimaan" id="homePenerimaan" type="button">
           <span id="badgeKotorCssd" class="menu-badge tabular-nums">0</span>
           <span class="home-icon">🧺</span>
           <strong>Penerimaan Alat Kotor</strong>
         </button>
 
-        <!-- 3. Proses CSSD (Dekontaminasi - Packing - Sterilisasi disatukan & dibuat simpel) -->
         <button class="home-card card-proses-cssd" id="homeProsesCssd" type="button">
           <span class="home-icon">⚙️</span>
           <strong>Proses CSSD</strong>
         </button>
       </div>
 
-      <!-- MENU PENDUKUNG (Suhu, Mutu, Reuse tetap dipertahankan + Rekap & Master/QR) -->
+      <!-- MENU PENDUKUNG -->
       <h3 class="home-support-title">Menu Pendukung</h3>
 
       <div class="home-grid home-grid-support">
@@ -920,7 +917,6 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
             <select id="retUnitSelect" onchange="renderPinjamanRuanganHariIni()" required></select>
           </div>
 
-          <!-- Menampilkan daftar permintaan/peminjaman hari ini (termasuk jika 2x permintaan) -->
           <div id="daftarPinjamanHariIniBox" class="field-ui"></div>
 
           <div class="grid-2-ui">
@@ -995,7 +991,7 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
       <button class="logout" id="tutupProsesCssd" type="button">Kembali ke Menu Utama</button>
     </div>
 
-    <!-- ==================== MENU PENDUKUNG (DIPERTAHANKAN) ==================== -->
+    <!-- ==================== MENU PENDUKUNG ==================== -->
     <div id="isiSuhu" style="display:none;">
       <h3>🌡️ Suhu &amp; Kelembaban</h3>
       <p style="text-align:center;color:#8b7562;">Monitoring suhu dan kelembaban area CSSD.</p>
@@ -1143,7 +1139,7 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
       <button class="logout" id="tutupKartuQr" type="button">Kembali ke Menu Utama</button>
     </div>
 
-    <!-- ==================== LAPORAN & REKAP (HARIAN / BULANAN / DIAGRAM / PDF) ==================== -->
+    <!-- ==================== LAPORAN & REKAP ==================== -->
     <div id="isiLaporan" style="display:none;">
       <h3>📊 Laporan &amp; Rekap</h3>
       <p class="muted-ui" style="text-align:center;margin:0 0 12px;">Rekapan harian &amp; bulanan seluruh kegiatan, diagram &amp; cetak PDF hemat kertas.</p>
@@ -1170,7 +1166,7 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
       <button class="logout" id="tutupLaporan" type="button">Kembali ke Menu Utama</button>
     </div>
 
-    <!-- Elemen tersembunyi untuk kompatibilitas script lama -->
+    <!-- Elemen tersembunyi untuk kompatibilitas -->
     <div style="display:none;">
       <span class="badge"></span><h2></h2><p></p><hr><h3></h3>
       <button id="btnBeranda"></button><button id="btnAktivitas"></button><button id="btnKelolaAkun"></button>
@@ -1195,7 +1191,7 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js";
-import { getFirestore, collection, addDoc, getDocs, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+import { getFirestore, collection, addDoc, getDocs, doc, updateDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBj2mYrTvHzVgVacGRUmchDjSa1H9-3OAw",
@@ -1277,8 +1273,15 @@ const UNIT_QR_LIST = [
   { unit: "RUANGAN LAINNYA", token: "CSSD-LAINNYA-8024" }
 ];
 
-const STORAGE_KEY = "cssd_beriman_state_v2";
-const todayISO = () => new Date().toISOString().slice(0, 10);
+const STORAGE_KEY = "cssd_beriman_state_v3";
+
+function localDateISO(d = new Date()){
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+const todayISO = () => localDateISO(new Date());
 const nowJamWib = () => new Date().toLocaleTimeString("id-ID", { hour12: false }) + " WIB";
 
 let state = null;
@@ -1291,6 +1294,7 @@ function getDefaultState() {
     permintaan: [
       {
         id: "REQ-01",
+        docId: "",
         tanggal: tgl,
         jam: "08:00:00 WIB",
         unit: "NAS 1",
@@ -1300,20 +1304,8 @@ function getDefaultState() {
         items: [{ namaAlat: "SET GV", jumlahDiminta: 2, jumlahDikonfirmasi: 2 }],
         status: "Terkonfirmasi 🔥👍🏽",
         petugasKonfirmasi: "Dudung",
-        waktuKonfirmasi: "08:05:00 WIB"
-      },
-      {
-        id: "REQ-02",
-        tanggal: tgl,
-        jam: "09:30:00 WIB",
-        unit: "NAS 1",
-        prioritas: "Rutin",
-        pemohon: "Ns. Rika",
-        catatan: "",
-        items: [{ namaAlat: "SET HECTING", jumlahDiminta: 1, jumlahDikonfirmasi: 1 }],
-        status: "Menunggu Konfirmasi",
-        petugasKonfirmasi: "",
-        waktuKonfirmasi: ""
+        waktuKonfirmasi: "08:05:00 WIB",
+        createdAtMs: 1
       }
     ],
     pengembalian: [
@@ -1333,16 +1325,7 @@ function getDefaultState() {
         catatan: ""
       }
     ],
-    prosesCssd: [
-      {
-        id: "PRC-01",
-        tanggal: tgl,
-        jam: "09:20:00 WIB",
-        verifikasi: "Sesuai",
-        catatan: "",
-        petugasCssd: "Dudung"
-      }
-    ]
+    prosesCssd: []
   };
 }
 
@@ -1425,6 +1408,46 @@ function isiSemuaDropdown32Unit(){
 
 loadState();
 isiSemuaDropdown32Unit();
+
+/* ===== LISTENER REALTIME FIRESTORE UNTUK PERMINTAAN RUANGAN ===== */
+try{
+  const qPermintaan = query(collection(firebaseDb, "permintaan_ruangan"), orderBy("createdAtMs", "desc"));
+  onSnapshot(qPermintaan, (snap) => {
+    const cloudList = [];
+    snap.forEach(d => {
+      const data = d.data();
+      cloudList.push({
+        docId: d.id,
+        id: data.id || d.id,
+        tanggal: data.tanggal || todayISO(),
+        jam: data.jam || "",
+        unit: data.unit || "",
+        prioritas: data.prioritas || "Rutin",
+        pemohon: data.pemohon || "-",
+        catatan: data.catatan || "",
+        items: Array.isArray(data.items) ? data.items : [],
+        status: data.status || "Menunggu Konfirmasi",
+        petugasKonfirmasi: data.petugasKonfirmasi || "",
+        waktuKonfirmasi: data.waktuKonfirmasi || "",
+        createdAtMs: data.createdAtMs || 0
+      });
+    });
+
+    // Gabungkan data cloud + lokal unik berdasarkan id
+    const mapById = new Map();
+    cloudList.forEach(item => mapById.set(item.id, item));
+    (state.permintaan || []).forEach(item => {
+      if(!mapById.has(item.id)) mapById.set(item.id, item);
+    });
+    state.permintaan = [...mapById.values()].sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+    saveState();
+    refreshAllViews();
+  }, (err) => {
+    console.warn("Firestore snapshot permintaan_ruangan pakai fallback lokal:", err);
+  });
+}catch(e){
+  console.warn("Firestore init listener error:", e);
+}
 
 /* ===== PORTAL RUANGAN ===== */
 function setLocalDatetime(elId){
@@ -1554,7 +1577,7 @@ window.tambahBarisPermintaan = function(){
   document.getElementById("reqItemsContainer").appendChild(row);
 };
 
-window.submitPermintaanRuangan = function(e){
+window.submitPermintaanRuangan = async function(e){
   e.preventDefault();
   if(!currentSession?.unit) return;
   const rows = [...document.querySelectorAll("#reqItemsContainer .item-row-ui")];
@@ -1567,11 +1590,14 @@ window.submitPermintaanRuangan = function(e){
   if(!items.length) return alert("Pilih minimal 1 set/alat.");
 
   const waktuRaw = document.getElementById("reqWaktuInput").value || "";
+  const tglBagian = waktuRaw.includes("T") ? waktuRaw.split("T")[0] : todayISO();
   const jamBagian = waktuRaw.includes("T") ? (waktuRaw.split("T")[1] + ":00 WIB") : nowJamWib();
+  const nowMs = Date.now();
 
-  state.permintaan.unshift({
-    id: "REQ-" + String(Date.now()).slice(-4),
-    tanggal: todayISO(),
+  const newReq = {
+    id: "REQ-" + String(nowMs).slice(-6),
+    docId: "",
+    tanggal: tglBagian,
     jam: jamBagian,
     unit: currentSession.unit,
     prioritas: document.getElementById("reqPrioritasInput").value,
@@ -1580,41 +1606,61 @@ window.submitPermintaanRuangan = function(e){
     items,
     status: "Menunggu Konfirmasi",
     petugasKonfirmasi: "",
-    waktuKonfirmasi: ""
-  });
+    waktuKonfirmasi: "",
+    createdAtMs: nowMs
+  };
+
+  state.permintaan.unshift(newReq);
   saveState();
+
+  try{
+    const docRef = await addDoc(collection(firebaseDb, "permintaan_ruangan"), {
+      ...newReq,
+      createdAt: serverTimestamp()
+    });
+    newReq.docId = docRef.id;
+    saveState();
+  }catch(err){
+    console.warn("Gagal kirim ke Firestore, tersimpan di state lokal:", err);
+  }
+
   document.getElementById("formPermintaanRuangan").reset();
   document.getElementById("reqUnitInput").value = currentSession.unit;
   setLocalDatetime("reqWaktuInput");
   document.getElementById("reqItemsContainer").innerHTML = "";
   tambahBarisPermintaan();
+
   refreshAllViews();
   tutupPanelRuangan();
-  gantiMenuRuangan("status");
+  document.getElementById("panelR_Status").style.display = "block";
+  document.getElementById("cardR_Status")?.classList.add("is-selected");
+  renderStatusRuangan();
 };
 
 window.renderStatusRuangan = function(){
   const unit = currentSession?.unit;
-  const list = state.permintaan.filter(p => p.unit === unit);
+  const list = (state.permintaan || []).filter(p => p.unit === unit);
   const badge = document.getElementById("badgeCountRuangan");
   if(badge) badge.textContent = list.length;
 
   const box = document.getElementById("listStatusRuangan");
   if(!box) return;
   if(!list.length){
-    box.innerHTML = `<p class="muted-ui">Belum ada permintaan untuk ${unit}.</p>`;
+    box.innerHTML = `<p class="muted-ui">Belum ada permintaan untuk ${unit || "ruangan ini"}.</p>`;
     return;
   }
   box.innerHTML = list.map(req => {
-    const ok = req.status.includes("Terkonfirmasi");
+    const ok = String(req.status || "").includes("Terkonfirmasi");
+    const alatText = (req.items || []).map(i => `${i.namaAlat} (${i.jumlahDiminta})`).join(", ");
     return `
       <div class="req-box">
         <div class="req-top">
-          <strong>${req.items.map(i => `${i.namaAlat} (${i.jumlahDiminta})`).join(", ")}</strong>
-          <span class="pill-ui ${ok ? "pill-ok" : "pill-wait"}">${req.status}</span>
+          <strong>${alatText || "-"}</strong>
+          <span class="pill-ui ${ok ? "pill-ok" : "pill-wait"}">${req.status || "Menunggu Konfirmasi"}</span>
         </div>
-        <div class="muted-ui tabular-nums">Jam: ${req.jam} • Pemohon: <strong>${req.pemohon}</strong></div>
-        ${ok ? `<div style="font-size:12px;color:#0f766e;margin-top:4px;">Dikonfirmasi: <strong>${req.petugasKonfirmasi}</strong> (${req.waktuKonfirmasi})</div>` : ""}
+        <div class="muted-ui tabular-nums">Tanggal: ${req.tanggal || "-"} • Jam: ${req.jam || "-"} • Pemohon: <strong>${req.pemohon || "-"}</strong></div>
+        ${req.prioritas === "Cito" ? `<div style="margin-top:4px;"><span class="pill-ui pill-cito">CITO</span></div>` : ""}
+        ${ok ? `<div style="font-size:12px;color:#0f766e;margin-top:4px;">Dikonfirmasi: <strong>${req.petugasKonfirmasi || "-"}</strong> (${req.waktuKonfirmasi || "-"})</div>` : ""}
       </div>
     `;
   }).join("");
@@ -1646,21 +1692,20 @@ window.selesaikanAlertRuangan = function(unitName){
 
 /* ===== MENU #1 CSSD: PERMINTAAN RUANGAN + KONFIRMASI OTOMATIS ===== */
 window.renderPermintaanCssd = function(){
-  const tgl = todayISO();
-  const todayReqs = state.permintaan.filter(p => p.tanggal === tgl);
-  const pendingCount = todayReqs.filter(p => p.status === "Menunggu Konfirmasi").length;
+  const allReqs = [...(state.permintaan || [])].sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+  const pendingCount = allReqs.filter(p => !String(p.status || "").includes("Terkonfirmasi")).length;
   const badge = document.getElementById("badgePermintaanCssd");
   if(badge) badge.textContent = pendingCount;
 
   const box = document.getElementById("listPermintaanCssd");
   if(!box) return;
-  if(!todayReqs.length){
-    box.innerHTML = `<p class="muted-ui" style="text-align:center;">Belum ada permintaan ruangan hari ini.</p>`;
+  if(!allReqs.length){
+    box.innerHTML = `<p class="muted-ui" style="text-align:center;">Belum ada permintaan ruangan masuk.</p>`;
     return;
   }
 
-  box.innerHTML = todayReqs.map(req => {
-    const ok = req.status.includes("Terkonfirmasi");
+  box.innerHTML = allReqs.map(req => {
+    const ok = String(req.status || "").includes("Terkonfirmasi");
     const alerts = getAlertAktifRuangan(req.unit);
     const alertHtml = alerts.length ? `
       <div class="warning-box" style="margin:8px 0;padding:10px 12px;">
@@ -1677,16 +1722,16 @@ window.renderPermintaanCssd = function(){
         <div class="req-top">
           <div>
             <span class="pill-ui pill-rutin">${req.unit}</span>
-            <strong style="margin-left:6px;">${req.items.map(i => `${i.namaAlat} (${i.jumlahDiminta})`).join(", ")}</strong>
+            <strong style="margin-left:6px;">${(req.items || []).map(i => `${i.namaAlat} (${i.jumlahDiminta})`).join(", ")}</strong>
           </div>
-          <span class="tabular-nums muted-ui">${req.jam}</span>
+          <span class="tabular-nums muted-ui">${req.tanggal || ""} • ${req.jam || ""}</span>
         </div>
-        <div class="muted-ui">Petugas Peminjam: <strong>${req.pemohon}</strong></div>
+        <div class="muted-ui">Petugas Peminjam: <strong>${req.pemohon || "-"}</strong>${req.catatan ? ` • Catatan: ${req.catatan}` : ""}</div>
         ${alertHtml}
         <div style="margin-top:10px;display:flex;justify-content:flex-end;">
           ${!ok
             ? `<button type="button" class="btn-ui btn-ui-primary btn-ui-sm" onclick="konfirmasiPermintaanOtomatis('${req.id}')">Konfirmasi</button>`
-            : `<span class="pill-ui pill-ok tabular-nums">✓ ${req.petugasKonfirmasi} • ${req.waktuKonfirmasi}</span>`
+            : `<span class="pill-ui pill-ok tabular-nums">✓ ${req.petugasKonfirmasi || getNamaPetugasCssdAktif()} • ${req.waktuKonfirmasi || ""}</span>`
           }
         </div>
       </div>
@@ -1694,17 +1739,32 @@ window.renderPermintaanCssd = function(){
   }).join("");
 };
 
-window.konfirmasiPermintaanOtomatis = function(reqId){
+window.konfirmasiPermintaanOtomatis = async function(reqId){
   const req = state.permintaan.find(p => p.id === reqId);
   if(!req) return;
+  const petugas = getNamaPetugasCssdAktif();
+  const waktu = nowJamWib();
+
   req.status = "Terkonfirmasi 🔥👍🏽";
-  req.petugasKonfirmasi = getNamaPetugasCssdAktif();
-  req.waktuKonfirmasi = nowJamWib();
+  req.petugasKonfirmasi = petugas;
+  req.waktuKonfirmasi = waktu;
   saveState();
   refreshAllViews();
+
+  if(req.docId){
+    try{
+      await updateDoc(doc(firebaseDb, "permintaan_ruangan", req.docId), {
+        status: req.status,
+        petugasKonfirmasi: req.petugasKonfirmasi,
+        waktuKonfirmasi: req.waktuKonfirmasi
+      });
+    }catch(e){
+      console.warn("Update konfirmasi Firestore gagal:", e);
+    }
+  }
 };
 
-/* ===== MENU #2 CSSD: PENERIMAAN ALAT KOTOR + PINJAMAN HARI INI (2X REQUEST) ===== */
+/* ===== MENU #2 CSSD: PENERIMAAN ALAT KOTOR + PINJAMAN HARI INI ===== */
 window.renderPinjamanRuanganHariIni = function(){
   const unit = document.getElementById("retUnitSelect")?.value;
   const box = document.getElementById("daftarPinjamanHariIniBox");
@@ -1938,7 +1998,6 @@ document.getElementById("btnTampilkanRekap").onclick = function(){
     </div>
   `;
 
-  // Agregasi padat per Ruangan & Set agar rekap bulanan hemat kertas
   const grouped = {};
   reqs.forEach(r => {
     r.items.forEach(it => {
@@ -2014,8 +2073,8 @@ document.getElementById("btnExportCsvRekap").onclick = function(){
 /* ===== REFRESH & LOGIN CSSD ===== */
 window.refreshAllViews = function(){
   const petugas = getNamaPetugasCssdAktif();
-  document.getElementById("labelPetugasRetur").textContent = petugas;
-  document.getElementById("labelPetugasProses").textContent = petugas;
+  if(document.getElementById("labelPetugasRetur")) document.getElementById("labelPetugasRetur").textContent = petugas;
+  if(document.getElementById("labelPetugasProses")) document.getElementById("labelPetugasProses").textContent = petugas;
   renderPermintaanCssd();
   renderPinjamanRuanganHariIni();
   renderJejakPengembalianCssd();
