@@ -2384,7 +2384,7 @@ window.renderPenerimaanAlatKotor = function(){
       belumBox.innerHTML = `<p class="muted-ui" style="text-align:center;margin:8px 0;">Semua alat ruangan hari ini sudah kembali.</p>`;
     }else{
       belumBox.innerHTML = belumKembaliList.map(req => {
-        const ringkasanAlat = (req.items || []).map(i => `${i.namaAlat} (${i.jumlahDiminta})`).join(", ");
+        const ringkasanAlat = (req.items || []).map(i => `${i.namaAlat} (${Number(i.jumlahDikonfirmasi ?? i.jumlahDiminta ?? 0)})`).join(", ");
         return `
           <div class="req-box">
             <div class="req-top">
@@ -2440,8 +2440,15 @@ window.konfirmasiPenerimaanAlatKotor = async function(reqId){
   const selisihText = (selisihEl?.value || "").trim();
   const catatanText = (catatanEl?.value || "").trim();
 
-  const totalSet = (req.items || []).reduce((sum, it) => sum + Number(it.jumlahDiminta || 0), 0);
-  const ringkasanAlat = (req.items || []).map(i => `${i.namaAlat} (${i.jumlahDiminta})`).join(", ") || "SET INSTRUMEN";
+  const totalSet = (req.items || []).reduce(
+  (sum, it) => sum + Number(it.jumlahDikonfirmasi ?? it.jumlahDiminta ?? 0),
+  0
+);
+
+const ringkasanAlat = (req.items || [])
+  .map(i => `${i.namaAlat} (${Number(i.jumlahDikonfirmasi ?? i.jumlahDiminta ?? 0)})`)
+  .join(", ") || "SET INSTRUMEN";
+
   const petugas = getNamaPetugasCssdAktif();
   const jamKonfirmasi = nowJamWib();
 
