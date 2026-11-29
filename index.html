@@ -1635,11 +1635,48 @@ function tutupSemuaSubmenuKeBeranda(){
 
 function bukaSubmenuDariBeranda(submenuId){
   tutupSemuaSubmenuKeBeranda();
+
   const home = document.getElementById("homeModern");
   const target = document.getElementById(submenuId);
+
   if(home) home.style.display = "none";
   if(target) target.style.display = "block";
+
+  history.pushState(
+    { submenu: submenuId },
+    "",
+    location.href
+  );
 }
+
+/* HANDLE TOMBOL BACK HP */
+
+history.pushState(
+  { home: true },
+  "",
+  location.href
+);
+
+window.addEventListener("popstate", function(){
+
+  const adaSubmenuTerbuka = SUBMENU_IDS.some(id => {
+    const el = document.getElementById(id);
+    return el && el.style.display === "block";
+  });
+
+  if(adaSubmenuTerbuka){
+
+    tutupSemuaSubmenuKeBeranda();
+
+    history.pushState(
+      { home: true },
+      "",
+      location.href
+    );
+
+  }
+
+});
 
 function isiSemuaDropdown32Unit(){
   const opts = UNIT_QR_LIST.map(u => `<option value="${u.unit}">${u.unit}</option>`).join("");
