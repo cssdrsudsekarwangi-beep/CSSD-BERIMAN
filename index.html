@@ -1708,7 +1708,7 @@ function isiSemuaDropdown32Unit(){
 loadState();
 isiSemuaDropdown32Unit();
 
-/* ===== LISTENER REALTIME FIRESTORE UNTUK PERMINTAAN RUANGAN ===== */
+/* ===== LISTENER REALTIME FIRESTORE (PERMINTAAN & PENGEMBALIAN KOTOR) ===== */
 try{
   const qPermintaan = query(collection(firebaseDb, "permintaan_ruangan"), orderBy("createdAtMs", "desc"));
   onSnapshot(qPermintaan, (snap) => {
@@ -1729,31 +1729,54 @@ try{
         petugasKonfirmasi: data.petugasKonfirmasi || "",
         waktuKonfirmasi: data.waktuKonfirmasi || "",
         sudahKembali: Boolean(data.sudahKembali),
-        createdAtMs: data.createdAtMs || 0
+        createdAtMs: Number(data.createdAtMs || 0)
       });
     });
 
-    const mapById = new Map();
-    cloudList.forEach(item => mapById.set(item.id, item));
-    (state.permintaan || []).forEach(item => {
-      if(!mapById.has(item.id)){
-        mapById.set(item.id, item);
-      }else{
-        const prevLocal = mapById.get(item.id);
-        if(item.sudahKembali && !prevLocal.sudahKembali){
-          mapById.set(item.id, { ...prevLocal, sudahKembali: true });
-        }
-      }
-    });
-    state.permintaan = [...mapById.values()].sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+    state.permintaan = cloudList.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
     saveState();
     refreshAllViews();
   }, (err) => {
     console.warn("Firestore snapshot permintaan_ruangan pakai fallback lokal:", err);
   });
+
+  const qPengembalian = query(collection(firebaseDb, "pengembalian_kotor"), orderBy("createdAtMs", "desc"));
+  onSnapshot(qPengembalian, (snap) => {
+    const cloudKembali = [];
+    snap.forEach(d => {
+      const data = d.data();
+      cloudKembali.push({
+        docId: d.id,
+        id: data.id || d.id,
+        tanggal: data.tanggal || todayISO(),
+        jam: data.jam || "",
+        unit: data.unit || "",
+        reqIdRef: data.reqIdRef || "",
+        reqJamRef: data.reqJamRef || "",
+        pemohonRef: data.pemohonRef || "-",
+        namaAlat: data.namaAlat || "SET INSTRUMEN",
+        ringkasanAlat: data.ringkasanAlat || "",
+        jumlahKembali: Number(data.jumlahKembali || 0),
+        selisih: data.selisih || "",
+        alertAktif: Boolean(data.alertAktif),
+        petugasCssd: data.petugasCssd || "",
+        catatan: data.catatan || "",
+        waktuKonfirmasiRuangan: data.waktuKonfirmasiRuangan || "",
+        statusKonfirmasiRuangan: data.statusKonfirmasiRuangan || "",
+        createdAtMs: Number(data.createdAtMs || 0)
+      });
+    });
+
+    state.pengembalian = cloudKembali.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+    saveState();
+    refreshAllViews();
+  }, (err) => {
+    console.warn("Firestore snapshot pengembalian_kotor pakai fallback lokal:", err);
+  });
 }catch(e){
   console.warn("Firestore init listener error:", e);
 }
+
 
 /* ===== PORTAL RUANGAN ===== */
 function setLocalDatetime(elId){
@@ -1957,7 +1980,8 @@ window.renderPeringatanRuangan = function(unitName){
     `</ul>`;
 };
 
-window.selesaikanAlertRuangan = function(unitName, reqId = ""){
+window.selesaikanAlertRuangan = async function(unitName, reqId = ""){
+  const targetItems = [];
   state.pengembalian.forEach(item => {
     const unitSesuai = item.unit === unitName;
 
@@ -1972,6 +1996,7 @@ window.selesaikanAlertRuangan = function(unitName, reqId = ""){
       item.alertAktif = false;
       item.waktuKonfirmasiRuangan = nowJamWib();
       item.statusKonfirmasiRuangan = "Sudah Dibaca";
+      targetItems.push(item);
     }
   });
 
@@ -1980,7 +2005,22 @@ window.selesaikanAlertRuangan = function(unitName, reqId = ""){
   renderStatusRuangan();
   renderPermintaanCssd();
   renderPeringatanRuangan(unitName);
+
+  for (const item of targetItems) {
+    if(item.docId){
+      try{
+        await updateDoc(doc(firebaseDb, "pengembalian_kotor", item.docId), {
+          alertAktif: false,
+          waktuKonfirmasiRuangan: item.waktuKonfirmasiRuangan,
+          statusKonfirmasiRuangan: item.statusKonfirmasiRuangan
+        });
+      }catch(e){
+        console.warn("Update status selisih di Firestore gagal:", e);
+      }
+    }
+  }
 };
+
 
 window.renderStatusRuangan = function(){
   const unit = currentSession?.unit;
@@ -2686,20 +2726,21 @@ window.konfirmasiPenerimaanAlatKotor = async function(reqId){
   const catatanText = (catatanEl?.value || "").trim();
 
   const totalSet = (req.items || []).reduce(
-  (sum, it) => sum + Number(it.jumlahDikonfirmasi ?? it.jumlahDiminta ?? 0),
-  0
-);
+    (sum, it) => sum + Number(it.jumlahDikonfirmasi ?? it.jumlahDiminta ?? 0),
+    0
+  );
 
-const ringkasanAlat = (req.items || [])
-  .map(i => `${i.namaAlat} (${Number(i.jumlahDikonfirmasi ?? i.jumlahDiminta ?? 0)})`)
-  .join(", ") || "SET INSTRUMEN";
+  const ringkasanAlat = (req.items || [])
+    .map(i => `${i.namaAlat} (${Number(i.jumlahDikonfirmasi ?? i.jumlahDiminta ?? 0)})`)
+    .join(", ") || "SET INSTRUMEN";
 
   const petugas = getNamaPetugasCssdAktif();
   const jamKonfirmasi = nowJamWib();
+  const nowMs = Date.now();
 
-  req.sudahKembali = true;
-  state.pengembalian.unshift({
-    id: "RET-" + String(Date.now()).slice(-6),
+  const retRecord = {
+    id: "RET-" + String(nowMs).slice(-6),
+    docId: "",
     tanggal: todayISO(),
     jam: jamKonfirmasi,
     unit: req.unit,
@@ -2712,22 +2753,35 @@ const ringkasanAlat = (req.items || [])
     selisih: selisihText,
     alertAktif: Boolean(selisihText),
     petugasCssd: petugas,
-    catatan: catatanText
-  });
+    catatan: catatanText,
+    waktuKonfirmasiRuangan: "",
+    statusKonfirmasiRuangan: "",
+    createdAtMs: nowMs
+  };
 
+  req.sudahKembali = true;
+  state.pengembalian.unshift(retRecord);
   saveState();
   refreshAllViews();
 
-  if(req.docId){
-    try{
+  try{
+    const docRef = await addDoc(collection(firebaseDb, "pengembalian_kotor"), {
+      ...retRecord,
+      createdAt: serverTimestamp()
+    });
+    retRecord.docId = docRef.id;
+    saveState();
+
+    if(req.docId){
       await updateDoc(doc(firebaseDb, "permintaan_ruangan", req.docId), {
         sudahKembali: true
       });
-    }catch(e){
-      console.warn("Update sudahKembali Firestore gagal:", e);
     }
+  }catch(e){
+    console.warn("Simpan pengembalian_kotor ke Firestore gagal:", e);
   }
 };
+
 
 /* ===== MENU #3 CSSD: PROSES CSSD SIMPEL ===== */
 window.submitProsesCssdSimpel = function(e){
