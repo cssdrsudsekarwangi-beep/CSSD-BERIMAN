@@ -1938,6 +1938,238 @@ window.renderStatusRuangan = function(){
             ${
               sudahDiproses
                 ? `${jumlahDisetujui}/${jumlahDiminta}`
+
+
+/* ===== ALERT SELISIH PER RUANGAN ===== */
+function getAlertAktifRuangan(unitName){
+  return state.pengembalian.filter(p => p.unit === unitName && p.alertAktif && p.selisih);
+}
+
+window.renderPeringatanRuangan = function(unitName){
+  const box = document.getElementById("warningDataRuangan");
+  if(!box || !unitName) return;
+  const alerts = getAlertAktifRuangan(unitName);
+  if(!alerts.length){ box.style.display = "none"; return; }
+  box.style.display = "block";
+  box.innerHTML = `<strong>⚠️ Peringatan Selisih (${unitName}):</strong><ul>` +
+    alerts.map(a => `<li>${a.selisih} (dicatat oleh ${a.petugasCssd || "-"}, ${a.tanggal} ${a.jam})</li>`).join("") +
+    `</ul>`;
+};
+
+window.selesaikanAlertRuangan = function(unitName, reqId = ""){
+  state.pengembalian.forEach(item => {
+    const unitSesuai = item.unit === unitName;
+
+    const transaksiSesuai =
+      !reqId || item.reqIdRef === reqId;
+
+    if(
+      unitSesuai &&
+      transaksiSesuai &&
+      item.alertAktif
+    ){
+      item.alertAktif = false;
+      item.waktuKonfirmasiRuangan = nowJamWib();
+      item.statusKonfirmasiRuangan = "Sudah Dibaca";
+    }
+  });
+
+  saveState();
+
+  renderStatusRuangan();
+  renderPermintaanCssd();
+  renderPeringatanRuangan(unitName);
+};
+
+window.renderStatusRuangan = function(){
+  const unit = currentSession?.unit;
+
+  /*
+    STATUS RUANGAN HANYA MENAMPILKAN TRANSAKSI AKTIF
+
+    1. Belum kembali -> tetap tampil
+    2. Sudah kembali + ada selisih aktif -> tetap tampil
+    3. Sudah kembali + tidak ada selisih -> hilang dari Status
+    4. Selisih sudah dikonfirmasi/diselesaikan -> hilang dari Status
+
+    Data asli TIDAK dihapus.
+  */
+  const list = (state.permintaan || [])
+    .filter(req => {
+      if(req.unit !== unit){
+        return false;
+      }
+
+      const alerts = getAlertAktifRuangan(req.unit)
+        .filter(alert => alert.reqIdRef === req.id);
+
+      const adaSelisihAktif = alerts.length > 0;
+
+      if(!req.sudahKembali){
+        return true;
+      }
+
+      if(req.sudahKembali && adaSelisihAktif){
+        return true;
+      }
+
+      return false;
+    })
+    .sort(
+      (a, b) =>
+        (b.createdAtMs || 0) -
+        (a.createdAtMs || 0)
+    );
+
+  /*
+    BADGE STATUS HANYA MENGHITUNG TRANSAKSI AKTIF
+  */
+  const badge = document.getElementById("badgeCountRuangan");
+
+  if(badge){
+    badge.textContent = list.length;
+  }
+
+  const box = document.getElementById("listStatusRuangan");
+
+  if(!box) return;
+
+  if(!list.length){
+    box.innerHTML = `
+      <p
+        class="muted-ui"
+        style="
+          text-align:center;
+          margin:12px 0;
+        "
+      >
+        Tidak ada permintaan yang masih aktif.
+      </p>
+    `;
+
+    return;
+  }
+
+  box.innerHTML = list.map(req => {
+    const status = String(req.status || "");
+
+    const sudahDiproses =
+      status.includes("Terkonfirmasi") ||
+      status.includes("Disetujui Sebagian") ||
+      status.includes("Stok Tidak Tersedia");
+
+    /*
+      Cari selisih KHUSUS transaksi ini.
+    */
+    const alerts = getAlertAktifRuangan(req.unit)
+      .filter(alert => alert.reqIdRef === req.id);
+
+    const adaSelisihAktif = alerts.length > 0;
+
+    let statusLabel = "Menunggu Konfirmasi CSSD";
+    let statusClass = "pill-wait";
+
+    /*
+      PRIORITAS STATUS:
+      Selisih aktif memiliki prioritas paling tinggi.
+    */
+    if(adaSelisihAktif){
+      statusLabel = "Ada Selisih • Menunggu Konfirmasi Ruangan";
+      statusClass = "pill-cito";
+    }
+    else if(
+      status.includes("Terkonfirmasi") &&
+      !req.sudahKembali
+    ){
+      statusLabel = "Terpenuhi • Belum Kembali";
+      statusClass = "pill-ok";
+    }
+    else if(
+      status.includes("Disetujui Sebagian") &&
+      !req.sudahKembali
+    ){
+      statusLabel = "Disetujui Sebagian • Belum Kembali";
+      statusClass = "pill-wait";
+    }
+    else if(
+      status.includes("Stok Tidak Tersedia") &&
+      !req.sudahKembali
+    ){
+      statusLabel = "Stok Tidak Tersedia";
+      statusClass = "pill-cito";
+    }
+
+    const daftarAlat = (req.items || []).map(item => {
+      const jumlahDiminta =
+        Number(item.jumlahDiminta || 0);
+
+      const jumlahDisetujui =
+        sudahDiproses
+          ? Number(
+              item.jumlahDikonfirmasi ??
+              item.jumlahDiminta ??
+              0
+            )
+          : jumlahDiminta;
+
+      const kekurangan = Math.max(
+        0,
+        jumlahDiminta - jumlahDisetujui
+      );
+
+      return `
+        <div class="permintaan-item-row">
+
+          <div class="permintaan-item-info">
+            <strong>
+              ${item.namaAlat || "-"}
+            </strong>
+
+            ${
+              sudahDiproses
+                ? `
+                  <small>
+                    Diminta: ${jumlahDiminta}
+                    • Disetujui: ${jumlahDisetujui}
+                  </small>
+                `
+                : `
+                  <small>
+                    Diminta: ${jumlahDiminta}
+                  </small>
+                `
+            }
+
+            ${
+              sudahDiproses && kekurangan > 0
+                ? `
+                  <small
+                    style="
+                      color:#b45309;
+                      font-weight:800;
+                    "
+                  >
+                    Belum terpenuhi: ${kekurangan}
+                  </small>
+                `
+                : ""
+            }
+          </div>
+
+          <span
+            class="pill-ui ${
+              sudahDiproses
+                ? (
+                    kekurangan > 0
+                      ? "pill-wait"
+                      : "pill-ok"
+                  )
+                : "pill-wait"
+            } tabular-nums"
+          >
+            ${
+              sudahDiproses
+                ? `${jumlahDisetujui}/${jumlahDiminta}`
                 : "Menunggu"
             }
           </span>
@@ -1945,6 +2177,37 @@ window.renderStatusRuangan = function(){
         </div>
       `;
     }).join("");
+
+    const selisihHtml =
+      adaSelisihAktif
+        ? `
+          <div
+            class="warning-box"
+            style="margin-top:10px;"
+          >
+            <strong>
+              ⚠️ Ditemukan Selisih
+            </strong>
+
+            <ul>
+              ${alerts.map(alert => `
+                <li>
+                  ${alert.selisih}
+                </li>
+              `).join("")}
+            </ul>
+
+            <button
+              type="button"
+              class="btn-ui btn-ui-primary btn-ui-sm"
+              style="width:100%;margin-top:6px;"
+              onclick="selesaikanAlertRuangan('${req.unit}')"
+            >
+              Konfirmasi Sudah Dibaca
+            </button>
+          </div>
+        `
+        : "";
 
     return `
       <div class="req-box">
@@ -1955,7 +2218,9 @@ window.renderStatusRuangan = function(){
           </span>
 
           <span class="permintaan-room-meta tabular-nums">
-            ${req.tanggal || "-"} • ${req.jam || "-"}
+            ${req.tanggal || "-"}
+            •
+            ${req.jam || "-"}
           </span>
         </div>
 
@@ -1971,7 +2236,9 @@ window.renderStatusRuangan = function(){
 
         <div class="muted-ui">
           Petugas Pemohon:
-          <strong>${req.pemohon || "-"}</strong>
+          <strong>
+            ${req.pemohon || "-"}
+          </strong>
         </div>
 
         <div style="margin-top:10px;">
@@ -2001,34 +2268,11 @@ window.renderStatusRuangan = function(){
             : ""
         }
 
+        ${selisihHtml}
+
       </div>
     `;
   }).join("");
-};
-
-
-/* ===== ALERT SELISIH PER RUANGAN ===== */
-function getAlertAktifRuangan(unitName){
-  return state.pengembalian.filter(p => p.unit === unitName && p.alertAktif && p.selisih);
-}
-
-window.renderPeringatanRuangan = function(unitName){
-  const box = document.getElementById("warningDataRuangan");
-  if(!box || !unitName) return;
-  const alerts = getAlertAktifRuangan(unitName);
-  if(!alerts.length){ box.style.display = "none"; return; }
-  box.style.display = "block";
-  box.innerHTML = `<strong>⚠️ Peringatan Selisih (${unitName}):</strong><ul>` +
-    alerts.map(a => `<li>${a.selisih} (dicatat oleh ${a.petugasCssd || "-"}, ${a.tanggal} ${a.jam})</li>`).join("") +
-    `</ul>`;
-};
-
-window.selesaikanAlertRuangan = function(unitName){
-  state.pengembalian.forEach(p => {
-    if(p.unit === unitName && p.alertAktif) p.alertAktif = false;
-  });
-  saveState();
-  renderPermintaanCssd();
 };
 
 /* ===== MENU #1 CSSD: PERMINTAAN RUANGAN + KONFIRMASI OTOMATIS ===== */
