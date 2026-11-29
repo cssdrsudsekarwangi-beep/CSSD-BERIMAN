@@ -1,961 +1,2210 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CSSD SEKARWANGI BERIMAN</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <style>
-    body {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      background-color: #F4F7F6;
-      color: #1E293B;
-    }
-    .tabular-nums { font-variant-numeric: tabular-nums; }
-    .card-soft {
-      background: #FFFFFF;
-      border: 1px solid #E2E8F0;
-      border-radius: 1.25rem;
-      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
-    }
-    .menu-tile {
-      border-radius: 1.15rem;
-      border: 1px solid #E2E8F0;
-      transition: all 0.18s ease;
-    }
-    .menu-tile:active { transform: scale(0.98); }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CSSD BERIMAN — RSUD SEKARWANGI</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
-    /* Pengaturan Cetak PDF Hemat Kertas */
-    @media print {
-      body { background: #FFFFFF !important; font-size: 11px; }
-      .no-print { display: none !important; }
-      .print-only { display: block !important; }
-      .print-container {
-        max-width: 100% !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        box-shadow: none !important;
-        border: none !important;
-      }
-      @page { size: A4 portrait; margin: 10mm; }
-    }
-  </style>
+<style>
+:root{
+  --primary:#0f766e;
+  --primary-dark:#115e59;
+  --primary-light:#f0fdfa;
+  --bg:#edf7f3;
+  --card:#ffffff;
+  --text:#17201d;
+  --muted:#64748b;
+  --border:#e1ede8;
+  --warn-bg:#fffbeb;
+  --warn-border:#f59e0b;
+  --warn-text:#92400e;
+  --ok-bg:#dcfce7;
+  --ok-text:#166534;
+  --cito-bg:#fee2e2;
+  --cito-text:#991b1b;
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:'Plus Jakarta Sans',Arial,system-ui,-apple-system,sans-serif;
+  color:var(--text);
+  background:var(--bg);
+}
+.tabular-nums{font-variant-numeric:tabular-nums}
+
+/* ===== LOGIN ===== */
+.login{
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+  background:linear-gradient(145deg,#064e3b,#047857,#0f766e);
+}
+.card{
+  width:100%;
+  max-width:410px;
+  background:white;
+  border-radius:24px;
+  padding:32px;
+  box-shadow:0 16px 36px rgba(0,0,0,.14);
+  position:relative;
+  overflow:hidden;
+}
+.card::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  background-image:url("images (11).jpeg");
+  background-repeat:no-repeat;
+  background-position:center;
+  background-size:75% auto;
+  opacity:.15;
+}
+.card > *{position:relative;z-index:1;}
+
+.brand{
+  text-align:center;
+  color:#047857;
+  font-weight:800;
+  letter-spacing:.14em;
+  font-size:13px;
+}
+h1{text-align:center;color:#12372e;margin:8px 0 5px;}
+.sub{text-align:center;color:#64748b;font-size:14px;margin-bottom:24px;}
+label{display:block;font-weight:bold;font-size:13px;margin:14px 0 7px;}
+input{
+  width:100%;
+  border:1px solid #d9e4df;
+  border-radius:12px;
+  padding:13px;
+  font-size:15px;
+  background:#f8fbfa;
+}
+.pass{position:relative;}
+.pass input{padding-right:70px;}
+.show{
+  position:absolute;
+  right:8px;
+  top:7px;
+  border:0;
+  background:transparent;
+  color:#047857;
+  font-weight:bold;
+  padding:7px;
+  cursor:pointer;
+}
+.primary{
+  width:100%;
+  margin-top:20px;
+  border:0;
+  border-radius:12px;
+  background:#047857;
+  color:white;
+  font-weight:bold;
+  padding:13px;
+  font-size:15px;
+  cursor:pointer;
+}
+.msg{text-align:center;min-height:20px;font-size:13px;margin-top:12px;color:#b42318;}
+
+/* ===== QR & WORKSPACE STYLES ===== */
+.qr-sim-box{
+  margin-top:18px;
+  padding-top:16px;
+  border-top:1px dashed #cbd5e1;
+}
+.qr-sim-title{
+  font-size:12px;
+  font-weight:800;
+  color:#0f766e;
+  text-transform:uppercase;
+  letter-spacing:.5px;
+  margin-bottom:8px;
+}
+.qr-sim-row{display:flex;gap:8px;}
+.qr-sim-row select{
+  flex:1;
+  border:1px solid #cbd5e1;
+  border-radius:10px;
+  padding:9px 10px;
+  font-size:13px;
+  background:#f8fafc;
+}
+.btn-qr-scan{
+  border:0;
+  border-radius:10px;
+  background:#0f766e;
+  color:#fff;
+  font-weight:700;
+  font-size:13px;
+  padding:9px 12px;
+  cursor:pointer;
+  white-space:nowrap;
+}
+
+.btn-ui{
+  padding:9px 14px;
+  border-radius:10px;
+  border:0;
+  font-weight:700;
+  font-size:13px;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+}
+.btn-ui-primary{background:#0f766e;color:#fff;}
+.btn-ui-outline{background:#f0fdfa;color:#115e59;border:1px solid #0f766e;}
+.btn-ui-danger{background:#fee2e2;color:#991b1b;}
+.btn-ui-sm{padding:6px 10px;font-size:12px;}
+
+.subcard-ui{
+  background:#ffffff;
+  border:1px solid #e1ede8;
+  border-radius:16px;
+  padding:16px;
+  margin-bottom:14px;
+}
+.subcard-head{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  margin-bottom:12px;
+}
+.muted-ui{color:#64748b;font-size:13px;}
+.grid-2-ui{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;}
+.grid-3-ui{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;}
+.field-ui{margin-bottom:12px;}
+.field-ui label{
+  display:block;
+  font-size:12px;
+  font-weight:700;
+  margin:0 0 5px;
+  color:#334155;
+}
+.field-ui input,
+.field-ui select,
+.field-ui textarea{
+  width:100%;
+  padding:9px 12px;
+  border:1px solid #cbd5e1;
+  border-radius:10px;
+  font-size:14px;
+  background:#fff;
+  color:#0f172a;
+}
+.field-ui input[readonly]{
+  background:#f8fafc;
+  font-weight:700;
+  color:#334155;
+}
+
+.pill-ui{
+  display:inline-block;
+  padding:3px 10px;
+  border-radius:999px;
+  font-size:11px;
+  font-weight:800;
+}
+.pill-wait{background:#fef3c7;color:#92400e;}
+.pill-ok{background:#dcfce7;color:#166534;}
+.pill-cito{background:#fee2e2;color:#991b1b;}
+.pill-rutin{background:#e0f2fe;color:#075985;}
+.pill-dist{background:#ede9fe;color:#5b21b6;}
+
+.warning-box{
+  background:#fffbeb;
+  border:1.5px solid #f59e0b;
+  color:#92400e;
+  border-radius:12px;
+  padding:12px 14px;
+  margin-bottom:12px;
+  font-size:13px;
+}
+.warning-box ul{margin:6px 0 4px;padding-left:18px;}
+.warning-box li{margin-bottom:4px;}
+.item-row-ui{
+  display:grid;
+  grid-template-columns:1fr 90px auto;
+  gap:8px;
+  margin-bottom:10px;
+  align-items:center;
+}
+.req-box{
+  border:1px solid #e2e8f0;
+  border-radius:14px;
+  padding:13px;
+  margin-bottom:10px;
+  background:#fff;
+}
+.req-top{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  margin-bottom:6px;
+}
+
+.qr-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(210px,1fr));
+  gap:12px;
+  margin-top:12px;
+}
+.qr-card{
+  border:1.5px solid #cbd5e1;
+  border-radius:12px;
+  padding:13px;
+  text-align:center;
+  background:#fff;
+  break-inside:avoid;
+}
+.qr-brand{font-size:10px;font-weight:800;color:#0f766e;letter-spacing:.5px;}
+.qr-unit{font-size:16px;font-weight:900;margin:5px 0 8px;color:#0f172a;}
+.qr-box{display:flex;justify-content:center;margin:6px auto 8px;}
+.qr-caption{font-size:11px;color:#64748b;margin-bottom:8px;}
+
+/* ===== CETAK PDF HEMAT KERTAS ===== */
+@media print{
+  body{background:#ffffff !important;font-size:11px !important;}
+  .no-print,
+  #homeModern,
+  .topbar-app,
+  .rekap-filter-box,
+  #btnTampilkanRekap,
+  .rekap-actions-row,
+  #tutupLaporan,
+  .btn-ruangan-keluar,
+  .home-logout-btn{display:none !important;}
+  .dashboard,
+  .panel,
+  #isiLaporan,
+  #hasilLaporan{
+    display:block !important;
+    background:#ffffff !important;
+    border:none !important;
+    box-shadow:none !important;
+    padding:0 !important;
+    margin:0 !important;
+    max-width:100% !important;
+  }
+  .rekap-kpi-grid{grid-template-columns:repeat(4,1fr) !important;gap:6px !important;margin-top:8px !important;}
+  .rekap-kpi{padding:8px !important;border-radius:8px !important;}
+  .rekap-chart-card,.rekap-item-card,.suhu-form-card{
+    padding:10px !important;
+    margin-top:8px !important;
+    border-radius:8px !important;
+    box-shadow:none !important;
+    break-inside:avoid;
+  }
+  @page{size:A4 portrait;margin:8mm;}
+}
+
+/* ===== DASHBOARD & TEMA SEJUK CSSD BERIMAN ===== */
+.dashboard{
+  display:none;
+  min-height:100vh;
+  background:#f4f9f7;
+  padding:18px;
+}
+.panel{
+  max-width:760px;
+  margin:auto;
+  background:#ffffff;
+  border:1px solid #e1ede8;
+  border-radius:22px;
+  padding:22px;
+  box-shadow:0 6px 18px rgba(40,90,75,.05);
+}
+.badge{
+  display:block;
+  width:max-content;
+  max-width:100%;
+  margin:0 auto 18px auto;
+  text-align:center;
+  background:#e4f3ee;
+  color:#3d7066;
+  border:1px solid #dcece6;
+  border-radius:999px;
+  padding:8px 16px;
+  font-size:12px;
+  font-weight:700;
+}
+.logout{
+  border:0;
+  border-radius:10px;
+  background:#064e3b;
+  color:white;
+  padding:11px 15px;
+  cursor:pointer;
+}
+hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
+
+/* ===== HOMEPAGE MODERN CSSD + JAM REALTIME + BADGE ===== */
+.home-modern-box{
+  background:#f8fbfa;
+  border:1px solid #e4eeea;
+  border-radius:22px;
+  padding:18px;
+  margin-top:12px;
+}
+.home-head{
+  text-align:center;
+  padding:18px 12px;
+  background:linear-gradient(135deg,#ecf7f3,#f2f9f8);
+  border:1px solid #d4e8e0;
+  border-radius:18px;
+  position:relative;
+  overflow:hidden;
+}
+.home-head::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  background-image:url("images (11).jpeg");
+  background-repeat:no-repeat;
+  background-position:center;
+  background-size:130px auto;
+  opacity:.22;
+}
+.home-head > *{position:relative;z-index:1;}
+.home-kicker{font-size:11px;font-weight:800;letter-spacing:1.3px;color:#71978c;}
+.home-head h2{margin:8px 0 5px;font-size:21px;color:#315f55;}
+.home-head p{margin:0;font-size:12px;font-weight:700;letter-spacing:1px;color:#647a74;}
+
+.home-datetime{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-top:12px;
+  padding:10px 14px;
+  background:#ffffff;
+  border:1px solid #dcece6;
+  border-radius:15px;
+}
+.home-date-wrap{display:flex;align-items:center;gap:8px;min-width:0;}
+.home-live-dot{
+  width:7px;height:7px;border-radius:50%;
+  background:#4ea889;flex-shrink:0;
+  box-shadow:0 0 0 2px rgba(78,168,137,.14);
+}
+#homeTanggalRealtime,#ruanganTanggalRealtime{
+  font-size:12px;font-weight:700;color:#4c6e65;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#homeJamRealtime,#ruanganJamRealtime{
+  font-size:13px;font-weight:800;color:#35665a;
+  background:#f1f9f6;border:1px solid #d6eae2;
+  border-radius:999px;padding:4px 10px;white-space:nowrap;
+}
+.home-welcome{
+  display:flex;flex-direction:column;gap:5px;
+  margin:12px 0 18px;padding:14px 16px;
+  background:#ffffff;border:1px solid #dcece6;border-radius:15px;
+}
+.home-welcome-top{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.home-welcome strong{color:#35665a;font-size:15px;line-height:1.3;}
+.home-welcome span.home-autologin-tag{color:#7b8d87;font-size:12px;}
+.btn-ruangan-keluar{
+  flex-shrink:0;display:inline-flex;align-items:center;gap:5px;
+  padding:6px 12px;border-radius:999px;
+  border:1px solid #f3c6c2;background:#fff5f4;color:#b91c1c;
+  font-size:12px;font-weight:700;cursor:pointer;
+}
+
+.ruangan-info-set-box{
+  margin-top:14px;background:#ffffff;border:1px solid #dcece6;
+  border-radius:16px;padding:14px 16px;
+}
+.ruangan-info-set-title{display:block;font-size:14px;font-weight:800;color:#35665a;margin:0 0 8px;}
+.ruangan-info-set-select{
+  width:100%;padding:10px 12px;border:1px solid #cce2d9;
+  border-radius:11px;background:#f4faf7;color:#1f3f37;font-size:14px;font-weight:700;
+}
+.ruangan-info-set-detail{margin-top:10px;padding-top:10px;border-top:1px dashed #dcece6;}
+.ruangan-set-total-row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:7px 4px;border-bottom:1px dashed #e2eeea;font-size:13px;color:#28483f;
+}
+.ruangan-set-total-row:last-child{border-bottom:0;}
+.ruangan-set-total-badge{
+  background:#eaf6f1;color:#2f6255;border:1px solid #cfe7dd;
+  border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;
+}
+
+.home-modern-box h3{margin:18px 2px 10px;font-size:14px;color:#426b61;text-transform:uppercase;letter-spacing:.4px;}
+.home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;}
+.home-card{
+  position:relative;
+  min-height:110px;
+  padding:15px 12px;
+  border-radius:17px;
+  border:1px solid #e3ece8;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  text-align:center;color:#35564d;
+  transition:transform .14s ease,box-shadow .14s ease,border-color .14s ease;
+  cursor:pointer;
+}
+.home-card:active{transform:scale(.98);}
+.home-card.is-selected{border-color:#0f766e;box-shadow:0 0 0 2px rgba(15,118,110,.16);}
+.home-icon{font-size:24px;line-height:1;}
+.home-card strong{font-size:14px;line-height:1.3;}
+.home-card small{color:#7c8e88;font-size:11px;line-height:1.35;}
+.menu-badge{
+  position:absolute;top:10px;right:10px;
+  background:#0f766e;color:#fff;
+  font-size:11px;font-weight:800;
+  padding:2px 8px;border-radius:999px;
+}
+
+.card-permintaan{background:#f2faf6;border-color:#c6e2d6;}
+.card-penerimaan{background:#fff8f6;border-color:#efd0c9;}
+.card-proses-cssd{background:#f3f8fe;border-color:#c9ddf1;grid-column:1 / -1;}
+
+.card-suhu,
+.card-ketidaksesuaian,
+.card-reuse,
+.card-master,
+.card-qr-admin,
+.card-laporan{background:#fff8ef;border-color:#efd4b4;}
+.card-laporan{grid-column:1 / -1;}
+
+.home-logout-btn{
+  display:block !important;width:100% !important;margin-top:16px !important;
+  padding:13px 16px !important;background:#f1f7f5 !important;color:#486960 !important;
+  border:1px solid #d4e8e0 !important;border-radius:15px !important;
+  font-weight:700 !important;font-size:14px !important;text-align:center !important;cursor:pointer;
+}
+
+.ruangan-panel-card{
+  background:#ffffff;border:1px solid #dcece6;border-radius:18px;
+  padding:16px;margin-top:14px;
+}
+.ruangan-panel-head{
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;
+  gap:8px;margin-bottom:12px;
+}
+.ruangan-panel-head h4{margin:0;font-size:15px;color:#35665a;}
+.ruangan-panel-card label{color:#456b62;font-size:12px;font-weight:700;margin:0 0 5px;}
+.ruangan-panel-card input,
+.ruangan-panel-card select,
+.ruangan-panel-card textarea{
+  width:100%;background:#ffffff;border:1px solid #dce9e4;
+  border-radius:12px;padding:10px 12px;color:#28483f;font-size:14px;
+}
+.ruangan-panel-card input[readonly]{background:#f4f9f7;font-weight:700;color:#35665a;}
+
+/* Panel sub-menu CSSD */
+#isiPermintaanCssd,
+#isiPenerimaan,
+#isiProsesCssd,
+#isiSuhu,
+#isiMutu,
+#isiReuse,
+#isiMaster,
+#isiLaporan,
+#isiKartuQr{
+  background:#f8fbfa;
+  border:1px solid #e2eeea;
+  border-radius:20px;
+  padding:18px;
+  margin-top:14px;
+}
+#isiPermintaanCssd > h3,
+#isiPenerimaan > h3,
+#isiProsesCssd > h3{
+  background:#e5f3ee;color:#315f55;
+  padding:14px;border-radius:14px;margin:0 0 8px;text-align:center;
+}
+#isiPenerimaan > h3{background:#fde9e5;color:#8a544b;}
+#isiProsesCssd > h3{background:#e7f1fb;color:#3b668c;}
+
+#isiSuhu > h3,
+#isiMutu > h3,
+#isiReuse > h3,
+#isiMaster > h3,
+#isiLaporan > h3{
+  background:#fff0dc;color:#9a6736;
+  padding:14px;border-radius:14px;margin:0 0 8px;text-align:center;
+}
+
+.panel label{color:#456b62;margin-top:12px;}
+.panel select,.panel input,.panel textarea{
+  width:100%;background:#ffffff;border:1px solid #dce9e4;
+  border-radius:12px;padding:11px 13px;color:#28483f;font-size:14px;
+}
+.panel .logout{
+  display:block;width:100%;margin-top:14px;padding:12px 16px;
+  background:#eef3f1;color:#486960;border:1px solid #dce9e4;border-radius:14px;font-weight:700;
+}
+
+/* Master Data & Rekap */
+.master-box,.rekap-filter-box{
+  background:#fff7ed;border:1px solid #f3e4d0;border-radius:16px;padding:14px;margin-top:12px;
+}
+.master-kat-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.master-kat-btn{
+  border:1px solid #edd4b4;border-radius:12px;background:#ffffff;color:#805a37;
+  font-weight:700;padding:11px 12px;font-size:13px;text-align:center;cursor:pointer;
+}
+.master-kat-btn.active{
+  background:linear-gradient(135deg,#e3a360,#c97d38);color:#ffffff;border-color:#c97d38;
+}
+.master-set-wrap{margin-bottom:8px;}
+.master-set-btn{
+  width:100%;border:1px solid #f3e4d0;border-radius:12px;background:#ffffff;color:#65482f;
+  padding:11px 13px;font-size:13px;display:flex;justify-content:space-between;align-items:center;
+  gap:8px;cursor:pointer;text-align:left;
+}
+.master-badge{
+  background:#fff0dc;color:#9a6736;border:1px solid #f3e4d0;
+  border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700;
+}
+.master-komp-list{
+  background:#fff5e8;border:1px solid #f3e4d0;border-radius:11px;
+  padding:10px 12px;margin-top:8px;color:#65482f;font-size:13px;
+}
+.master-komp-row{
+  display:flex;justify-content:space-between;gap:10px;
+  padding:5px 0;border-bottom:1px dashed #edd3b2;
+}
+.master-komp-row:last-child{border-bottom:0;}
+.master-card{
+  background:#ffffff;border:1px solid #f3e4d0;border-radius:16px;padding:14px;margin-bottom:10px;
+}
+.master-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px;}
+.master-card-title{font-size:15px;font-weight:700;color:#805a37;}
+.master-catatan{
+  margin-top:8px;background:#fffaf4;border-left:2px solid #e3ba8b;
+  padding:8px 11px;border-radius:8px;font-size:12px;color:#80664e;
+}
+#btnCariMaster,#btnTampilkanRekap{
+  width:100%;margin-top:12px;border:0;border-radius:12px;background:#d99552;
+  color:#ffffff;font-weight:bold;padding:12px 16px;font-size:14px;cursor:pointer;
+}
+.rekap-actions-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px;}
+.rekap-sec-btn{
+  border:1px solid #edd4b4;border-radius:12px;background:#fff0dc;color:#805a37;
+  font-weight:700;padding:10px 12px;font-size:13px;text-align:center;cursor:pointer;
+}
+.rekap-kpi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px;}
+.rekap-kpi{
+  background:#ffffff;border:1px solid #f3e4d0;border-radius:14px;padding:12px;
+}
+.rekap-kpi span{display:block;font-size:11px;font-weight:700;color:#8b7562;margin-bottom:4px;}
+.rekap-kpi strong{display:block;font-size:18px;color:#9a6736;}
+.rekap-kpi small{display:block;font-size:11px;color:#80664e;margin-top:3px;}
+.rekap-chart-card{
+  background:#ffffff;border:1px solid #f3e4d0;border-radius:16px;padding:14px;margin-top:12px;
+}
+.rekap-chart-title{font-size:13px;font-weight:700;color:#805a37;margin-bottom:10px;}
+.rekap-bar-row{margin-bottom:9px;}
+.rekap-bar-meta{display:flex;justify-content:space-between;font-size:12px;color:#65482f;margin-bottom:4px;font-weight:600;}
+.rekap-bar-track{width:100%;height:10px;background:#fff0dc;border-radius:999px;overflow:hidden;}
+.rekap-bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#e4a664,#c97d38);}
+.rekap-item-card{
+  background:#ffffff;border:1px solid #f3e4d0;border-radius:14px;padding:12px;margin-top:8px;
+}
+.rekap-item-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:4px;}
+.rekap-item-title{font-size:14px;font-weight:700;color:#805a37;}
+.rekap-item-badge{
+  background:#fff0dc;color:#9a6736;border:1px solid #f3e4d0;
+  border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;
+}
+.rekap-kassa-row{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:6px 0;border-bottom:1px dashed #edd3b2;font-size:12px;color:#65482f;
+}
+.rekap-kassa-row:last-child{border-bottom:0;}
+.rekap-kassa-box{
+  background:#fff5e8;border:1px solid #f3e4d0;border-radius:12px;
+  padding:11px 13px;margin-top:8px;color:#65482f;font-size:13px;
+}
+
+/* Sembunyikan tombol navigasi lama */
+.panel > .badge,
+.panel > h2,
+.panel > h2 + p,
+.panel > hr,
+.panel > h3,
+#btnBeranda,
+#btnAktivitas,
+#btnKelolaAkun,
+#btnLaporan,
+#btnProfil,
+#logout{display:none !important;}
+</style>
 </head>
-<body class="min-h-screen py-4 px-3 sm:px-6">
 
-  <!-- Switcher Simulasi Portal (Bisa disembunyikan saat produksi) -->
-  <div class="max-w-md mx-auto mb-3 flex items-center justify-between bg-white border border-slate-200 rounded-2xl p-1.5 shadow-sm no-print">
-    <button onclick="switchPortal('CSSD')" id="btnSwitchCSSD" class="flex-1 py-2 text-xs font-semibold rounded-xl bg-teal-700 text-white transition">
-      Aplikasi Internal CSSD
-    </button>
-    <button onclick="switchPortal('RUANGAN')" id="btnSwitchRuangan" class="flex-1 py-2 text-xs font-semibold rounded-xl text-slate-600 hover:bg-slate-50 transition">
-      Portal Ruangan
-    </button>
+<body>
+
+<!-- ==================== LOGIN & SIMULASI SCAN QR ==================== -->
+<section class="login" id="login">
+  <div class="card">
+    <div class="brand">CSSD BERIMAN</div>
+    <h1>Log In</h1>
+    <div class="sub">Silakan masuk untuk melanjutkan</div>
+
+    <form id="form">
+      <label for="user">Username</label>
+      <input id="user" placeholder="Masukkan username">
+
+      <label for="pass">Kata sandi</label>
+      <div class="pass">
+        <input id="pass" type="password" placeholder="Masukkan kata sandi">
+        <button class="show" id="show" type="button">Lihat</button>
+      </div>
+
+      <button class="primary" type="submit">Masuk</button>
+      <div class="msg" id="msg"></div>
+    </form>
+
+    <div class="qr-sim-box">
+      <div class="qr-sim-title">📲 Akses Cepat / Simulasi Scan QR Ruangan (32 Unit)</div>
+      <div class="qr-sim-row">
+        <select id="simulasiPilihUnit"></select>
+        <button type="button" class="btn-qr-scan" id="btnSimulasiScanQr">Scan QR</button>
+      </div>
+    </div>
   </div>
+</section>
 
-  <!-- ========================================================= -->
-  <!-- 1. APLIKASI INTERNAL CSSD                                 -->
-  <!-- ========================================================= -->
-  <main id="appCSSD" class="max-w-md mx-auto card-soft p-4 sm:p-5 space-y-4">
-    <!-- Header Seragam -->
-    <header class="rounded-2xl bg-gradient-to-r from-teal-50 via-emerald-50 to-teal-50 border border-teal-100 p-4 text-center relative overflow-hidden">
-      <p class="text-[11px] font-semibold tracking-wider text-teal-700 uppercase">Aplikasi Internal CSSD</p>
-      <h1 class="text-lg sm:text-xl font-bold text-slate-800 tracking-tight mt-0.5">CSSD SEKARWANGI BERIMAN</h1>
-      <p class="text-[11px] font-medium tracking-widest text-teal-700/80 mt-0.5">BERSIH • STERIL • AMAN</p>
-    </header>
+<!-- ==================== WORKSPACE AUTO-LOGIN RUANGAN VIA QR ==================== -->
+<section class="dashboard" id="workspaceRuangan" style="display:none;">
+  <div class="panel">
+    <div id="homeRuanganModern" class="home-modern-box" style="margin-top:0;">
 
-    <!-- Tanggal & Jam Real-time -->
-    <div class="flex items-center justify-between bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2.5 text-xs">
-      <div class="flex items-center gap-2 font-medium text-slate-700">
-        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-        <span id="cssdDateText">-</span>
+      <div class="home-head">
+        <div class="home-kicker">PORTAL RUANGAN CSSD</div>
+        <h2>CSSD SEKARWANGI BERIMAN</h2>
+        <p>BERSIH • STERIL • AMAN</p>
       </div>
-      <span id="cssdClockText" class="tabular-nums font-semibold text-teal-800 bg-teal-50 border border-teal-200/70 px-2.5 py-1 rounded-lg">--:--:-- WIB</span>
-    </div>
 
-    <!-- Identitas Petugas Aktif -->
-    <div class="flex items-center justify-between bg-white border border-slate-200/80 rounded-xl px-4 py-3">
-      <div>
-        <p class="text-sm font-bold text-slate-800">Selamat Datang, <span id="cssdStaffName">Dudung</span> 👋</p>
-        <p class="text-xs text-slate-500 mt-0.5">Petugas CSSD Aktif</p>
-      </div>
-      <select id="selectStaffCSSD" onchange="changeStaffCSSD(this.value)" class="text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none focus:border-teal-600">
-        <option value="Dudung">Dudung</option>
-        <option value="Rina">Rina</option>
-        <option value="Budi">Budi</option>
-      </select>
-    </div>
-
-    <!-- MENU UTAMA CSSD (3 Kartu Bersih & Simpel) -->
-    <section class="space-y-2.5 no-print">
-      <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 px-1">Menu Utama</h2>
-      <div class="grid grid-cols-2 gap-3">
-        <!-- Kartu 1: Permintaan Ruangan -->
-        <button onclick="openCssdModal('permintaan')" class="menu-tile bg-emerald-50/70 hover:bg-emerald-50 p-4 text-center relative flex flex-col items-center justify-center min-h-[112px]">
-          <span id="badgePermintaanBaru" class="tabular-nums absolute top-2.5 right-2.5 bg-teal-700 text-white text-[11px] font-bold px-2 py-0.5 rounded-full shadow-sm">0</span>
-          <span class="text-2xl mb-1.5">📥</span>
-          <span class="text-sm font-bold text-slate-800 leading-snug">Permintaan Ruangan</span>
-        </button>
-
-        <!-- Kartu 2: Penerimaan Alat Kotor (Tanpa sub-teks biar rapi & ganteng) -->
-        <button onclick="openCssdModal('kotor')" class="menu-tile bg-rose-50/60 hover:bg-rose-50 p-4 text-center relative flex flex-col items-center justify-center min-h-[112px]">
-          <span id="badgeKotorHariIni" class="tabular-nums absolute top-2.5 right-2.5 bg-slate-700 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">0</span>
-          <span class="text-2xl mb-1.5">🧺</span>
-          <span class="text-sm font-bold text-slate-800 leading-snug">Penerimaan Alat Kotor</span>
-        </button>
-
-        <!-- Kartu 3: Proses CSSD (Dekontaminasi - Packing - Sterilisasi) -->
-        <button onclick="openCssdModal('proses')" class="col-span-2 menu-tile bg-sky-50/70 hover:bg-sky-50 p-4 text-center flex flex-col items-center justify-center min-h-[96px]">
-          <span class="text-2xl mb-1">⚙️</span>
-          <span class="text-sm font-bold text-slate-800">Proses CSSD</span>
-        </button>
-      </div>
-    </section>
-
-    <!-- MENU PENDUKUNG (Suhu, Mutu, Reuse tetap dipertahankan + Rekap Kegiatan) -->
-    <section class="space-y-2.5 pt-1 no-print">
-      <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 px-1">Menu Pendukung</h2>
-      <div class="grid grid-cols-2 gap-3">
-        <!-- Menu Tetap 1: Suhu & Kelembaban -->
-        <button onclick="openPendukungInfo('Suhu & Kelembaban')" class="menu-tile bg-amber-50/50 hover:bg-amber-50 p-3.5 text-center">
-          <div class="text-xl mb-1">🌡️</div>
-          <div class="text-xs font-bold text-slate-800">Suhu & Kelembaban</div>
-          <div class="text-[10px] text-slate-500 mt-0.5">Monitoring suhu dan kelembaban area CSSD</div>
-        </button>
-
-        <!-- Menu Tetap 2: Mutu & Tindak Lanjut -->
-        <button onclick="openPendukungInfo('Mutu & Tindak Lanjut')" class="menu-tile bg-amber-50/50 hover:bg-amber-50 p-3.5 text-center">
-          <div class="text-xl mb-1">⚠️</div>
-          <div class="text-xs font-bold text-slate-800">Mutu & Tindak Lanjut</div>
-          <div class="text-[10px] text-slate-500 mt-0.5">Pencatatan temuan & tindak lanjut</div>
-        </button>
-
-        <!-- Menu Tetap 3: Monitoring Reuse Alat Medis -->
-        <button onclick="openPendukungInfo('Monitoring Reuse Alat Medis')" class="menu-tile bg-amber-50/50 hover:bg-amber-50 p-3.5 text-center">
-          <div class="text-xl mb-1">🔄</div>
-          <div class="text-xs font-bold text-slate-800">Monitoring Reuse Alat Medis</div>
-          <div class="text-[10px] text-slate-500 mt-0.5">Pemantauan penggunaan ulang alat</div>
-        </button>
-
-        <!-- Menu Rekap Kegiatan (Harian / Bulanan / Diagram / PDF) -->
-        <button onclick="openCssdModal('rekap')" class="menu-tile bg-teal-50/70 hover:bg-teal-50 border-teal-200 p-3.5 text-center">
-          <div class="text-xl mb-1">📊</div>
-          <div class="text-xs font-bold text-teal-900">Rekap & Laporan PDF</div>
-          <div class="text-[10px] text-teal-700 mt-0.5">Rekap harian, bulanan & diagram</div>
-        </button>
-      </div>
-    </section>
-  </main>
-
-  <!-- ========================================================= -->
-  <!-- 2. PORTAL RUANGAN (DISINKRONKAN SERAGAM)                  -->
-  <!-- ========================================================= -->
-  <main id="appRuangan" class="hidden max-w-md mx-auto card-soft p-4 sm:p-5 space-y-4">
-    <header class="rounded-2xl bg-gradient-to-r from-teal-50 via-emerald-50 to-teal-50 border border-teal-100 p-4 text-center">
-      <p class="text-[11px] font-semibold tracking-wider text-teal-700 uppercase">Portal Ruangan CSSD</p>
-      <h1 class="text-lg sm:text-xl font-bold text-slate-800 tracking-tight mt-0.5">CSSD SEKARWANGI BERIMAN</h1>
-      <p class="text-[11px] font-medium tracking-widest text-teal-700/80 mt-0.5">BERSIH • STERIL • AMAN</p>
-    </header>
-
-    <div class="flex items-center justify-between bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2.5 text-xs">
-      <div class="flex items-center gap-2 font-medium text-slate-700">
-        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-        <span id="roomDateText">-</span>
-      </div>
-      <span id="roomClockText" class="tabular-nums font-semibold text-teal-800 bg-teal-50 border border-teal-200/70 px-2.5 py-1 rounded-lg">--:--:-- WIB</span>
-    </div>
-
-    <!-- Header Ruangan & Keluar -->
-    <div class="flex items-center justify-between bg-white border border-slate-200/80 rounded-xl px-4 py-3">
-      <div>
-        <div class="flex items-center gap-2">
-          <p class="text-sm font-bold text-slate-800">Ruangan: <span id="activeRoomLabel">NAS 1</span> 👋</p>
+      <div class="home-datetime">
+        <div class="home-date-wrap">
+          <span class="home-live-dot"></span>
+          <span id="ruanganTanggalRealtime">-</span>
         </div>
-        <p class="text-xs text-slate-500 mt-0.5">Auto Log-in QR</p>
+        <span id="ruanganJamRealtime" class="tabular-nums">00:00:00 WIB</span>
       </div>
-      <div class="flex items-center gap-2">
-        <select id="selectActiveRoom" onchange="changeActiveRoom(this.value)" class="text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-slate-700">
-          <option value="NAS 1">NAS 1</option>
-          <option value="AIS 1">AIS 1</option>
-          <option value="CUT MUTIA">CUT MUTIA</option>
-          <option value="IGD">IGD</option>
-        </select>
-        <button onclick="alert('Sesi QR Ruangan keluar.')" class="text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-1.5 rounded-lg hover:bg-rose-100">
-          Keluar
+
+      <div class="home-welcome">
+        <div class="home-welcome-top">
+          <strong id="badgeRuanganAktif">RUANGAN</strong>
+          <button type="button" class="btn-ruangan-keluar" id="btnKeluarRuangan">
+            <span>🚪</span>
+            <span>Keluar</span>
+          </button>
+        </div>
+        <span class="home-autologin-tag">Auto Log-in QR</span>
+      </div>
+
+      <h3>Menu Utama</h3>
+
+      <div class="home-grid">
+        <button type="button" class="home-card card-permintaan" id="cardR_Buat" onclick="gantiMenuRuangan('buat')">
+          <span class="home-icon">📝</span>
+          <strong>Buat Permintaan</strong>
+        </button>
+
+        <button type="button" class="home-card card-proses-cssd" id="cardR_Status" style="grid-column:auto;" onclick="gantiMenuRuangan('status')">
+          <span class="home-icon">📌</span>
+          <strong>Status Permintaan (<span id="badgeCountRuangan" class="tabular-nums">0</span>)</strong>
         </button>
       </div>
-    </div>
 
-    <!-- Menu Utama Ruangan -->
-    <section class="space-y-2.5">
-      <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 px-1">Menu Utama</h2>
-      <div class="grid grid-cols-2 gap-3">
-        <button onclick="openRoomModal('buat')" class="menu-tile bg-emerald-50/70 hover:bg-emerald-50 p-4 text-center flex flex-col items-center justify-center min-h-[108px]">
-          <span class="text-2xl mb-1.5">📝</span>
-          <span class="text-sm font-bold text-slate-800">Buat Permintaan</span>
-        </button>
-        <button onclick="openRoomModal('status')" class="menu-tile bg-sky-50/70 hover:bg-sky-50 p-4 text-center flex flex-col items-center justify-center min-h-[108px]">
-          <span class="text-2xl mb-1.5">📌</span>
-          <span class="text-sm font-bold text-slate-800">Status Permintaan (<span id="roomStatusCount" class="tabular-nums">0</span>)</span>
-        </button>
-      </div>
-    </section>
+      <div id="panelR_Buat" class="ruangan-panel-card" style="display:none;">
+        <div class="ruangan-panel-head">
+          <div>
+            <h4>📝 Buat Permintaan Alat Steril</h4>
+            <div class="muted-ui">Terhubung langsung ke antrean Permintaan Ruangan di dashboard CSSD.</div>
+          </div>
+          <button type="button" class="btn-ui btn-ui-outline btn-ui-sm" onclick="tutupPanelRuangan()">Tutup</button>
+        </div>
 
-    <!-- Informasi Jumlah Satuan Instrumen Set (Collapsible Dropdown) -->
-    <section class="bg-slate-50/80 border border-slate-200/80 rounded-2xl p-3.5 space-y-2.5">
-      <label class="block text-xs font-bold text-slate-700">📦 Informasi Jumlah Satuan Instrumen Set</label>
-      <select id="selectMasterSetInfo" onchange="renderMasterSetInfo(this.value)" class="w-full text-xs font-medium bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 focus:outline-none focus:border-teal-600">
-        <option value="">-- Pilih Set Instrumen --</option>
-      </select>
-      <div id="masterSetDetailBox" class="text-xs text-slate-500 bg-white border border-slate-200/70 rounded-xl p-3">
-        Pilih nama set pada dropdown di atas untuk melihat jumlah satuan tiap instrumen di dalamnya.
-      </div>
-    </section>
-  </main>
+        <div id="warningDataRuangan" class="warning-box" style="display:none;"></div>
 
-  <!-- ========================================================= -->
-  <!-- MODAL / PANEL INTERAKTIF CSSD & RUANGAN                   -->
-  <!-- ========================================================= -->
-  <div id="modalOverlay" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] hidden items-end sm:items-center justify-center p-0 sm:p-4 z-50 no-print">
-    <div id="modalBox" class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-xl max-h-[90vh] flex flex-col overflow-hidden">
-      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
-        <h3 id="modalTitle" class="text-base font-bold text-slate-800">Judul Modal</h3>
-        <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm">✕</button>
-      </div>
-      <div id="modalBody" class="p-4 sm:p-5 overflow-y-auto space-y-4 text-sm"></div>
-    </div>
-  </div>
-
-  <!-- AREA KHUSUS CETAK PDF (Tersembunyi di layar, muncul saat Print) -->
-  <div id="printArea" class="hidden print-only print-container max-w-4xl mx-auto p-4"></div>
-
-  <script>
-    // =========================================================
-    // MASTER DATA & STATE (Siap dihubungkan ke Google Sheets)
-    // =========================================================
-    const MASTER_SETS = {
-      "Set GV": [
-        { nama: "Gunting Jaringan", qty: 1 },
-        { nama: "Pinset Anatomis", qty: 2 },
-        { nama: "Pinset Cirurgis", qty: 2 },
-        { nama: "Klem Arteri", qty: 2 },
-        { nama: "Kom Kecil", qty: 1 }
-      ],
-      "Set Hecting": [
-        { nama: "Needle Holder", qty: 1 },
-        { nama: "Gunting Benang", qty: 1 },
-        { nama: "Pinset Cirurgis", qty: 1 },
-        { nama: "Klem Pean", qty: 2 }
-      ],
-      "Set Partus": [
-        { nama: "Klem Tali Pusat", qty: 2 },
-        { nama: "Gunting Episiotomi", qty: 1 },
-        { nama: "Gunting Tali Pusat", qty: 1 },
-        { nama: "Setengah Kocher", qty: 1 }
-      ]
-    };
-
-    const todayStr = () => new Date().toISOString().slice(0, 10);
-    const nowTimeStr = () => new Date().toLocaleTimeString('id-ID', { hour12: false }) + ' WIB';
-
-    // Contoh data awal agar langsung terlihat alurnya (termasuk kasus NAS 1 kurang gunting 1 & 2x permintaan)
-    let state = JSON.parse(localStorage.getItem('cssd_beriman_v1')) || {
-      staffCSSD: 'Dudung',
-      activeRoom: 'NAS 1',
-      requests: [
-        {
-          id: 'REQ-001',
-          tanggal: todayStr(),
-          jam: '08:15:10 WIB',
-          ruangan: 'NAS 1',
-          petugasPeminjam: 'Ns. Siti',
-          setNama: 'Set GV',
-          jumlahSet: 1,
-          status: 'Dikonfirmasi',
-          petugasCSSD: 'Dudung',
-          waktuKonfirmasi: '08:20:00 WIB'
-        },
-        {
-          id: 'REQ-002',
-          tanggal: todayStr(),
-          jam: '09:40:22 WIB',
-          ruangan: 'NAS 1',
-          petugasPeminjam: 'Ns. Rika',
-          setNama: 'Set Hecting',
-          jumlahSet: 2,
-          status: 'Menunggu Konfirmasi',
-          petugasCSSD: '',
-          waktuKonfirmasi: ''
-        }
-      ],
-      dirtyReturns: [
-        {
-          id: 'KTR-001',
-          tanggal: todayStr(),
-          jam: '09:10:05 WIB',
-          ruangan: 'NAS 1',
-          reqIdRef: 'REQ-001',
-          reqJamRef: '08:15:10 WIB',
-          petugasPeminjamRef: 'Ns. Siti',
-          setNama: 'Set GV',
-          jumlahDipinjam: 1,
-          jumlahKembali: 1,
-          statusSelisih: 'Ada Selisih',
-          jenisSelisih: 'Kurang',
-          detailSelisih: 'Set GV kurang Gunting 1',
-          alertAktif: true,
-          petugasCSSD: 'Dudung'
-        }
-      ],
-      processes: [
-        {
-          id: 'PRC-001',
-          tanggal: todayStr(),
-          jam: '09:30:00 WIB',
-          verifikasi: 'Sesuai',
-          catatan: '',
-          petugasCSSD: 'Dudung'
-        }
-      ]
-    };
-
-    function saveState() {
-      localStorage.setItem('cssd_beriman_v1', JSON.stringify(state));
-      refreshBadges();
-    }
-
-    // =========================================================
-    // JAM & TANGGAL REAL-TIME
-    // =========================================================
-    function updateClock() {
-      const now = new Date();
-      const dateFormatted = now.toLocaleDateString('id-ID', {
-        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-      });
-      const timeFormatted = now.toLocaleTimeString('id-ID', { hour12: false }) + ' WIB';
-      document.getElementById('cssdDateText').textContent = dateFormatted;
-      document.getElementById('cssdClockText').textContent = timeFormatted;
-      document.getElementById('roomDateText').textContent = dateFormatted;
-      document.getElementById('roomClockText').textContent = timeFormatted;
-    }
-    setInterval(updateClock, 1000);
-    updateClock();
-
-    // =========================================================
-    // NAVIGASI PORTAL & INISIALISASI
-    // =========================================================
-    function switchPortal(target) {
-      const isCSSD = target === 'CSSD';
-      document.getElementById('appCSSD').classList.toggle('hidden', !isCSSD);
-      document.getElementById('appRuangan').classList.toggle('hidden', isCSSD);
-
-      document.getElementById('btnSwitchCSSD').className = isCSSD
-        ? 'flex-1 py-2 text-xs font-semibold rounded-xl bg-teal-700 text-white transition'
-        : 'flex-1 py-2 text-xs font-semibold rounded-xl text-slate-600 hover:bg-slate-50 transition';
-      document.getElementById('btnSwitchRuangan').className = !isCSSD
-        ? 'flex-1 py-2 text-xs font-semibold rounded-xl bg-teal-700 text-white transition'
-        : 'flex-1 py-2 text-xs font-semibold rounded-xl text-slate-600 hover:bg-slate-50 transition';
-
-      refreshBadges();
-    }
-
-    function changeStaffCSSD(name) {
-      state.staffCSSD = name;
-      document.getElementById('cssdStaffName').textContent = name;
-      saveState();
-    }
-
-    function changeActiveRoom(room) {
-      state.activeRoom = room;
-      document.getElementById('activeRoomLabel').textContent = room;
-      saveState();
-    }
-
-    function refreshBadges() {
-      const today = todayStr();
-      const pendingCount = state.requests.filter(r => r.tanggal === today && r.status === 'Menunggu Konfirmasi').length;
-      const kotorTodayCount = state.dirtyReturns.filter(d => d.tanggal === today).length;
-      const roomTodayCount = state.requests.filter(r => r.tanggal === today && r.ruangan === state.activeRoom).length;
-
-      document.getElementById('badgePermintaanBaru').textContent = pendingCount;
-      document.getElementById('badgeKotorHariIni').textContent = kotorTodayCount;
-      document.getElementById('roomStatusCount').textContent = roomTodayCount;
-    }
-
-    // Isi dropdown master set di Portal Ruangan
-    function initMasterSetDropdown() {
-      const sel = document.getElementById('selectMasterSetInfo');
-      Object.keys(MASTER_SETS).forEach(setName => {
-        const opt = document.createElement('option');
-        opt.value = setName;
-        opt.textContent = setName;
-        sel.appendChild(opt);
-      });
-    }
-
-    function renderMasterSetInfo(setName) {
-      const box = document.getElementById('masterSetDetailBox');
-      if (!setName || !MASTER_SETS[setName]) {
-        box.innerHTML = 'Pilih nama set pada dropdown di atas untuk melihat jumlah satuan tiap instrumen di dalamnya.';
-        return;
-      }
-      const items = MASTER_SETS[setName]
-        .map(i => `<div class="flex justify-between py-1 border-b border-slate-100 last:border-0"><span>${i.nama}</span><span class="font-bold tabular-nums text-teal-800">${i.qty} pcs</span></div>`)
-        .join('');
-      box.innerHTML = `<div class="font-bold text-slate-800 mb-1.5">${setName}</div>${items}`;
-    }
-
-    function openModal(title, htmlContent) {
-      document.getElementById('modalTitle').textContent = title;
-      document.getElementById('modalBody').innerHTML = htmlContent;
-      const overlay = document.getElementById('modalOverlay');
-      overlay.classList.remove('hidden');
-      overlay.classList.add('flex');
-    }
-
-    function closeModal() {
-      const overlay = document.getElementById('modalOverlay');
-      overlay.classList.add('hidden');
-      overlay.classList.remove('flex');
-    }
-
-    // =========================================================
-    // PORTAL RUANGAN: BUAT PERMINTAAN & STATUS PERMINTAAN
-    // =========================================================
-    function openRoomModal(type) {
-      if (type === 'buat') {
-        const setOptions = Object.keys(MASTER_SETS).map(s => `<option value="${s}">${s}</option>`).join('');
-        openModal(`Buat Permintaan — ${state.activeRoom}`, `
-          <form onsubmit="submitRoomRequest(event)" class="space-y-3.5">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Petugas Peminjam</label>
-              <input type="text" id="inpPetugasPeminjam" required placeholder="Nama petugas ruangan" class="w-full text-xs border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:border-teal-600" />
+        <form id="formPermintaanRuangan" onsubmit="submitPermintaanRuangan(event)">
+          <div class="grid-3-ui">
+            <div class="field-ui">
+              <label>Ruangan Pemohon</label>
+              <input type="text" id="reqUnitInput" readonly />
             </div>
-            <div class="grid grid-cols-3 gap-2.5">
-              <div class="col-span-2">
-                <label class="block text-xs font-bold text-slate-700 mb-1">Pilih Set Instrumen</label>
-                <select id="inpSetPermintaan" class="w-full text-xs border border-slate-200 rounded-xl px-3 py-2.5 bg-white">
-                  ${setOptions}
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Jumlah Set</label>
-                <input type="number" id="inpJumlahPermintaan" min="1" value="1" required class="w-full text-xs border border-slate-200 rounded-xl px-3 py-2.5 tabular-nums" />
-              </div>
+            <div class="field-ui">
+              <label>Tanggal &amp; Jam Permintaan</label>
+              <input type="datetime-local" id="reqWaktuInput" required />
             </div>
-            <div class="bg-slate-50 rounded-xl p-3 text-[11px] text-slate-500 flex justify-between">
-              <span>Ruangan: <strong class="text-slate-700">${state.activeRoom}</strong></span>
-              <span>Tanggal & Jam: <strong class="text-slate-700">Otomatis</strong></span>
-            </div>
-            <button type="submit" class="w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs shadow-sm">
-              Kirim Permintaan ke CSSD
-            </button>
-          </form>
-        `);
-      } else {
-        const today = todayStr();
-        const myReqs = state.requests.filter(r => r.tanggal === today && r.ruangan === state.activeRoom).reverse();
-        const listHtml = myReqs.length === 0
-          ? `<p class="text-center text-xs text-slate-500 py-6">Belum ada permintaan hari ini.</p>`
-          : myReqs.map(r => `
-            <div class="border border-slate-200 rounded-2xl p-3.5 space-y-1.5">
-              <div class="flex items-center justify-between">
-                <span class="font-bold text-slate-800 text-xs">${r.setNama} (${r.jumlahSet} Set)</span>
-                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${r.status === 'Dikonfirmasi' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}">
-                  ${r.status}
-                </span>
-              </div>
-              <div class="text-[11px] text-slate-500 flex justify-between">
-                <span>Peminjam: ${r.petugasPeminjam}</span>
-                <span class="tabular-nums">${r.jam}</span>
-              </div>
-              ${r.status === 'Dikonfirmasi' ? `<div class="text-[11px] text-teal-700 font-medium pt-1 border-t border-slate-100">Dikonfirmasi CSSD: ${r.petugasCSSD} (${r.waktuKonfirmasi})</div>` : ''}
-            </div>
-          `).join('');
-        openModal(`Status Permintaan — ${state.activeRoom}`, `<div class="space-y-2.5">${listHtml}</div>`);
-      }
-    }
-
-    function submitRoomRequest(e) {
-      e.preventDefault();
-      const petugas = document.getElementById('inpPetugasPeminjam').value.trim();
-      const setNama = document.getElementById('inpSetPermintaan').value;
-      const jumlahSet = parseInt(document.getElementById('inpJumlahPermintaan').value, 10);
-
-      state.requests.push({
-        id: 'REQ-' + String(state.requests.length + 1).padStart(3, '0'),
-        tanggal: todayStr(),
-        jam: nowTimeStr(),
-        ruangan: state.activeRoom,
-        petugasPeminjam: petugas,
-        setNama,
-        jumlahSet,
-        status: 'Menunggu Konfirmasi',
-        petugasCSSD: '',
-        waktuKonfirmasi: ''
-      });
-      saveState();
-      closeModal();
-      openRoomModal('status');
-    }
-
-    // =========================================================
-    // CSSD MENU #1: PERMINTAAN RUANGAN + ALERT SELISIH RUANGAN
-    // =========================================================
-    function openCssdModal(menu) {
-      const today = todayStr();
-
-      if (menu === 'permintaan') {
-        const todayReqs = state.requests.filter(r => r.tanggal === today).slice().reverse();
-        const html = todayReqs.length === 0
-          ? `<p class="text-center text-xs text-slate-500 py-6">Belum ada permintaan ruangan hari ini.</p>`
-          : todayReqs.map(r => {
-              // Cek apakah ruangan ini (contoh: NAS 1) punya selisih aktif yang belum selesai
-              const activeAlerts = state.dirtyReturns.filter(d => d.ruangan === r.ruangan && d.alertAktif);
-              const alertBanner = activeAlerts.length > 0
-                ? `<div class="bg-amber-50 border border-amber-300 rounded-xl p-2.5 text-xs text-amber-900 space-y-1">
-                    <div class="font-bold flex items-center justify-between">
-                      <span>⚠️ Peringatan Selisih (${r.ruangan})</span>
-                      <button onclick="resolveRoomAlert('${r.ruangan}')" class="text-[10px] underline font-semibold text-amber-800">Tandai Selesai</button>
-                    </div>
-                    ${activeAlerts.map(a => `<div>• ${a.detailSelisih} (${a.tanggal})</div>`).join('')}
-                  </div>`
-                : '';
-
-              return `
-                <div class="border border-slate-200 rounded-2xl p-3.5 space-y-2.5 bg-white">
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800">${r.ruangan}</span>
-                    <span class="text-[11px] tabular-nums text-slate-500">${r.jam}</span>
-                  </div>
-                  ${alertBanner}
-                  <div class="flex items-center justify-between">
-                    <div>
-                      <div class="text-sm font-bold text-slate-800">${r.setNama} — ${r.jumlahSet} Set</div>
-                      <div class="text-xs text-slate-500">Peminjam: ${r.petugasPeminjam}</div>
-                    </div>
-                    ${r.status === 'Menunggu Konfirmasi'
-                      ? `<button onclick="confirmRequestCSSD('${r.id}')" class="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-sm">
-                          Konfirmasi
-                        </button>`
-                      : `<span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-xl">
-                          ✓ ${r.petugasCSSD} (${r.waktuKonfirmasi})
-                        </span>`
-                    }
-                  </div>
-                </div>
-              `;
-            }).join('');
-
-        openModal('Permintaan Ruangan (Hari Ini)', `<div class="space-y-3">${html}</div>`);
-      }
-
-      // =========================================================
-      // CSSD MENU #2: PENERIMAAN ALAT KOTOR (PER TRANSAKSI HARI INI)
-      // =========================================================
-      if (menu === 'kotor') {
-        openModal('Penerimaan Alat Kotor', `
-          <form onsubmit="submitDirtyReturn(event)" class="space-y-3.5">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Pilih Ruangan</label>
-              <select id="kotorRuangan" onchange="loadRoomBorrowedToday(this.value)" class="w-full text-xs font-semibold border border-slate-200 rounded-xl px-3 py-2.5 bg-white">
-                <option value="">-- Pilih Ruangan --</option>
-                <option value="NAS 1">NAS 1</option>
-                <option value="AIS 1">AIS 1</option>
-                <option value="CUT MUTIA">CUT MUTIA</option>
-                <option value="IGD">IGD</option>
+            <div class="field-ui">
+              <label>Prioritas</label>
+              <select id="reqPrioritasInput" required>
+                <option value="Rutin">Rutin</option>
+                <option value="Cito">Cito / Segera</option>
               </select>
             </div>
-
-            <!-- Daftar Transaksi Pinjaman Ruangan Hari Ini (Mendukung 2x atau lebih permintaan) -->
-            <div id="borrowedTodayContainer" class="space-y-2">
-              <div class="text-xs text-slate-500 bg-slate-50 border border-slate-200/80 rounded-xl p-3">
-                Pilih ruangan untuk menampilkan set yang dipinjam hari ini beserta waktu & petugas peminjamnya.
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2.5">
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Jumlah Set Kembali</label>
-                <input type="number" id="kotorJumlahKembali" min="0" value="1" required class="w-full text-xs border border-slate-200 rounded-xl px-3 py-2.5 tabular-nums" />
-              </div>
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Status Komponen</label>
-                <select id="kotorStatusSelisih" onchange="toggleSelisihBox(this.value)" class="w-full text-xs border border-slate-200 rounded-xl px-3 py-2.5 bg-white">
-                  <option value="Sesuai">Sesuai / Lengkap</option>
-                  <option value="Ada Selisih">Ada Selisih</option>
-                </select>
-              </div>
-            </div>
-
-            <div id="boxDetailSelisih" class="hidden bg-amber-50/70 border border-amber-200 rounded-2xl p-3 space-y-2.5">
-              <div class="grid grid-cols-2 gap-2">
-                <div>
-                  <label class="block text-[11px] font-bold text-amber-900 mb-1">Jenis Selisih</label>
-                  <select id="kotorJenisSelisih" class="w-full text-xs border border-amber-200 rounded-xl px-2.5 py-2 bg-white">
-                    <option value="Kurang">Kurang</option>
-                    <option value="Rusak">Rusak</option>
-                    <option value="Belum Kembali">Belum Kembali</option>
-                    <option value="Lebih">Lebih</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-[11px] font-bold text-amber-900 mb-1">Detail Instrumen</label>
-                  <input type="text" id="kotorDetailSelisih" placeholder="Misal: Set GV kurang Gunting 1" class="w-full text-xs border border-amber-200 rounded-xl px-2.5 py-2 bg-white" />
-                </div>
-              </div>
-            </div>
-
-            <div class="bg-slate-50 rounded-xl p-3 text-[11px] text-slate-500 flex justify-between">
-              <span>Petugas CSSD: <strong class="text-slate-700">${state.staffCSSD}</strong></span>
-              <span>Tanggal & Waktu: <strong class="text-slate-700">Otomatis</strong></span>
-            </div>
-
-            <button type="submit" class="w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs shadow-sm">
-              Simpan Penerimaan Alat Kotor
-            </button>
-          </form>
-        `);
-      }
-
-      // =========================================================
-      // CSSD MENU #3: PROSES CSSD (SIMPEL: VERIFIKASI + KONFIRMASI)
-      // =========================================================
-      if (menu === 'proses') {
-        openModal('Proses CSSD', `
-          <form onsubmit="submitProcessCSSD(event)" class="space-y-4">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div class="border border-slate-200 rounded-2xl p-3.5 bg-slate-50/50">
-                <label class="block text-xs font-bold text-slate-700 mb-1.5">1. Verifikasi</label>
-                <select id="prosesVerifikasi" class="w-full text-xs font-semibold border border-slate-200 rounded-xl px-3 py-2.5 bg-white">
-                  <option value="Sesuai">Sesuai</option>
-                  <option value="Tidak Sesuai">Tidak Sesuai</option>
-                  <option value="Tindak Lanjut">Tindak Lanjut</option>
-                </select>
-              </div>
-              <div class="border border-slate-200 rounded-2xl p-3.5 bg-slate-50/50">
-                <label class="block text-xs font-bold text-slate-700 mb-1.5">2. Tindak Lanjut (Catatan)</label>
-                <input type="text" id="prosesCatatan" placeholder="Catatan singkat (opsional)" class="w-full text-xs border border-slate-200 rounded-xl px-3 py-2.5 bg-white" />
-              </div>
-            </div>
-
-            <div class="bg-slate-50 rounded-xl p-3 text-[11px] text-slate-500 flex justify-between">
-              <span>Petugas CSSD: <strong class="text-slate-700">${state.staffCSSD}</strong></span>
-              <span>Tanggal & Waktu: <strong class="text-slate-700">Otomatis</strong></span>
-            </div>
-
-            <button type="submit" class="w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs shadow-sm">
-              Konfirmasi Proses CSSD
-            </button>
-          </form>
-        `);
-      }
-
-      // =========================================================
-      // MENU PENDUKUNG: REKAP HARIAN / BULANAN + DIAGRAM + PDF
-      // =========================================================
-      if (menu === 'rekap') {
-        openModal('Rekap Kegiatan & Laporan PDF', `
-          <div class="space-y-4">
-            <div class="grid grid-cols-2 gap-2.5">
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Periode Rekap</label>
-                <select id="rekapPeriode" onchange="renderRekapPreview()" class="w-full text-xs font-semibold border border-slate-200 rounded-xl px-3 py-2.5 bg-white">
-                  <option value="Harian">Harian (Hari Ini)</option>
-                  <option value="Bulanan">Bulanan (Bulan Ini)</option>
-                </select>
-              </div>
-              <div class="flex items-end">
-                <button onclick="printRekapPDF()" class="w-full py-2.5 px-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs shadow-sm">
-                  🖨️ Cetak / Simpan PDF
-                </button>
-              </div>
-            </div>
-            <div id="rekapPreviewContainer" class="space-y-3"></div>
           </div>
-        `);
-        renderRekapPreview();
-      }
-    }
 
-    function confirmRequestCSSD(reqId) {
-      const req = state.requests.find(r => r.id === reqId);
-      if (!req) return;
-      req.status = 'Dikonfirmasi';
-      req.petugasCSSD = state.staffCSSD;
-      req.waktuKonfirmasi = nowTimeStr();
-      saveState();
-      openCssdModal('permintaan');
-    }
-
-    function resolveRoomAlert(ruangan) {
-      state.dirtyReturns.forEach(d => {
-        if (d.ruangan === ruangan && d.alertAktif) {
-          d.alertAktif = false;
-        }
-      });
-      saveState();
-      openCssdModal('permintaan');
-    }
-
-    function loadRoomBorrowedToday(ruangan) {
-      const container = document.getElementById('borrowedTodayContainer');
-      if (!ruangan) {
-        container.innerHTML = `<div class="text-xs text-slate-500 bg-slate-50 border border-slate-200/80 rounded-xl p-3">Pilih ruangan terlebih dahulu.</div>`;
-        return;
-      }
-      const today = todayStr();
-      const borrowedList = state.requests.filter(r => r.tanggal === today && r.ruangan === ruangan);
-      if (borrowedList.length === 0) {
-        container.innerHTML = `<div class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">Tidak ada catatan permintaan ruangan ${ruangan} hari ini.</div>`;
-        return;
-      }
-
-      const options = borrowedList.map((b, idx) => `
-        <label class="flex items-start gap-2.5 p-2.5 border border-slate-200 rounded-xl bg-white cursor-pointer hover:border-teal-600">
-          <input type="radio" name="selectedBorrowedReq" value="${b.id}" ${idx === 0 ? 'checked' : ''} class="mt-0.5 accent-teal-700" />
-          <div class="text-xs flex-1">
-            <div class="font-bold text-slate-800">${b.setNama} — ${b.jumlahSet} Set</div>
-            <div class="text-[11px] text-slate-500">Jam: <span class="tabular-nums font-semibold">${b.jam}</span> • Peminjam: <span class="font-semibold">${b.petugasPeminjam}</span></div>
+          <div class="field-ui">
+            <label>Nama Petugas Ruangan Pemohon</label>
+            <input type="text" id="reqPemohonInput" placeholder="Contoh: Ns. Budi / Siti" required />
           </div>
-        </label>
-      `).join('');
 
-      container.innerHTML = `
-        <div class="text-xs font-bold text-slate-700">Set Dipinjam ${ruangan} Hari Ini (${borrowedList.length}x Permintaan):</div>
-        <div class="space-y-2">${options}</div>
-      `;
-    }
+          <div class="field-ui">
+            <label>Pilih Alat / Set Steril &amp; Jumlah Diminta</label>
+            <div id="reqItemsContainer"></div>
+            <button type="button" class="btn-ui btn-ui-outline btn-ui-sm" onclick="tambahBarisPermintaan()">+ Tambah Baris Alat / Set</button>
+          </div>
 
-    function toggleSelisihBox(val) {
-      document.getElementById('boxDetailSelisih').classList.toggle('hidden', val !== 'Ada Selisih');
-    }
+          <div class="field-ui">
+            <label>Catatan Permintaan (Opsional)</label>
+            <textarea id="reqCatatanInput" rows="2" placeholder="Keterangan tambahan..."></textarea>
+          </div>
 
-    function submitDirtyReturn(e) {
-      e.preventDefault();
-      const ruangan = document.getElementById('kotorRuangan').value;
-      if (!ruangan) return alert('Pilih ruangan terlebih dahulu.');
+          <button type="submit" class="btn-ui btn-ui-primary" style="width:100%;">Kirim Permintaan ke CSSD</button>
+        </form>
+      </div>
 
-      const selectedRadio = document.querySelector('input[name="selectedBorrowedReq"]:checked');
-      const refReq = selectedRadio ? state.requests.find(r => r.id === selectedRadio.value) : null;
-
-      const jumlahKembali = parseInt(document.getElementById('kotorJumlahKembali').value, 10);
-      const statusSelisih = document.getElementById('kotorStatusSelisih').value;
-      const jenisSelisih = statusSelisih === 'Ada Selisih' ? document.getElementById('kotorJenisSelisih').value : '';
-      const detailInput = statusSelisih === 'Ada Selisih' ? document.getElementById('kotorDetailSelisih').value.trim() : '';
-
-      state.dirtyReturns.push({
-        id: 'KTR-' + String(state.dirtyReturns.length + 1).padStart(3, '0'),
-        tanggal: todayStr(),
-        jam: nowTimeStr(),
-        ruangan,
-        reqIdRef: refReq ? refReq.id : '-',
-        reqJamRef: refReq ? refReq.jam : '-',
-        petugasPeminjamRef: refReq ? refReq.petugasPeminjam : '-',
-        setNama: refReq ? refReq.setNama : 'Set Instrumen',
-        jumlahDipinjam: refReq ? refReq.jumlahSet : jumlahKembali,
-        jumlahKembali,
-        statusSelisih,
-        jenisSelisih,
-        detailSelisih: detailInput || (statusSelisih === 'Ada Selisih' ? `${jenisSelisih} pada ${refReq ? refReq.setNama : 'Set'}` : 'Sesuai'),
-        alertAktif: statusSelisih === 'Ada Selisih',
-        petugasCSSD: state.staffCSSD
-      });
-
-      saveState();
-      closeModal();
-    }
-
-    function submitProcessCSSD(e) {
-      e.preventDefault();
-      const verifikasi = document.getElementById('prosesVerifikasi').value;
-      const catatan = document.getElementById('prosesCatatan').value.trim();
-
-      state.processes.push({
-        id: 'PRC-' + String(state.processes.length + 1).padStart(3, '0'),
-        tanggal: todayStr(),
-        jam: nowTimeStr(),
-        verifikasi,
-        catatan,
-        petugasCSSD: state.staffCSSD
-      });
-
-      saveState();
-      closeModal();
-    }
-
-    function openPendukungInfo(namaMenu) {
-      openModal(namaMenu, `
-        <div class="text-xs text-slate-600 space-y-2">
-          <p class="font-semibold text-slate-800">Menu ${namaMenu} tetap menggunakan formulir & alur yang sudah berjalan.</p>
-          <p>Silakan sambungkan tombol ini ke halaman/modal existing <strong>${namaMenu}</strong> Anda.</p>
+      <div id="panelR_Status" class="ruangan-panel-card" style="display:none;">
+        <div class="ruangan-panel-head">
+          <div>
+            <h4>📌 Status Permintaan Ruangan</h4>
+            <div class="muted-ui">Pantau status konfirmasi petugas CSSD &amp; waktu konfirmasi.</div>
+          </div>
+          <button type="button" class="btn-ui btn-ui-outline btn-ui-sm" onclick="tutupPanelRuangan()">Tutup</button>
         </div>
-      `);
+        <div id="listStatusRuangan"></div>
+      </div>
+
+      <div class="ruangan-info-set-box" id="boxInformasiJumlahSet">
+        <label class="ruangan-info-set-title" for="selectInformasiSetRuangan">📦 Informasi Jumlah Satuan Instrumen Set</label>
+        <select id="selectInformasiSetRuangan" class="ruangan-info-set-select" onchange="renderDetailSetRuangan()">
+          <option value="">-- Pilih Set Instrumen --</option>
+        </select>
+        <div class="ruangan-info-set-detail" id="detailSetRuanganTerpilih">
+          <div class="muted-ui">Pilih nama set pada dropdown di atas untuk melihat jumlah satuan tiap instrumen di dalamnya.</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ==================== DASHBOARD CSSD BERIMAN ==================== -->
+<section class="dashboard" id="dashboard">
+  <div class="panel">
+
+    <span class="badge">KEPALA INSTALASI / ADMIN</span>
+    <h2 style="text-align:left">CSSD BERIMAN</h2>
+    <p>Selamat datang, Handri Gumelar.</p>
+    <hr>
+
+    <div id="homeModern" class="home-modern-box" style="display:block">
+
+      <div class="home-head">
+        <div class="home-kicker">APLIKASI INTERNAL CSSD</div>
+        <h2>CSSD SEKARWANGI BERIMAN</h2>
+        <p>BERSIH • STERIL • AMAN</p>
+      </div>
+
+      <div class="home-datetime">
+        <div class="home-date-wrap">
+          <span class="home-live-dot"></span>
+          <span id="homeTanggalRealtime">-</span>
+        </div>
+        <span id="homeJamRealtime" class="tabular-nums">00:00:00 WIB</span>
+      </div>
+
+      <div class="home-welcome">
+        <strong id="homeWelcome">Selamat Datang 👋</strong>
+        <span>Sistem pencatatan dan dokumentasi pelayanan CSSD.</span>
+      </div>
+
+      <!-- MENU UTAMA CSSD (3 KARTU BERSIH & NYAMBUNG) -->
+      <h3>Menu Utama</h3>
+
+      <div class="home-grid">
+        <!-- 1. Permintaan Ruangan + Badge + Konfirmasi Otomatis -->
+        <button class="home-card card-permintaan" id="homePermintaanCssd" type="button">
+          <span id="badgePermintaanCssd" class="menu-badge tabular-nums">0</span>
+          <span class="home-icon">📥</span>
+          <strong>Permintaan Ruangan</strong>
+        </button>
+
+        <!-- 2. Penerimaan Alat Kotor (Kartu bersih tanpa sub-teks) -->
+        <button class="home-card card-penerimaan" id="homePenerimaan" type="button">
+          <span id="badgeKotorCssd" class="menu-badge tabular-nums">0</span>
+          <span class="home-icon">🧺</span>
+          <strong>Penerimaan Alat Kotor</strong>
+        </button>
+
+        <!-- 3. Proses CSSD (Dekontaminasi - Packing - Sterilisasi disatukan & dibuat simpel) -->
+        <button class="home-card card-proses-cssd" id="homeProsesCssd" type="button">
+          <span class="home-icon">⚙️</span>
+          <strong>Proses CSSD</strong>
+        </button>
+      </div>
+
+      <!-- MENU PENDUKUNG (Suhu, Mutu, Reuse tetap dipertahankan + Rekap & Master/QR) -->
+      <h3 class="home-support-title">Menu Pendukung</h3>
+
+      <div class="home-grid home-grid-support">
+        <button class="home-card card-suhu" id="homeSuhu" type="button">
+          <span class="home-icon">🌡️</span>
+          <strong>Suhu &amp; Kelembaban</strong>
+          <small>Monitoring suhu dan kelembaban area CSSD</small>
+        </button>
+
+        <button class="home-card card-ketidaksesuaian" id="homeMutu" type="button">
+          <span class="home-icon">⚠️</span>
+          <strong>Mutu &amp; Tindak Lanjut</strong>
+          <small>Pencatatan temuan &amp; tindak lanjut</small>
+        </button>
+
+        <button class="home-card card-reuse" id="homeReuse" type="button">
+          <span class="home-icon">🔄</span>
+          <strong>Monitoring Reuse Alat Medis</strong>
+          <small>Pemantauan penggunaan ulang alat</small>
+        </button>
+
+        <button class="home-card card-master" id="homeMaster" type="button">
+          <span class="home-icon">🗂️</span>
+          <strong>Master Data Alat &amp; Set</strong>
+          <small>Inventarisir Set Instrumen OKA &amp; Set Instrumen Ruangan CSSD</small>
+        </button>
+
+        <button class="home-card card-qr-admin" id="homeKartuQr" type="button" style="display:none;">
+          <span class="home-icon">🖨️</span>
+          <strong>Kartu QR Ruangan</strong>
+          <small>Cetak / cetak ulang QR 32 unit &amp; poli</small>
+        </button>
+
+        <button class="home-card card-laporan" id="homeLaporan" type="button">
+          <span class="home-icon">📊</span>
+          <strong>Laporan &amp; Rekap</strong>
+          <small>Rekap harian &amp; bulanan, diagram &amp; cetak PDF</small>
+        </button>
+      </div>
+
+      <button class="logout home-logout-btn" id="homeLogoutBtn" type="button">Keluar</button>
+
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- SUB-MENU #1 CSSD: PERMINTAAN RUANGAN + KONFIRMASI + ALERT  -->
+    <!-- ========================================================= -->
+    <div id="isiPermintaanCssd" style="display:none;">
+      <h3>📥 Permintaan Ruangan</h3>
+      <p class="muted-ui" style="text-align:center;margin:0 0 12px;">Konfirmasi otomatis mencatat nama petugas CSSD, tanggal &amp; waktu.</p>
+      <div id="listPermintaanCssd"></div>
+      <button class="logout" id="tutupPermintaanCssd" type="button">Kembali ke Menu Utama</button>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- SUB-MENU #2 CSSD: PENERIMAAN ALAT KOTOR + PINJAMAN HARI INI -->
+    <!-- ========================================================= -->
+    <div id="isiPenerimaan" style="display:none;">
+      <h3>🧺 Penerimaan Alat Kotor</h3>
+      <p class="muted-ui" style="text-align:center;margin:0 0 12px;">Pilih ruangan untuk melihat permintaan/peminjaman hari ini &amp; catat selisih komponen.</p>
+
+      <div class="subcard-ui">
+        <form id="formPenerimaanCssd" onsubmit="submitPenerimaanAlat(event)">
+          <div class="field-ui">
+            <label>Pilih Ruangan</label>
+            <select id="retUnitSelect" onchange="renderPinjamanRuanganHariIni()" required></select>
+          </div>
+
+          <!-- Menampilkan daftar permintaan/peminjaman hari ini (termasuk jika 2x permintaan) -->
+          <div id="daftarPinjamanHariIniBox" class="field-ui"></div>
+
+          <div class="grid-2-ui">
+            <div class="field-ui">
+              <label>Jumlah Set Kembali</label>
+              <input type="number" id="retJumlahSetInput" min="0" value="1" required />
+            </div>
+            <div class="field-ui">
+              <label>Selisih / Komponen Kurang</label>
+              <input type="text" id="retSelisihSingkatInput" placeholder="Contoh: Set GV kurang Gunting 1" />
+            </div>
+          </div>
+
+          <div class="field-ui">
+            <label>Catatan Tambahan</label>
+            <input type="text" id="retCatatanInput" placeholder="Catatan kondisi alat / tindak lanjut..." />
+          </div>
+
+          <div class="muted-ui" style="margin-bottom:10px;">
+            Petugas CSSD: <strong id="labelPetugasRetur">-</strong> • Tanggal &amp; Waktu: <strong>Otomatis</strong>
+          </div>
+
+          <button type="submit" class="btn-ui btn-ui-primary" style="width:100%;">Simpan Penerimaan Alat Kotor</button>
+        </form>
+      </div>
+
+      <div class="subcard-ui">
+        <h4 style="margin:0 0 8px;color:#8a544b;">Jejak Pengembalian &amp; Peringatan Aktif per Ruangan</h4>
+        <div id="ringkasanJejakPengembalian"></div>
+      </div>
+
+      <button class="logout" id="tutupPenerimaan" type="button">Kembali ke Menu Utama</button>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- SUB-MENU #3 CSSD: PROSES CSSD (SIMPEL: VERIFIKASI + KONFIRM) -->
+    <!-- ========================================================= -->
+    <div id="isiProsesCssd" style="display:none;">
+      <h3>⚙️ Proses CSSD</h3>
+      <p class="muted-ui" style="text-align:center;margin:0 0 12px;">Dekontaminasi • Packing • Sterilisasi</p>
+
+      <div class="subcard-ui">
+        <form id="formProsesCssdSimpel" onsubmit="submitProsesCssdSimpel(event)">
+          <div class="grid-2-ui">
+            <div class="field-ui">
+              <label>Verifikasi</label>
+              <select id="prosesVerifikasiSelect" required>
+                <option value="Sesuai">Sesuai</option>
+                <option value="Tidak Sesuai">Tidak Sesuai</option>
+                <option value="Tindak Lanjut">Tindak Lanjut</option>
+              </select>
+            </div>
+            <div class="field-ui">
+              <label>Tindak Lanjut (Catatan)</label>
+              <input type="text" id="prosesCatatanInput" placeholder="Catatan singkat..." />
+            </div>
+          </div>
+
+          <div class="muted-ui" style="margin-bottom:10px;">
+            Petugas CSSD: <strong id="labelPetugasProses">-</strong> • Tanggal &amp; Waktu: <strong>Otomatis</strong>
+          </div>
+
+          <button type="submit" class="btn-ui btn-ui-primary" style="width:100%;">Konfirmasi</button>
+        </form>
+      </div>
+
+      <div class="subcard-ui">
+        <h4 style="margin:0 0 8px;color:#3b668c;">Log Proses CSSD Hari Ini</h4>
+        <div id="listLogProsesCssd"></div>
+      </div>
+
+      <button class="logout" id="tutupProsesCssd" type="button">Kembali ke Menu Utama</button>
+    </div>
+
+    <!-- ==================== MENU PENDUKUNG (DIPERTAHANKAN) ==================== -->
+    <div id="isiSuhu" style="display:none;">
+      <h3>🌡️ Suhu &amp; Kelembaban</h3>
+      <p style="text-align:center;color:#8b7562;">Monitoring suhu dan kelembaban area CSSD.</p>
+      <label>Tanggal</label><input id="tanggalSuhu" type="date">
+      <label>Jam</label><input id="jamSuhu" type="time">
+      <label>Petugas CSSD</label><input id="petugasSuhu" type="text" readonly>
+      <label>Area / Ruangan CSSD</label>
+      <select id="areaSuhu">
+        <option value="">Pilih area / ruangan</option>
+        <option>DEKONTAMINASI</option>
+        <option>PACKING</option>
+        <option>PENYIMPANAN ALAT STERIL</option>
+      </select>
+      <label>Suhu Ruangan</label>
+      <select id="nilaiSuhu">
+        <option value="">Pilih suhu</option>
+        <option>18°C</option><option>19°C</option><option>20°C</option><option>21°C</option>
+        <option>22°C</option><option>23°C</option><option>24°C</option><option>25°C</option>
+      </select>
+      <label>Kelembaban Ruangan</label>
+      <select id="kelembabanSuhu">
+        <option value="">Pilih kelembaban</option>
+        <option>40%</option><option>45%</option><option>50%</option><option>55%</option><option>60%</option>
+      </select>
+      <label>Catatan</label><textarea id="catatanSuhu" rows="3" placeholder="Masukkan catatan monitoring"></textarea>
+      <button class="primary" id="simpanSuhu" type="button">Simpan Monitoring</button>
+      <div id="pesanSuhu" style="margin-top:12px;color:#b97838;font-weight:bold"></div>
+      <button class="primary" id="riwayatSuhu" type="button">📋 Riwayat Suhu &amp; Kelembaban</button>
+      <div id="hasilRiwayatSuhu" style="display:none;margin-top:12px"></div>
+      <button class="logout" id="tutupSuhu" type="button">Kembali ke Menu Utama</button>
+    </div>
+
+    <div id="isiMutu" style="display:none;">
+      <h3>⚠️ Mutu &amp; Tindak Lanjut</h3>
+      <p style="text-align:center;color:#8b7562;">Pencatatan temuan mutu, akar masalah &amp; tindak lanjut CSSD.</p>
+      <label for="tanggalMutu">Tanggal</label><input id="tanggalMutu" type="date">
+      <label for="jamMutu">Jam</label><input id="jamMutu" type="time">
+      <label for="petugasMutu">Petugas Pelapor</label><input id="petugasMutu" type="text" readonly>
+      <label for="jenisTemuanMutu">Jenis Temuan Mutu</label>
+      <select id="jenisTemuanMutu">
+        <option value="">Pilih jenis temuan mutu</option>
+        <option>Ketidaksesuaian daftar/jumlah set instrumen saat serah terima atau instrumen hilang</option>
+        <option>Set tidak lengkap, salah susun, atau tajam tanpa tip protector</option>
+        <option>Indikator Kimia (CI) eksternal atau internal tidak berubah sesuai target</option>
+        <option>Suhu atau kelembapan ruang penyimpanan steril menyimpang dari standar</option>
+        <option>Temuan audit internal atau penyimpangan indikator mutu unit</option>
+      </select>
+      <label for="akarMasalahMutu">Akar Masalah</label>
+      <select id="akarMasalahMutu">
+        <option value="">Pilih akar masalah</option>
+        <option>SDM / Kepatuhan SOP</option>
+        <option>Alat / Mesin / Sterilisator</option>
+        <option>Proses / Alur / IFU</option>
+        <option>Bahan / Kemasan / Disinfektan</option>
+        <option>Lingkungan / Sarana / Utilitas</option>
+      </select>
+      <label for="tindakanMasalahMutu">Tindakan Masalah</label>
+      <select id="tindakanMasalahMutu">
+        <option value="">Pilih tindakan masalah</option>
+        <option>Karantina muatan / alat</option>
+        <option>Hentikan penggunaan alat / mesin</option>
+        <option>Proses ulang / cuci ulang / sterilisasi ulang</option>
+        <option>Penarikan / recall alat</option>
+      </select>
+      <label for="rencanaTindakanMutu">Rencana Tindakan</label>
+      <select id="rencanaTindakanMutu">
+        <option value="">Pilih rencana tindakan</option>
+        <option>Re-edukasi / briefing tim</option>
+        <option>Kalibrasi / servis / pemeliharaan alat</option>
+        <option>Pembaruan / penegasan SOP &amp; IFU</option>
+        <option>Pengawasan / pemantauan rutin</option>
+      </select>
+      <label for="catatanMutu">Catatan</label><textarea id="catatanMutu" rows="3" placeholder="Masukkan catatan tambahan"></textarea>
+      <button class="primary" id="simpanMutu" type="button">Simpan</button>
+      <div id="pesanMutu" style="margin-top:12px;color:#b97838;font-weight:bold"></div>
+      <button class="primary" id="riwayatMutu" type="button">Riwayat</button>
+      <div id="hasilRiwayatMutu" style="display:none;margin-top:12px"></div>
+      <button class="logout" id="tutupMutu" type="button">Kembali ke Menu Utama</button>
+    </div>
+
+    <div id="isiReuse" style="display:none;">
+      <h3>🔄 Monitoring Reuse Alat Medis</h3>
+      <p style="text-align:center;color:#8b7562;">Pemantauan penggunaan ulang alat medis single-use reuse.</p>
+      <label>Tanggal</label><input id="tanggalReuse" type="date">
+      <label>Jam</label><input id="jamReuse" type="time">
+      <label>Petugas CSSD</label><input id="petugasReuse" type="text" readonly>
+      <label>Nama Alat / Set (dan Reuse Ke- / Kode Warna)</label>
+      <select id="alatReuse">
+        <option value="">Pilih nama alat &amp; reuse ke-</option>
+        <option>Pen cauter - R1 (Hijau)</option>
+        <option>Pen cauter - R2 (Biru)</option>
+        <option>Dializer - R1 (Hijau)</option>
+        <option>LMA supraime - R1 (Hijau)</option>
+      </select>
+      <label>Jumlah</label><input id="jumlahReuse" type="number" min="1" placeholder="Masukkan jumlah">
+      <label>Unit / Ruangan Asal</label><select id="ruangReuse"><option value="">Pilih unit / ruangan</option></select>
+      <label>Kondisi / Kelayakan</label>
+      <select id="kondisiReuse">
+        <option value="">Pilih kondisi / kelayakan</option>
+        <option>Layak proses reuse</option>
+        <option>Mendekati / mencapai batas reuse</option>
+        <option>Tidak layak / usul penghapusan</option>
+      </select>
+      <label>Catatan</label><textarea id="catatanReuse" rows="3" placeholder="Masukkan catatan monitoring reuse"></textarea>
+      <button class="primary" id="simpanReuse" type="button">Simpan Monitoring Reuse</button>
+      <div id="pesanReuse" style="margin-top:12px;color:#b97838;font-weight:bold"></div>
+      <button class="primary" id="riwayatReuse" type="button">📋 Riwayat Monitoring Reuse</button>
+      <div id="hasilRiwayatReuse" style="display:none;margin-top:12px"></div>
+      <button class="logout" id="tutupReuse" type="button">Kembali ke Menu Utama</button>
+    </div>
+
+    <div id="isiMaster" style="display:none;">
+      <h3>🗂️ Master Data Alat &amp; Set</h3>
+      <div class="master-box">
+        <div class="master-kat-tabs">
+          <button type="button" class="master-kat-btn active" id="tabKatOka" onclick="pilihKategoriInventarisCssd('OKA')">🏥 SET INSTRUMEN OKA</button>
+          <button type="button" class="master-kat-btn" id="tabKatRuangan" onclick="pilihKategoriInventarisCssd('RUANGAN')">🏥 SET INSTRUMEN RUANGAN</button>
+        </div>
+        <div id="daftarSetInventarisCssd" style="margin-top:12px;"></div>
+      </div>
+      <div class="master-box">
+        <label for="cariMaster" style="margin-top:0">Cari Set / Komponen Instrumen</label>
+        <input id="cariMaster" type="text" placeholder="Ketik nama set atau instrumen...">
+        <button id="btnCariMaster" type="button">🔍 Cari</button>
+      </div>
+      <div id="hasilDetailMaster" style="margin-top:12px"></div>
+      <button class="logout" id="tutupMaster" type="button">Kembali ke Menu Utama</button>
+    </div>
+
+    <div id="isiKartuQr" style="display:none;">
+      <div class="subcard-ui">
+        <div class="subcard-head">
+          <div>
+            <h3 style="margin:0;color:#12372e">🖨️ Kartu QR Ruangan (32 Unit / Poli)</h3>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <select id="qrFilterSelect" onchange="renderKartuQrAdmin()" style="padding:8px 10px;border-radius:8px;border:1px solid #cbd5e1;width:auto;">
+              <option value="ALL">Semua Ruangan (32 Unit)</option>
+            </select>
+            <button type="button" class="btn-ui btn-ui-primary" onclick="window.print()">🖨️ Cetak Kartu</button>
+          </div>
+        </div>
+        <div id="qrGridContainer" class="qr-grid"></div>
+      </div>
+      <button class="logout" id="tutupKartuQr" type="button">Kembali ke Menu Utama</button>
+    </div>
+
+    <!-- ==================== LAPORAN & REKAP (HARIAN / BULANAN / DIAGRAM / PDF) ==================== -->
+    <div id="isiLaporan" style="display:none;">
+      <h3>📊 Laporan &amp; Rekap</h3>
+      <p class="muted-ui" style="text-align:center;margin:0 0 12px;">Rekapan harian &amp; bulanan seluruh kegiatan, diagram &amp; cetak PDF hemat kertas.</p>
+
+      <div class="rekap-filter-box">
+        <label for="pjLaporan" style="margin-top:0">Penanggung Jawab Rekap</label>
+        <input id="pjLaporan" type="text" value="Dudung" readonly>
+
+        <label for="periodeLaporan">Periode Rekap</label>
+        <select id="periodeLaporan">
+          <option value="Harian">Harian</option>
+          <option value="Bulanan" selected>Bulanan</option>
+        </select>
+
+        <button id="btnTampilkanRekap" type="button">📈 Tampilkan Rekapan &amp; Diagram</button>
+
+        <div class="rekap-actions-row">
+          <button class="rekap-sec-btn" id="btnCetakRekap" type="button">🖨️ Cetak / PDF</button>
+          <button class="rekap-sec-btn" id="btnExportCsvRekap" type="button">⬇️ Export CSV</button>
+        </div>
+      </div>
+
+      <div id="hasilLaporan" style="margin-top:14px"></div>
+      <button class="logout" id="tutupLaporan" type="button">Kembali ke Menu Utama</button>
+    </div>
+
+    <!-- Elemen tersembunyi untuk kompatibilitas script lama -->
+    <div style="display:none;">
+      <span class="badge"></span><h2></h2><p></p><hr><h3></h3>
+      <button id="btnBeranda"></button><button id="btnAktivitas"></button><button id="btnKelolaAkun"></button>
+      <button id="btnLaporan"></button><button id="btnProfil"></button><button id="logout"></button>
+      <div id="isiKelolaAkun"><select id="akunPetugas"></select><select id="roleAkun"></select><select id="statusAkun"></select><button id="btnResetPassword"></button><div id="pesanAkun"></div><button id="tutupKelolaAkun"></button></div>
+      <div id="isiProfil"><input><input><input><input><button id="tutupProfil"></button></div>
+      <div id="isiBeranda"><button id="tutupBeranda"></button></div>
+      <div id="isiAktivitas"><input id="tanggalAktivitas"><input id="jamAktivitas"><input id="petugasAktivitas"><select id="unitAktivitas"></select><select id="jenisAktivitas"></select><select id="namaAlat"><option value="">Pilih</option><option>SET GV</option><option>SET HECTING</option><option>SET PARTUS</option><option>KASSA 5 CM</option></select><input id="jumlahAlat"><select id="kondisiAlat"></select><select id="statusAktivitas"></select><textarea id="catatanAktivitas"></textarea><button id="simpanAktivitas"></button><button id="lihatRiwayat"></button><div id="pesanAktivitas"></div><button id="tutupAktivitas"></button></div>
+      <div id="isiDistribusi"><input id="tanggalDistribusi"><input id="jamDistribusi"><select id="ruangDistribusi"></select><select id="alatDistribusi"></select><input id="jumlahDistribusi"><div id="daftarAlatTambahan"></div><button id="tambahAlatDistribusi"></button><input id="petugasDistribusi"><input id="petugasPenerima"><select id="statusDistribusi"></select><textarea id="catatanDistribusi"></textarea><button id="simpanDistribusi"></button><div id="pesanDistribusi"></div><button id="riwayatDistribusi"></button><div id="hasilRiwayatDistribusi"></div><button id="tutupDistribusi"></button></div>
+      <input id="tanggalPenerimaan"><input id="jamPenerimaan"><select id="ruangPenerimaan"></select><select id="alatPenerimaan"></select><input id="jumlahPenerimaan"><select id="kondisiPenerimaan"></select><div id="daftarAlatPenerimaanTambahan"></div><button id="tambahAlatPenerimaan"></button><input id="petugasPenerimaan"><input id="petugasMenyerahkan"><textarea id="catatanPenerimaan"></textarea><button id="simpanPenerimaan"></button><div id="pesanPenerimaan"></div><button id="riwayatPenerimaan"></button><div id="hasilRiwayatPenerimaan"></div>
+      <div id="isiDekontaminasi"><input id="tanggalDekontaminasi"><input id="jamDekontaminasi"><input id="petugasDekontaminasi"><select id="alatDekontaminasi"></select><input id="jumlahDekontaminasi"><div id="daftarAlatDekontaminasiTambahan"></div><button id="tambahAlatDekontaminasi"></button><select id="metodeDekontaminasi"></select><textarea id="catatanDekontaminasi"></textarea><button id="simpanDekontaminasi"></button><div id="pesanDekontaminasi"></div><button id="riwayatDekontaminasi"></button><div id="hasilRiwayatDekontaminasi"></div><button id="tutupDekontaminasi"></button></div>
+      <div id="isiPacking"><input id="tanggalPacking"><input id="waktuPacking"><input id="petugasPacking"><select id="alatPacking"></select><input id="jumlahPacking"><select id="kondisiPacking"></select><select id="kemasanPacking"></select><select id="indikatorTinggiPacking"></select><select id="indikatorRendahPacking"></select><div id="daftarAlatPackingTambahan"></div><button id="tambahAlatPacking"></button><textarea id="catatanPacking"></textarea><button id="simpanPacking"></button><div id="pesanPacking"></div><button id="riwayatPacking"></button><div id="hasilRiwayatPacking"></div><button id="tutupPacking"></button></div>
+      <div id="isiSterilisasi"><input id="tanggalSterilisasi"><input id="jamSterilisasi"><input id="petugasSterilisasi"><select id="alatSterilisasi"></select><input id="jumlahSterilisasi"><div id="daftarAlatSterilisasiTambahan"></div><button id="tambahAlatSterilisasi"></button><select id="metodeSterilisasi"></select><select id="validasiPrintout"></select><select id="validasiIndikatorKimia"></select><textarea id="catatanSterilisasi"></textarea><button id="simpanSterilisasi"></button><div id="pesanSterilisasi"></div><button id="riwayatSterilisasi"></button><div id="hasilRiwayatSterilisasi"></div><button id="tutupSterilisasi"></button></div>
+      <div id="daftarAlatReuseTambahan"></div><button id="tambahAlatReuse"></button>
+      <select id="pilihRuanganRekap"></select><select id="pilihProsesRekap"></select><select id="pilihPendukungRekap"></select>
+      <select id="pilihAreaSuhuRekap"></select><select id="pilihPetugasSuhuRekap"></select><select id="pilihBulanSuhuRekap"></select><select id="pilihModeSuhuRekap"></select><select id="petugasLaporan"></select>
+    </div>
+
+  </div>
+</section>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js";
+import { getFirestore, collection, addDoc, getDocs, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBj2mYrTvHzVgVacGRUmchDjSa1H9-3OAw",
+  authDomain: "cssd-beriman.firebaseapp.com",
+  projectId: "cssd-beriman",
+  storageBucket: "cssd-beriman.firebasestorage.app",
+  messagingSenderId: "999391054833",
+  appId: "1:999391054833:web:1f718ac47dc1ee09349250",
+  measurementId: "G-5MPMKTEJ80"
+};
+const firebaseApp = initializeApp(firebaseConfig);
+const firebaseAuth = getAuth(firebaseApp);
+const firebaseDb = getFirestore(firebaseApp);
+
+const SET_AMPRAHAN_INTRUMEN_CSSD = [
+  { id: "SET_GV", nama: "SET GV", komponen: [
+    { nama: "Bak Instrumen Sedang + Tutup", jumlah: 1 },
+    { nama: "Pinset Anatomis", jumlah: 1 },
+    { nama: "Pinset Sirurgis", jumlah: 1 },
+    { nama: "Gunting Benang", jumlah: 1 },
+    { nama: "Kom", jumlah: 1 }
+  ]},
+  { id: "SET_HECTING", nama: "SET HECTING", komponen: [
+    { nama: "Bak Instrumen Sedang + Tutup", jumlah: 1 },
+    { nama: "Pinset Anatomis", jumlah: 1 },
+    { nama: "Pinset Sirurgis", jumlah: 1 },
+    { nama: "Needle Holder", jumlah: 1 },
+    { nama: "Gunting Benang", jumlah: 1 },
+    { nama: "Klem lurus", jumlah: 2 },
+    { nama: "Klem Bengkok", jumlah: 2 },
+    { nama: "Scalpel", jumlah: 1 }
+  ]},
+  { id: "SET_PARTUS", nama: "SET PARTUS", komponen: [
+    { nama: "Bak Instrumen Sedang + Tutup", jumlah: 1 },
+    { nama: "Pinset anatomis", jumlah: 1 },
+    { nama: "Pinset cirurgis", jumlah: 1 },
+    { nama: "Gunting Benang", jumlah: 1 },
+    { nama: "Gunting tali pusat", jumlah: 1 },
+    { nama: "Gunting episiotomi", jumlah: 1 },
+    { nama: "Klem", jumlah: 1 },
+    { nama: "1/2 Koher", jumlah: 1 },
+    { nama: "Koher", jumlah: 1 },
+    { nama: "Needle holder", jumlah: 1 }
+  ]}
+];
+
+const UNIT_QR_LIST = [
+  { unit: "CUT MUTIA", token: "CSSD-CUTMUTIA-4821" },
+  { unit: "CND", token: "CSSD-CND-5934" },
+  { unit: "RAK", token: "CSSD-RAK-6107" },
+  { unit: "NAD", token: "CSSD-NAD-7285" },
+  { unit: "NICU", token: "CSSD-NICU-8349" },
+  { unit: "PICU", token: "CSSD-PICU-9412" },
+  { unit: "RDS", token: "CSSD-RDS-1573" },
+  { unit: "NAS LT 1", token: "CSSD-NASLT1-2684" },
+  { unit: "NAS LT 2", token: "CSSD-NASLT2-3795" },
+  { unit: "AISYAH 1", token: "CSSD-AISYAH1-4806" },
+  { unit: "AISYAH 2", token: "CSSD-AISYAH2-5917" },
+  { unit: "AIS 1", token: "CSSD-AIS1-6028" },
+  { unit: "AIS 2", token: "CSSD-AIS2-7139" },
+  { unit: "FTW 1", token: "CSSD-FTW1-8240" },
+  { unit: "FTW 2", token: "CSSD-FTW2-9351" },
+  { unit: "ICU", token: "CSSD-ICU-1462" },
+  { unit: "IBS/OKA", token: "CSSD-IBSOKA-2573" },
+  { unit: "CATHLAB", token: "CSSD-CATHLAB-3684" },
+  { unit: "HD", token: "CSSD-HD-4795" },
+  { unit: "IGD", token: "CSSD-IGD-5806" },
+  { unit: "WK", token: "CSSD-WK-6917" },
+  { unit: "PONEK", token: "CSSD-PONEK-7028" },
+  { unit: "POLI BEDAH", token: "CSSD-POLIBEDAH-8139" },
+  { unit: "POLI BEDAH SARAF", token: "CSSD-POLISARAF-9240" },
+  { unit: "POLI UROLOGI", token: "CSSD-POLIUROLOGI-1357" },
+  { unit: "POLI GIGI UMUM", token: "CSSD-POLIGIGIUMUM-2468" },
+  { unit: "POLI GIGI SP", token: "CSSD-POLIGIGISP-3579" },
+  { unit: "POLI OBGYN", token: "CSSD-POLIOBGYN-4680" },
+  { unit: "POLI THT", token: "CSSD-POLITHT-5791" },
+  { unit: "POLI EDELWIES", token: "CSSD-POLIEDELWIES-6802" },
+  { unit: "POLI LAINNYA", token: "CSSD-POLILAINNYA-7913" },
+  { unit: "RUANGAN LAINNYA", token: "CSSD-LAINNYA-8024" }
+];
+
+const STORAGE_KEY = "cssd_beriman_state_v2";
+const todayISO = () => new Date().toISOString().slice(0, 10);
+const nowJamWib = () => new Date().toLocaleTimeString("id-ID", { hour12: false }) + " WIB";
+
+let state = null;
+let currentSession = null;
+let penggunaAktif = null;
+
+function getDefaultState() {
+  const tgl = todayISO();
+  return {
+    permintaan: [
+      {
+        id: "REQ-01",
+        tanggal: tgl,
+        jam: "08:00:00 WIB",
+        unit: "NAS 1",
+        prioritas: "Rutin",
+        pemohon: "Ns. Siti",
+        catatan: "",
+        items: [{ namaAlat: "SET GV", jumlahDiminta: 2, jumlahDikonfirmasi: 2 }],
+        status: "Terkonfirmasi 🔥👍🏽",
+        petugasKonfirmasi: "Dudung",
+        waktuKonfirmasi: "08:05:00 WIB"
+      },
+      {
+        id: "REQ-02",
+        tanggal: tgl,
+        jam: "09:30:00 WIB",
+        unit: "NAS 1",
+        prioritas: "Rutin",
+        pemohon: "Ns. Rika",
+        catatan: "",
+        items: [{ namaAlat: "SET HECTING", jumlahDiminta: 1, jumlahDikonfirmasi: 1 }],
+        status: "Menunggu Konfirmasi",
+        petugasKonfirmasi: "",
+        waktuKonfirmasi: ""
+      }
+    ],
+    pengembalian: [
+      {
+        id: "RET-01",
+        tanggal: tgl,
+        jam: "09:10:00 WIB",
+        unit: "NAS 1",
+        reqIdRef: "REQ-01",
+        reqJamRef: "08:00:00 WIB",
+        pemohonRef: "Ns. Siti",
+        namaAlat: "SET GV",
+        jumlahKembali: 2,
+        selisih: "Set GV kurang Gunting 1",
+        alertAktif: true,
+        petugasCssd: "Dudung",
+        catatan: ""
+      }
+    ],
+    prosesCssd: [
+      {
+        id: "PRC-01",
+        tanggal: tgl,
+        jam: "09:20:00 WIB",
+        verifikasi: "Sesuai",
+        catatan: "",
+        petugasCssd: "Dudung"
+      }
+    ]
+  };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    state = raw ? JSON.parse(raw) : getDefaultState();
+  } catch {
+    state = getDefaultState();
+  }
+  saveState();
+}
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function getNamaPetugasCssdAktif() {
+  return (penggunaAktif && penggunaAktif.nama) ? penggunaAktif.nama.trim() : "Dudung";
+}
+
+/* ===== TANGGAL & JAM REALTIME ===== */
+const NAMA_HARI_ID = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+const NAMA_BULAN_ID = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+
+function perbaruiJamTanggalRealtime(){
+  const now = new Date();
+  const tglText = `${NAMA_HARI_ID[now.getDay()]}, ${now.getDate()} ${NAMA_BULAN_ID[now.getMonth()]} ${now.getFullYear()}`;
+  const jamText = nowJamWib();
+  ["homeTanggalRealtime", "ruanganTanggalRealtime"].forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.textContent = tglText;
+  });
+  ["homeJamRealtime", "ruanganJamRealtime"].forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.textContent = jamText;
+  });
+}
+perbaruiJamTanggalRealtime();
+setInterval(perbaruiJamTanggalRealtime, 1000);
+
+/* ===== NAVIGASI SUBMENU CSSD ===== */
+const SUBMENU_IDS = [
+  "isiPermintaanCssd",
+  "isiPenerimaan",
+  "isiProsesCssd",
+  "isiSuhu",
+  "isiMutu",
+  "isiReuse",
+  "isiMaster",
+  "isiKartuQr",
+  "isiLaporan"
+];
+
+function tutupSemuaSubmenuKeBeranda(){
+  SUBMENU_IDS.forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.style.display = "none";
+  });
+  const home = document.getElementById("homeModern");
+  if(home) home.style.display = "block";
+}
+
+function bukaSubmenuDariBeranda(submenuId){
+  tutupSemuaSubmenuKeBeranda();
+  const home = document.getElementById("homeModern");
+  const target = document.getElementById(submenuId);
+  if(home) home.style.display = "none";
+  if(target) target.style.display = "block";
+}
+
+function isiSemuaDropdown32Unit(){
+  const opts = UNIT_QR_LIST.map(u => `<option value="${u.unit}">${u.unit}</option>`).join("");
+  const simEl = document.getElementById("simulasiPilihUnit");
+  if(simEl) simEl.innerHTML = UNIT_QR_LIST.map(u => `<option value="${u.token}">${u.unit}</option>`).join("");
+  const retUnit = document.getElementById("retUnitSelect");
+  if(retUnit) retUnit.innerHTML = `<option value="">-- Pilih Ruangan --</option>` + opts;
+  const ruangReuse = document.getElementById("ruangReuse");
+  if(ruangReuse) ruangReuse.innerHTML = `<option value="">Pilih unit / ruangan</option>` + opts;
+}
+
+loadState();
+isiSemuaDropdown32Unit();
+
+/* ===== PORTAL RUANGAN ===== */
+function setLocalDatetime(elId){
+  const el = document.getElementById(elId);
+  if(!el) return;
+  const now = new Date();
+  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+  el.value = now.toISOString().slice(0, 16);
+}
+
+window.initDropdownSetRuangan = function(){
+  const selectEl = document.getElementById("selectInformasiSetRuangan");
+  if(!selectEl) return;
+  const prev = selectEl.value;
+  selectEl.innerHTML =
+    `<option value="">-- Pilih Set Instrumen --</option>` +
+    SET_AMPRAHAN_INTRUMEN_CSSD.map(s => `<option value="${s.id}">${s.nama}</option>`).join("");
+  if(prev) selectEl.value = prev;
+  renderDetailSetRuangan();
+};
+
+window.renderDetailSetRuangan = function(){
+  const selectEl = document.getElementById("selectInformasiSetRuangan");
+  const detailEl = document.getElementById("detailSetRuanganTerpilih");
+  if(!selectEl || !detailEl) return;
+  const setItem = SET_AMPRAHAN_INTRUMEN_CSSD.find(s => s.id === selectEl.value);
+  if(!setItem){
+    detailEl.innerHTML = `<div class="muted-ui">Pilih nama set pada dropdown di atas untuk melihat jumlah satuan tiap instrumen di dalamnya.</div>`;
+    return;
+  }
+  detailEl.innerHTML =
+    `<div style="font-size:13px;font-weight:800;color:#2f6255;margin-bottom:6px;">${setItem.nama}</div>` +
+    setItem.komponen.map(k => `<div class="ruangan-set-total-row"><span>${k.nama}</span><span class="ruangan-set-total-badge tabular-nums">${k.jumlah}</span></div>`).join("");
+};
+
+window.tutupPanelRuangan = function(){
+  document.getElementById("panelR_Buat").style.display = "none";
+  document.getElementById("panelR_Status").style.display = "none";
+  document.getElementById("cardR_Buat")?.classList.remove("is-selected");
+  document.getElementById("cardR_Status")?.classList.remove("is-selected");
+};
+
+function bukaWorkspaceRuangan(foundUnit){
+  currentSession = { type: "ruangan", unit: foundUnit.unit, token: foundUnit.token };
+  sessionStorage.setItem("cssd_session", JSON.stringify(currentSession));
+  document.getElementById("login").style.display = "none";
+  document.getElementById("dashboard").style.display = "none";
+  document.getElementById("workspaceRuangan").style.display = "block";
+  document.getElementById("badgeRuanganAktif").textContent = "Selamat Datang, " + foundUnit.unit + " 👋🏻";
+  document.getElementById("reqUnitInput").value = foundUnit.unit;
+  setLocalDatetime("reqWaktuInput");
+  if(document.getElementById("reqItemsContainer").children.length === 0) tambahBarisPermintaan();
+  tutupPanelRuangan();
+  initDropdownSetRuangan();
+  refreshAllViews();
+}
+
+function cekAutoLoginQrSaatMuat(){
+  const qrToken = (new URLSearchParams(window.location.search).get("qr") || "").trim();
+  if(qrToken){
+    const found = UNIT_QR_LIST.find(u => u.token === qrToken);
+    if(found){ bukaWorkspaceRuangan(found); return true; }
+  }
+  const saved = sessionStorage.getItem("cssd_session");
+  if(saved){
+    try{
+      const parsed = JSON.parse(saved);
+      if(parsed?.type === "ruangan" && parsed.unit){
+        const found = UNIT_QR_LIST.find(u => u.unit === parsed.unit) || { unit: parsed.unit, token: parsed.token || "" };
+        bukaWorkspaceRuangan(found);
+        return true;
+      }
+    }catch(e){}
+  }
+  return false;
+}
+
+document.getElementById("btnSimulasiScanQr").onclick = function(){
+  const found = UNIT_QR_LIST.find(u => u.token === document.getElementById("simulasiPilihUnit").value);
+  if(found) bukaWorkspaceRuangan(found);
+};
+
+document.getElementById("btnKeluarRuangan").onclick = function(){
+  sessionStorage.removeItem("cssd_session");
+  currentSession = null;
+  tutupPanelRuangan();
+  document.getElementById("workspaceRuangan").style.display = "none";
+  document.getElementById("login").style.display = "flex";
+};
+
+window.gantiMenuRuangan = function(menu){
+  const pBuat = document.getElementById("panelR_Buat");
+  const pStatus = document.getElementById("panelR_Status");
+  if(menu === "buat"){
+    const buka = pBuat.style.display !== "block";
+    tutupPanelRuangan();
+    if(buka){
+      pBuat.style.display = "block";
+      document.getElementById("cardR_Buat").classList.add("is-selected");
+      renderPeringatanRuangan(currentSession?.unit);
     }
+  }else{
+    const buka = pStatus.style.display !== "block";
+    tutupPanelRuangan();
+    if(buka){
+      pStatus.style.display = "block";
+      document.getElementById("cardR_Status").classList.add("is-selected");
+      renderStatusRuangan();
+    }
+  }
+};
 
-    // =========================================================
-    // REKAP HARIAN / BULANAN + DIAGRAM + CETAK PDF HEMAT KERTAS
-    // =========================================================
-    function buildRekapHTML(periode) {
-      const today = todayStr();
-      const monthPrefix = today.slice(0, 7);
-      const filterFn = item => periode === 'Harian' ? item.tanggal === today : item.tanggal.startsWith(monthPrefix);
+window.tambahBarisPermintaan = function(){
+  const row = document.createElement("div");
+  row.className = "item-row-ui";
+  row.innerHTML = `
+    <select class="req-alat" required>
+      <option value="">-- Pilih Set / Alat --</option>
+      <option value="SET GV">SET GV</option>
+      <option value="SET HECTING">SET HECTING</option>
+      <option value="SET PARTUS">SET PARTUS</option>
+      <option value="KASSA 5 CM">KASSA 5 CM</option>
+    </select>
+    <input type="number" class="req-qty tabular-nums" min="1" value="1" required />
+    <button type="button" class="btn-ui btn-ui-danger btn-ui-sm" onclick="this.parentElement.remove()">✕</button>
+  `;
+  document.getElementById("reqItemsContainer").appendChild(row);
+};
 
-      const reqs = state.requests.filter(filterFn);
-      const kotors = state.dirtyReturns.filter(filterFn);
-      const procs = state.processes.filter(filterFn);
+window.submitPermintaanRuangan = function(e){
+  e.preventDefault();
+  if(!currentSession?.unit) return;
+  const rows = [...document.querySelectorAll("#reqItemsContainer .item-row-ui")];
+  const items = rows.map(r => ({
+    namaAlat: r.querySelector(".req-alat").value,
+    jumlahDiminta: Number(r.querySelector(".req-qty").value),
+    jumlahDikonfirmasi: Number(r.querySelector(".req-qty").value)
+  })).filter(i => i.namaAlat && i.jumlahDiminta > 0);
 
-      const totalSetKeluar = reqs.reduce((acc, r) => acc + r.jumlahSet, 0);
-      const totalSetMasuk = kotors.reduce((acc, k) => acc + k.jumlahKembali, 0);
-      const totalSesuai = procs.filter(p => p.verifikasi === 'Sesuai').length;
-      const totalSelisih = kotors.filter(k => k.statusSelisih === 'Ada Selisih').length;
+  if(!items.length) return alert("Pilih minimal 1 set/alat.");
 
-      // Agregasi per Ruangan untuk Diagram Batang Ringkas
-      const rooms = ['NAS 1', 'AIS 1', 'CUT MUTIA', 'IGD'];
-      const maxBar = Math.max(1, ...rooms.map(rm => Math.max(
-        reqs.filter(r => r.ruangan === rm).reduce((s, x) => s + x.jumlahSet, 0),
-        kotors.filter(k => k.ruangan === rm).reduce((s, x) => s + x.jumlahKembali, 0)
-      )));
+  const waktuRaw = document.getElementById("reqWaktuInput").value || "";
+  const jamBagian = waktuRaw.includes("T") ? (waktuRaw.split("T")[1] + ":00 WIB") : nowJamWib();
 
-      const barsHtml = rooms.map(rm => {
-        const outQty = reqs.filter(r => r.ruangan === rm).reduce((s, x) => s + x.jumlahSet, 0);
-        const inQty = kotors.filter(k => k.ruangan === rm).reduce((s, x) => s + x.jumlahKembali, 0);
-        const outPct = Math.round((outQty / maxBar) * 100);
-        const inPct = Math.round((inQty / maxBar) * 100);
+  state.permintaan.unshift({
+    id: "REQ-" + String(Date.now()).slice(-4),
+    tanggal: todayISO(),
+    jam: jamBagian,
+    unit: currentSession.unit,
+    prioritas: document.getElementById("reqPrioritasInput").value,
+    pemohon: document.getElementById("reqPemohonInput").value.trim(),
+    catatan: document.getElementById("reqCatatanInput").value.trim(),
+    items,
+    status: "Menunggu Konfirmasi",
+    petugasKonfirmasi: "",
+    waktuKonfirmasi: ""
+  });
+  saveState();
+  document.getElementById("formPermintaanRuangan").reset();
+  document.getElementById("reqUnitInput").value = currentSession.unit;
+  setLocalDatetime("reqWaktuInput");
+  document.getElementById("reqItemsContainer").innerHTML = "";
+  tambahBarisPermintaan();
+  refreshAllViews();
+  tutupPanelRuangan();
+  gantiMenuRuangan("status");
+};
+
+window.renderStatusRuangan = function(){
+  const unit = currentSession?.unit;
+  const list = state.permintaan.filter(p => p.unit === unit);
+  const badge = document.getElementById("badgeCountRuangan");
+  if(badge) badge.textContent = list.length;
+
+  const box = document.getElementById("listStatusRuangan");
+  if(!box) return;
+  if(!list.length){
+    box.innerHTML = `<p class="muted-ui">Belum ada permintaan untuk ${unit}.</p>`;
+    return;
+  }
+  box.innerHTML = list.map(req => {
+    const ok = req.status.includes("Terkonfirmasi");
+    return `
+      <div class="req-box">
+        <div class="req-top">
+          <strong>${req.items.map(i => `${i.namaAlat} (${i.jumlahDiminta})`).join(", ")}</strong>
+          <span class="pill-ui ${ok ? "pill-ok" : "pill-wait"}">${req.status}</span>
+        </div>
+        <div class="muted-ui tabular-nums">Jam: ${req.jam} • Pemohon: <strong>${req.pemohon}</strong></div>
+        ${ok ? `<div style="font-size:12px;color:#0f766e;margin-top:4px;">Dikonfirmasi: <strong>${req.petugasKonfirmasi}</strong> (${req.waktuKonfirmasi})</div>` : ""}
+      </div>
+    `;
+  }).join("");
+};
+
+/* ===== ALERT SELISIH PER RUANGAN ===== */
+function getAlertAktifRuangan(unitName){
+  return state.pengembalian.filter(p => p.unit === unitName && p.alertAktif && p.selisih);
+}
+
+window.renderPeringatanRuangan = function(unitName){
+  const box = document.getElementById("warningDataRuangan");
+  if(!box || !unitName) return;
+  const alerts = getAlertAktifRuangan(unitName);
+  if(!alerts.length){ box.style.display = "none"; return; }
+  box.style.display = "block";
+  box.innerHTML = `<strong>⚠️ Peringatan Selisih (${unitName}):</strong><ul>` +
+    alerts.map(a => `<li>${a.selisih} (dicatat oleh ${a.petugasCssd || "-"}, ${a.tanggal} ${a.jam})</li>`).join("") +
+    `</ul>`;
+};
+
+window.selesaikanAlertRuangan = function(unitName){
+  state.pengembalian.forEach(p => {
+    if(p.unit === unitName && p.alertAktif) p.alertAktif = false;
+  });
+  saveState();
+  renderPermintaanCssd();
+};
+
+/* ===== MENU #1 CSSD: PERMINTAAN RUANGAN + KONFIRMASI OTOMATIS ===== */
+window.renderPermintaanCssd = function(){
+  const tgl = todayISO();
+  const todayReqs = state.permintaan.filter(p => p.tanggal === tgl);
+  const pendingCount = todayReqs.filter(p => p.status === "Menunggu Konfirmasi").length;
+  const badge = document.getElementById("badgePermintaanCssd");
+  if(badge) badge.textContent = pendingCount;
+
+  const box = document.getElementById("listPermintaanCssd");
+  if(!box) return;
+  if(!todayReqs.length){
+    box.innerHTML = `<p class="muted-ui" style="text-align:center;">Belum ada permintaan ruangan hari ini.</p>`;
+    return;
+  }
+
+  box.innerHTML = todayReqs.map(req => {
+    const ok = req.status.includes("Terkonfirmasi");
+    const alerts = getAlertAktifRuangan(req.unit);
+    const alertHtml = alerts.length ? `
+      <div class="warning-box" style="margin:8px 0;padding:10px 12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <strong>⚠️ Peringatan Selisih (${req.unit})</strong>
+          <button type="button" class="btn-ui btn-ui-outline btn-ui-sm" onclick="selesaikanAlertRuangan('${req.unit}')">Selesaikan</button>
+        </div>
+        <div style="margin-top:4px;">${alerts.map(a => `• ${a.selisih}`).join("<br>")}</div>
+      </div>
+    ` : "";
+
+    return `
+      <div class="req-box">
+        <div class="req-top">
+          <div>
+            <span class="pill-ui pill-rutin">${req.unit}</span>
+            <strong style="margin-left:6px;">${req.items.map(i => `${i.namaAlat} (${i.jumlahDiminta})`).join(", ")}</strong>
+          </div>
+          <span class="tabular-nums muted-ui">${req.jam}</span>
+        </div>
+        <div class="muted-ui">Petugas Peminjam: <strong>${req.pemohon}</strong></div>
+        ${alertHtml}
+        <div style="margin-top:10px;display:flex;justify-content:flex-end;">
+          ${!ok
+            ? `<button type="button" class="btn-ui btn-ui-primary btn-ui-sm" onclick="konfirmasiPermintaanOtomatis('${req.id}')">Konfirmasi</button>`
+            : `<span class="pill-ui pill-ok tabular-nums">✓ ${req.petugasKonfirmasi} • ${req.waktuKonfirmasi}</span>`
+          }
+        </div>
+      </div>
+    `;
+  }).join("");
+};
+
+window.konfirmasiPermintaanOtomatis = function(reqId){
+  const req = state.permintaan.find(p => p.id === reqId);
+  if(!req) return;
+  req.status = "Terkonfirmasi 🔥👍🏽";
+  req.petugasKonfirmasi = getNamaPetugasCssdAktif();
+  req.waktuKonfirmasi = nowJamWib();
+  saveState();
+  refreshAllViews();
+};
+
+/* ===== MENU #2 CSSD: PENERIMAAN ALAT KOTOR + PINJAMAN HARI INI (2X REQUEST) ===== */
+window.renderPinjamanRuanganHariIni = function(){
+  const unit = document.getElementById("retUnitSelect")?.value;
+  const box = document.getElementById("daftarPinjamanHariIniBox");
+  if(!box) return;
+  if(!unit){
+    box.innerHTML = `<div class="muted-ui">Pilih ruangan untuk memunculkan permintaan/peminjaman hari ini.</div>`;
+    return;
+  }
+
+  const list = state.permintaan.filter(p => p.tanggal === todayISO() && p.unit === unit);
+  if(!list.length){
+    box.innerHTML = `<div class="muted-ui">Belum ada permintaan tercatat untuk <strong>${unit}</strong> hari ini.</div>`;
+    return;
+  }
+
+  box.innerHTML = `<label>Permintaan / Peminjaman ${unit} Hari Ini (${list.length}x)</label>` +
+    list.map((p, idx) => `
+      <label style="display:flex;align-items:flex-start;gap:8px;border:1px solid #dce9e4;border-radius:12px;padding:10px;margin-bottom:8px;background:#fff;font-weight:normal;cursor:pointer;">
+        <input type="radio" name="pilihPinjamanHariIni" value="${p.id}" ${idx === 0 ? "checked" : ""} style="width:auto;margin-top:3px;" />
+        <div style="font-size:13px;">
+          <div><strong>${p.items.map(i => `${i.namaAlat} (${i.jumlahDiminta})`).join(", ")}</strong></div>
+          <div class="muted-ui tabular-nums">Jam: <strong>${p.jam}</strong> • Peminjam: <strong>${p.pemohon}</strong></div>
+        </div>
+      </label>
+    `).join("");
+};
+
+window.submitPenerimaanAlat = function(e){
+  e.preventDefault();
+  const unit = document.getElementById("retUnitSelect").value;
+  if(!unit) return alert("Pilih ruangan terlebih dahulu.");
+
+  const picked = document.querySelector('input[name="pilihPinjamanHariIni"]:checked');
+  const refReq = picked ? state.permintaan.find(p => p.id === picked.value) : null;
+  const selisihText = document.getElementById("retSelisihSingkatInput").value.trim();
+
+  state.pengembalian.unshift({
+    id: "RET-" + String(Date.now()).slice(-4),
+    tanggal: todayISO(),
+    jam: nowJamWib(),
+    unit,
+    reqIdRef: refReq ? refReq.id : "-",
+    reqJamRef: refReq ? refReq.jam : "-",
+    pemohonRef: refReq ? refReq.pemohon : "-",
+    namaAlat: refReq?.items?.[0]?.namaAlat || "SET INSTRUMEN",
+    jumlahKembali: Number(document.getElementById("retJumlahSetInput").value || 0),
+    selisih: selisihText,
+    alertAktif: Boolean(selisihText),
+    petugasCssd: getNamaPetugasCssdAktif(),
+    catatan: document.getElementById("retCatatanInput").value.trim()
+  });
+  saveState();
+
+  document.getElementById("retSelisihSingkatInput").value = "";
+  document.getElementById("retCatatanInput").value = "";
+  refreshAllViews();
+  alert("Penerimaan alat kotor tersimpan.");
+};
+
+window.renderJejakPengembalianCssd = function(){
+  const box = document.getElementById("ringkasanJejakPengembalian");
+  if(!box) return;
+  const todayList = state.pengembalian.filter(p => p.tanggal === todayISO());
+  const badge = document.getElementById("badgeKotorCssd");
+  if(badge) badge.textContent = todayList.length;
+
+  if(!todayList.length){
+    box.innerHTML = `<p class="muted-ui">Belum ada penerimaan alat kotor hari ini.</p>`;
+    return;
+  }
+
+  box.innerHTML = todayList.map(r => `
+    <div class="req-box" style="padding:11px 13px;">
+      <div class="req-top">
+        <strong>${r.unit} — ${r.namaAlat} (${r.jumlahKembali} kembali)</strong>
+        <span class="tabular-nums muted-ui">${r.jam}</span>
+      </div>
+      <div class="muted-ui tabular-nums">Pinjam: ${r.reqJamRef} (${r.pemohonRef}) • Petugas CSSD: <strong>${r.petugasCssd}</strong></div>
+      ${r.selisih ? `<div style="font-size:12px;color:#92400e;font-weight:700;margin-top:4px;">⚠️ Selisih: ${r.selisih} ${r.alertAktif ? "(Alert Aktif)" : "(Selesai)"}</div>` : ""}
+    </div>
+  `).join("");
+};
+
+/* ===== MENU #3 CSSD: PROSES CSSD SIMPEL ===== */
+window.submitProsesCssdSimpel = function(e){
+  e.preventDefault();
+  state.prosesCssd.unshift({
+    id: "PRC-" + String(Date.now()).slice(-4),
+    tanggal: todayISO(),
+    jam: nowJamWib(),
+    verifikasi: document.getElementById("prosesVerifikasiSelect").value,
+    catatan: document.getElementById("prosesCatatanInput").value.trim(),
+    petugasCssd: getNamaPetugasCssdAktif()
+  });
+  saveState();
+  document.getElementById("prosesCatatanInput").value = "";
+  renderLogProsesCssd();
+  alert("Proses CSSD terkonfirmasi.");
+};
+
+window.renderLogProsesCssd = function(){
+  const box = document.getElementById("listLogProsesCssd");
+  if(!box) return;
+  const list = state.prosesCssd.filter(p => p.tanggal === todayISO());
+  if(!list.length){
+    box.innerHTML = `<p class="muted-ui">Belum ada konfirmasi proses CSSD hari ini.</p>`;
+    return;
+  }
+  box.innerHTML = list.map(p => `
+    <div class="req-box" style="padding:10px 12px;">
+      <div class="req-top">
+        <span class="pill-ui ${p.verifikasi === "Sesuai" ? "pill-ok" : "pill-wait"}">${p.verifikasi}</span>
+        <span class="tabular-nums muted-ui">${p.jam} • <strong>${p.petugasCssd}</strong></span>
+      </div>
+      ${p.catatan ? `<div style="font-size:12px;color:#334155;">Catatan: ${p.catatan}</div>` : ""}
+    </div>
+  `).join("");
+};
+
+/* ===== MASTER DATA ALAT & SET ===== */
+let kategoriInventarisAktif = "OKA";
+let setTerbukaId = null;
+
+window.pilihKategoriInventarisCssd = function(kat){
+  kategoriInventarisAktif = kat;
+  setTerbukaId = null;
+  document.getElementById("tabKatOka")?.classList.toggle("active", kat === "OKA");
+  document.getElementById("tabKatRuangan")?.classList.toggle("active", kat === "RUANGAN");
+  renderDaftarInventarisKategori(kat);
+};
+
+window.toggleRincianSetInventaris = function(id){
+  setTerbukaId = (setTerbukaId === id) ? null : id;
+  renderDaftarInventarisKategori(kategoriInventarisAktif);
+};
+
+function renderDaftarInventarisKategori(kat){
+  const box = document.getElementById("daftarSetInventarisCssd");
+  if(!box) return;
+  const list = SET_AMPRAHAN_INTRUMEN_CSSD;
+  box.innerHTML = list.map(item => {
+    const open = setTerbukaId === item.id;
+    const kompHtml = open ? `<div class="master-komp-list">${item.komponen.map(k => `<div class="master-komp-row"><span>${k.nama}</span><strong>${k.jumlah}</strong></div>`).join("")}</div>` : "";
+    return `
+      <div class="master-set-wrap">
+        <button type="button" class="master-set-btn" onclick="toggleRincianSetInventaris('${item.id}')">
+          <strong>${item.nama}</strong>
+          <span class="master-badge">${item.komponen.length} item ${open ? "▲" : "▼"}</span>
+        </button>
+        ${kompHtml}
+      </div>
+    `;
+  }).join("");
+}
+
+document.getElementById("btnCariMaster").onclick = function(){
+  const q = (document.getElementById("cariMaster").value || "").trim().toLowerCase();
+  const box = document.getElementById("hasilDetailMaster");
+  if(!q){ box.innerHTML = ""; return; }
+  const matches = SET_AMPRAHAN_INTRUMEN_CSSD.filter(s =>
+    s.nama.toLowerCase().includes(q) || s.komponen.some(k => k.nama.toLowerCase().includes(q))
+  );
+  box.innerHTML = matches.length
+    ? matches.map(m => `<div class="master-card"><div class="master-card-title">${m.nama}</div>${m.komponen.map(k => `<div class="master-komp-row"><span>${k.nama}</span><strong>${k.jumlah}</strong></div>`).join("")}</div>`).join("")
+    : `<div class="master-card">Tidak ditemukan "${q}".</div>`;
+};
+
+/* ===== KARTU QR ADMIN ===== */
+window.renderKartuQrAdmin = function(){
+  const sel = document.getElementById("qrFilterSelect");
+  if(sel && sel.options.length === 1){
+    UNIT_QR_LIST.forEach(u => {
+      const opt = document.createElement("option");
+      opt.value = u.token;
+      opt.textContent = u.unit;
+      sel.appendChild(opt);
+    });
+  }
+  const tokenFilter = sel ? sel.value : "ALL";
+  const container = document.getElementById("qrGridContainer");
+  if(!container || typeof QRCode === "undefined") return;
+  container.innerHTML = "";
+  const list = UNIT_QR_LIST.filter(u => tokenFilter === "ALL" || u.token === tokenFilter);
+  const baseUrl = window.location.origin + window.location.pathname;
+  list.forEach((u, idx) => {
+    const idBox = `qr_${idx}_${u.token}`;
+    const card = document.createElement("div");
+    card.className = "qr-card";
+    card.innerHTML = `<div class="qr-brand">CSSD BERIMAN</div><div class="qr-unit">${u.unit}</div><div id="${idBox}" class="qr-box"></div><div class="qr-caption">Scan QR Ruangan</div>`;
+    container.appendChild(card);
+    new QRCode(document.getElementById(idBox), { text: `${baseUrl}?qr=${encodeURIComponent(u.token)}`, width: 120, height: 120 });
+  });
+};
+
+/* ===== REKAP HARIAN / BULANAN + DIAGRAM + PDF HEMAT KERTAS ===== */
+document.getElementById("btnTampilkanRekap").onclick = function(){
+  const periode = document.getElementById("periodeLaporan").value;
+  const pj = document.getElementById("pjLaporan").value || getNamaPetugasCssdAktif();
+  const nowPrefix = todayISO().slice(0, 7);
+  const tglNow = todayISO();
+
+  const matchPeriod = d => periode === "Harian" ? d.tanggal === tglNow : String(d.tanggal || "").startsWith(nowPrefix);
+  const reqs = state.permintaan.filter(matchPeriod);
+  const kotors = state.pengembalian.filter(matchPeriod);
+  const procs = state.prosesCssd.filter(matchPeriod);
+
+  const totalKeluar = reqs.reduce((s, r) => s + r.items.reduce((a, b) => a + Number(b.jumlahDiminta || 0), 0), 0);
+  const totalKembali = kotors.reduce((s, k) => s + Number(k.jumlahKembali || 0), 0);
+  const totalSesuai = procs.filter(p => p.verifikasi === "Sesuai").length;
+  const totalSelisih = kotors.filter(k => Boolean(k.selisih)).length;
+
+  const rooms = ["NAS 1", "AIS 1", "CUT MUTIA", "IGD"];
+  const maxVal = Math.max(1, ...rooms.map(rm => Math.max(
+    reqs.filter(r => r.unit === rm).reduce((s, r) => s + r.items.reduce((a, b) => a + Number(b.jumlahDiminta || 0), 0), 0),
+    kotors.filter(k => k.unit === rm).reduce((s, k) => s + Number(k.jumlahKembali || 0), 0)
+  )));
+
+  const diagramHtml = `
+    <div class="rekap-chart-card">
+      <div class="rekap-chart-title">📶 Diagram Permintaan vs Alat Kotor Masuk (${periode})</div>
+      ${rooms.map(rm => {
+        const outQ = reqs.filter(r => r.unit === rm).reduce((s, r) => s + r.items.reduce((a, b) => a + Number(b.jumlahDiminta || 0), 0), 0);
+        const inQ = kotors.filter(k => k.unit === rm).reduce((s, k) => s + Number(k.jumlahKembali || 0), 0);
         return `
-          <div class="space-y-1">
-            <div class="flex justify-between text-[11px] font-semibold">
-              <span>${rm}</span>
-              <span class="tabular-nums text-slate-500">Keluar: ${outQty} | Masuk: ${inQty}</span>
-            </div>
-            <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden flex gap-0.5">
-              <div style="width:${outPct}%" class="bg-teal-600 h-full"></div>
-              <div style="width:${inPct}%" class="bg-amber-500 h-full"></div>
-            </div>
+          <div class="rekap-bar-row">
+            <div class="rekap-bar-meta"><span>${rm}</span><span class="tabular-nums">Keluar: ${outQ} • Masuk: ${inQ}</span></div>
+            <div class="rekap-bar-track"><div class="rekap-bar-fill" style="width:${Math.round((Math.max(outQ, inQ) / maxVal) * 100)}%"></div></div>
           </div>
         `;
-      }).join('');
+      }).join("")}
+    </div>
+  `;
 
-      // Tabel Padat Hemat Kertas (Agregasi Bulanan vs Detail Harian)
-      let tableRows = '';
-      if (periode === 'Bulanan') {
-        const grouped = {};
-        reqs.forEach(r => {
-          const key = `${r.ruangan}|${r.setNama}`;
-          if (!grouped[key]) grouped[key] = { ruangan: r.ruangan, set: r.setNama, keluar: 0, masuk: 0, selisih: [] };
-          grouped[key].keluar += r.jumlahSet;
-        });
-        kotors.forEach(k => {
-          const key = `${k.ruangan}|${k.setNama}`;
-          if (!grouped[key]) grouped[key] = { ruangan: k.ruangan, set: k.setNama, keluar: 0, masuk: 0, selisih: [] };
-          grouped[key].masuk += k.jumlahKembali;
-          if (k.statusSelisih === 'Ada Selisih') grouped[key].selisih.push(k.detailSelisih);
-        });
-        tableRows = Object.values(grouped).map(g => `
-          <tr class="border-b border-slate-200">
-            <td class="py-1.5 px-2 font-semibold">${g.ruangan}</td>
-            <td class="py-1.5 px-2">${g.set}</td>
-            <td class="py-1.5 px-2 text-center tabular-nums">${g.keluar}</td>
-            <td class="py-1.5 px-2 text-center tabular-nums">${g.masuk}</td>
-            <td class="py-1.5 px-2 text-[11px]">${g.selisih.length ? g.selisih.join('; ') : 'Sesuai'}</td>
-          </tr>
-        `).join('') || `<tr><td colspan="5" class="py-3 text-center text-slate-400">Belum ada data bulan ini</td></tr>`;
-      } else {
-        tableRows = reqs.map(r => `
-          <tr class="border-b border-slate-200">
-            <td class="py-1.5 px-2 font-semibold">${r.ruangan}</td>
-            <td class="py-1.5 px-2">${r.setNama} (${r.jumlahSet})</td>
-            <td class="py-1.5 px-2 tabular-nums">${r.jam}</td>
-            <td class="py-1.5 px-2">${r.petugasPeminjam}</td>
-            <td class="py-1.5 px-2">${r.status} ${r.petugasCSSD ? `(${r.petugasCSSD})` : ''}</td>
-          </tr>
-        `).join('') || `<tr><td colspan="5" class="py-3 text-center text-slate-400">Belum ada data hari ini</td></tr>`;
-      }
+  // Agregasi padat per Ruangan & Set agar rekap bulanan hemat kertas
+  const grouped = {};
+  reqs.forEach(r => {
+    r.items.forEach(it => {
+      const key = `${r.unit}|${it.namaAlat}`;
+      if(!grouped[key]) grouped[key] = { unit: r.unit, set: it.namaAlat, keluar: 0, masuk: 0, selisih: [] };
+      grouped[key].keluar += Number(it.jumlahDiminta || 0);
+    });
+  });
+  kotors.forEach(k => {
+    const key = `${k.unit}|${k.namaAlat}`;
+    if(!grouped[key]) grouped[key] = { unit: k.unit, set: k.namaAlat, keluar: 0, masuk: 0, selisih: [] };
+    grouped[key].masuk += Number(k.jumlahKembali || 0);
+    if(k.selisih) grouped[key].selisih.push(k.selisih);
+  });
 
-      return `
-        <div class="border border-slate-200 rounded-2xl p-3.5 bg-white space-y-3">
-          <div class="flex items-center justify-between border-b border-slate-200 pb-2">
-            <div>
-              <div class="text-xs font-bold text-teal-800 uppercase">Rekapitulasi Pelayanan CSSD Sekarwangi Beriman</div>
-              <div class="text-[11px] text-slate-500">Periode: <strong>${periode}</strong> (${periode === 'Harian' ? today : monthPrefix})</div>
-            </div>
-            <div class="text-[11px] text-right text-slate-500">Petugas: <strong>${state.staffCSSD}</strong></div>
-          </div>
+  const rowsHtml = Object.values(grouped).map(g => `
+    <div class="rekap-kassa-row">
+      <span><strong>${g.unit}</strong> — ${g.set}</span>
+      <span class="tabular-nums">Keluar: <strong>${g.keluar}</strong> | Masuk: <strong>${g.masuk}</strong> | ${g.selisih.length ? g.selisih.join(", ") : "Sesuai"}</span>
+    </div>
+  `).join("") || `<div class="rekap-kassa-box">Belum ada data pada periode ${periode}.</div>`;
 
-          <!-- 4 Kartu Ringkasan -->
-          <div class="grid grid-cols-4 gap-2 text-center">
-            <div class="bg-slate-50 border border-slate-200 rounded-xl p-2">
-              <div class="text-[10px] text-slate-500">Set Keluar</div>
-              <div class="text-sm font-bold tabular-nums text-teal-800">${totalSetKeluar}</div>
-            </div>
-            <div class="bg-slate-50 border border-slate-200 rounded-xl p-2">
-              <div class="text-[10px] text-slate-500">Alat Kotor</div>
-              <div class="text-sm font-bold tabular-nums text-slate-800">${totalSetMasuk}</div>
-            </div>
-            <div class="bg-slate-50 border border-slate-200 rounded-xl p-2">
-              <div class="text-[10px] text-slate-500">Proses Sesuai</div>
-              <div class="text-sm font-bold tabular-nums text-emerald-700">${totalSesuai}/${procs.length}</div>
-            </div>
-            <div class="bg-slate-50 border border-slate-200 rounded-xl p-2">
-              <div class="text-[10px] text-slate-500">Selisih</div>
-              <div class="text-sm font-bold tabular-nums text-amber-700">${totalSelisih}</div>
-            </div>
-          </div>
-
-          <!-- Diagram Perbandingan -->
-          <div class="border border-slate-200 rounded-xl p-3 space-y-2">
-            <div class="flex items-center justify-between text-[11px] font-bold text-slate-700">
-              <span>Diagram Perputaran Alat per Ruangan</span>
-              <span class="font-normal text-[10px]"><span class="inline-block w-2 h-2 bg-teal-600 rounded-sm"></span> Keluar &nbsp; <span class="inline-block w-2 h-2 bg-amber-500 rounded-sm"></span> Masuk</span>
-            </div>
-            ${barsHtml}
-          </div>
-
-          <!-- Tabel Rekap Padat -->
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="bg-slate-100 text-slate-700 border-b border-slate-300">
-                ${periode === 'Bulanan'
-                  ? `<th class="py-1.5 px-2">Ruangan</th><th class="py-1.5 px-2">Set</th><th class="py-1.5 px-2 text-center">Keluar</th><th class="py-1.5 px-2 text-center">Kembali</th><th class="py-1.5 px-2">Selisih / Ket</th>`
-                  : `<th class="py-1.5 px-2">Ruangan</th><th class="py-1.5 px-2">Set</th><th class="py-1.5 px-2">Jam</th><th class="py-1.5 px-2">Peminjam</th><th class="py-1.5 px-2">Status CSSD</th>`
-                }
-              </tr>
-            </thead>
-            <tbody>${tableRows}</tbody>
-          </table>
-
-          <!-- Tanda Tangan Ringkas untuk Cetak PDF -->
-          <div class="grid grid-cols-2 pt-4 text-center text-[11px] text-slate-600">
-            <div>
-              <div>Petugas CSSD,</div>
-              <div class="mt-8 font-bold text-slate-800">(${state.staffCSSD})</div>
-            </div>
-            <div>
-              <div>Mengetahui, Kepala CSSD</div>
-              <div class="mt-8 font-bold text-slate-800">(________________________)</div>
-            </div>
-          </div>
+  document.getElementById("hasilLaporan").innerHTML = `
+    <div class="rekap-chart-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #f3e4d0;padding-bottom:8px;">
+        <div>
+          <strong style="color:#9a6736;">REKAPITULASI CSSD SEKARWANGI BERIMAN</strong>
+          <div class="muted-ui">Periode: <strong>${periode}</strong> (${periode === "Harian" ? tglNow : nowPrefix})</div>
         </div>
-      `;
-    }
+        <div class="muted-ui">PJ: <strong>${pj}</strong></div>
+      </div>
 
-    function renderRekapPreview() {
-      const periode = document.getElementById('rekapPeriode').value;
-      document.getElementById('rekapPreviewContainer').innerHTML = buildRekapHTML(periode);
-    }
+      <div class="rekap-kpi-grid">
+        <div class="rekap-kpi"><span>Total Keluar</span><strong class="tabular-nums">${totalKeluar}</strong><small>Permintaan ruangan</small></div>
+        <div class="rekap-kpi"><span>Alat Kotor Masuk</span><strong class="tabular-nums">${totalKembali}</strong><small>Penerimaan CSSD</small></div>
+        <div class="rekap-kpi"><span>Proses Sesuai</span><strong class="tabular-nums">${totalSesuai}/${procs.length}</strong><small>Verifikasi proses</small></div>
+        <div class="rekap-kpi"><span>Selisih</span><strong class="tabular-nums">${totalSelisih}</strong><small>Catatan selisih</small></div>
+      </div>
+    </div>
 
-    function printRekapPDF() {
-      const periode = document.getElementById('rekapPeriode').value;
-      document.getElementById('printArea').innerHTML = buildRekapHTML(periode);
-      window.print();
-    }
+    ${diagramHtml}
 
-    // Init awal
-    initMasterSetDropdown();
-    refreshBadges();
-  </script>
+    <div class="rekap-chart-card">
+      <div class="rekap-chart-title">📋 Ringkasan Per Ruangan &amp; Set (Hemat Kertas)</div>
+      ${rowsHtml}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px;text-align:center;font-size:12px;color:#65482f;">
+        <div>Petugas CSSD,<div style="margin-top:34px;font-weight:700;">(${pj})</div></div>
+        <div>Kepala Instalasi CSSD,<div style="margin-top:34px;font-weight:700;">(____________________)</div></div>
+      </div>
+    </div>
+  `;
+};
+
+document.getElementById("btnCetakRekap").onclick = function(){
+  if(!document.getElementById("hasilLaporan").innerHTML.trim()){
+    document.getElementById("btnTampilkanRekap").click();
+  }
+  setTimeout(() => window.print(), 100);
+};
+
+document.getElementById("btnExportCsvRekap").onclick = function(){
+  const lines = ["Tanggal,Jam,Ruangan,Petugas Peminjam,Set,Jumlah,Status,Petugas CSSD"];
+  state.permintaan.forEach(r => {
+    lines.push([r.tanggal, r.jam, r.unit, r.pemohon, r.items.map(i => i.namaAlat).join("; "), r.items.reduce((a, b) => a + b.jumlahDiminta, 0), r.status, r.petugasKonfirmasi].join(","));
+  });
+  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "rekap-cssd-beriman.csv";
+  a.click();
+};
+
+/* ===== REFRESH & LOGIN CSSD ===== */
+window.refreshAllViews = function(){
+  const petugas = getNamaPetugasCssdAktif();
+  document.getElementById("labelPetugasRetur").textContent = petugas;
+  document.getElementById("labelPetugasProses").textContent = petugas;
+  renderPermintaanCssd();
+  renderPinjamanRuanganHariIni();
+  renderJejakPengembalianCssd();
+  renderLogProsesCssd();
+  if(currentSession?.type === "ruangan"){
+    renderStatusRuangan();
+    renderPeringatanRuangan(currentSession.unit);
+    initDropdownSetRuangan();
+  }
+};
+
+const form = document.getElementById("form");
+const pass = document.getElementById("pass");
+const show = document.getElementById("show");
+const msg = document.getElementById("msg");
+
+show.onclick = function(){
+  const isPwd = pass.type === "password";
+  pass.type = isPwd ? "text" : "password";
+  show.innerText = isPwd ? "Tutup" : "Lihat";
+};
+
+const daftarAkun = [
+  { username:"handrigumelar", email:"cssdrsudsekarwangi@gmail.com", nama:"Handri Gumelar", role:"admin" },
+  { username:"dudung", email:"ddhudung@gmail.com", nama:"Dudung", role:"pelaksana" },
+  { username:"endendessa", password:"ED-7314", nama:"Enden Dessa", role:"pelaksana" },
+  { username:"nananmulyana", password:"NM-2468", nama:"Nanan Mulyana", role:"pelaksana" }
+];
+
+form.onsubmit = async function(e){
+  e.preventDefault();
+  const username = document.getElementById("user").value.trim().toLowerCase();
+  const password = pass.value;
+  penggunaAktif = daftarAkun.find(a => a.username === username);
+  if(!penggunaAktif){ msg.innerText = "Username atau kata sandi tidak sesuai."; return; }
+
+  if(penggunaAktif.email){
+    try{
+      await signInWithEmailAndPassword(firebaseAuth, penggunaAktif.email, password);
+    }catch(err){
+      msg.innerText = "Username atau kata sandi tidak sesuai.";
+      return;
+    }
+  }else if(penggunaAktif.password !== password){
+    msg.innerText = "Username atau kata sandi tidak sesuai.";
+    return;
+  }
+
+  msg.innerText = "";
+  document.getElementById("login").style.display = "none";
+  document.getElementById("workspaceRuangan").style.display = "none";
+  document.getElementById("dashboard").style.display = "block";
+  document.getElementById("homeWelcome").textContent = `Selamat Datang, ${penggunaAktif.nama} 😎`;
+  document.getElementById("pjLaporan").value = penggunaAktif.nama;
+  ["petugasSuhu", "petugasMutu", "petugasReuse"].forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.value = penggunaAktif.nama;
+  });
+  if(penggunaAktif.role === "admin"){
+    document.getElementById("homeKartuQr").style.display = "flex";
+  }
+  tutupSemuaSubmenuKeBeranda();
+  refreshAllViews();
+};
+
+async function keluarCssd(){
+  if(penggunaAktif?.email){
+    try{ await signOut(firebaseAuth); }catch(e){}
+  }
+  penggunaAktif = null;
+  document.getElementById("dashboard").style.display = "none";
+  document.getElementById("login").style.display = "flex";
+  pass.value = "";
+  document.getElementById("user").value = "";
+}
+document.getElementById("homeLogoutBtn").onclick = keluarCssd;
+
+document.getElementById("homePermintaanCssd").onclick = function(){ bukaSubmenuDariBeranda("isiPermintaanCssd"); renderPermintaanCssd(); };
+document.getElementById("tutupPermintaanCssd").onclick = tutupSemuaSubmenuKeBeranda;
+
+document.getElementById("homePenerimaan").onclick = function(){ bukaSubmenuDariBeranda("isiPenerimaan"); refreshAllViews(); };
+document.getElementById("tutupPenerimaan").onclick = tutupSemuaSubmenuKeBeranda;
+
+document.getElementById("homeProsesCssd").onclick = function(){ bukaSubmenuDariBeranda("isiProsesCssd"); renderLogProsesCssd(); };
+document.getElementById("tutupProsesCssd").onclick = tutupSemuaSubmenuKeBeranda;
+
+document.getElementById("homeSuhu").onclick = function(){ bukaSubmenuDariBeranda("isiSuhu"); };
+document.getElementById("tutupSuhu").onclick = tutupSemuaSubmenuKeBeranda;
+
+document.getElementById("homeMutu").onclick = function(){ bukaSubmenuDariBeranda("isiMutu"); };
+document.getElementById("tutupMutu").onclick = tutupSemuaSubmenuKeBeranda;
+
+document.getElementById("homeReuse").onclick = function(){ bukaSubmenuDariBeranda("isiReuse"); };
+document.getElementById("tutupReuse").onclick = tutupSemuaSubmenuKeBeranda;
+
+document.getElementById("homeMaster").onclick = function(){ bukaSubmenuDariBeranda("isiMaster"); pilihKategoriInventarisCssd(kategoriInventarisAktif); };
+document.getElementById("tutupMaster").onclick = tutupSemuaSubmenuKeBeranda;
+
+document.getElementById("homeKartuQr").onclick = function(){ bukaSubmenuDariBeranda("isiKartuQr"); renderKartuQrAdmin(); };
+document.getElementById("tutupKartuQr").onclick = tutupSemuaSubmenuKeBeranda;
+
+document.getElementById("homeLaporan").onclick = function(){ bukaSubmenuDariBeranda("isiLaporan"); };
+document.getElementById("tutupLaporan").onclick = tutupSemuaSubmenuKeBeranda;
+
+/* Simpan & Riwayat Suhu / Mutu / Reuse ke Firestore */
+document.getElementById("simpanSuhu").onclick = async function(){
+  await addDoc(collection(firebaseDb, "suhu"), {
+    tanggal: document.getElementById("tanggalSuhu").value || todayISO(),
+    jam: document.getElementById("jamSuhu").value || nowJamWib(),
+    petugas: getNamaPetugasCssdAktif(),
+    area: document.getElementById("areaSuhu").value,
+    suhu: document.getElementById("nilaiSuhu").value,
+    kelembaban: document.getElementById("kelembabanSuhu").value,
+    catatan: document.getElementById("catatanSuhu").value,
+    createdAt: serverTimestamp()
+  });
+  document.getElementById("pesanSuhu").innerText = "Data monitoring suhu & kelembaban tersimpan.";
+};
+
+document.getElementById("riwayatSuhu").onclick = async function(){
+  const box = document.getElementById("hasilRiwayatSuhu");
+  if(box.style.display === "block"){ box.style.display = "none"; return; }
+  box.style.display = "block";
+  const snap = await getDocs(query(collection(firebaseDb, "suhu"), orderBy("createdAt", "desc")));
+  let html = "";
+  snap.forEach(d => {
+    const x = d.data();
+    html += `<div class="rekap-item-card"><strong>${x.area || "-"}</strong> • ${x.suhu || "-"} / ${x.kelembaban || "-"}<div class="muted-ui">${x.tanggal || ""} ${x.jam || ""} • ${x.petugas || ""}</div></div>`;
+  });
+  box.innerHTML = html || "Belum ada riwayat.";
+};
+
+document.getElementById("simpanMutu").onclick = async function(){
+  await addDoc(collection(firebaseDb, "mutu"), {
+    tanggal: document.getElementById("tanggalMutu").value || todayISO(),
+    jam: document.getElementById("jamMutu").value || nowJamWib(),
+    petugas: getNamaPetugasCssdAktif(),
+    jenisTemuan: document.getElementById("jenisTemuanMutu").value,
+    akarMasalah: document.getElementById("akarMasalahMutu").value,
+    tindakanMasalah: document.getElementById("tindakanMasalahMutu").value,
+    rencanaTindakan: document.getElementById("rencanaTindakanMutu").value,
+    catatan: document.getElementById("catatanMutu").value,
+    createdAt: serverTimestamp()
+  });
+  document.getElementById("pesanMutu").innerText = "Data mutu & tindak lanjut tersimpan.";
+};
+
+document.getElementById("riwayatMutu").onclick = async function(){
+  const box = document.getElementById("hasilRiwayatMutu");
+  if(box.style.display === "block"){ box.style.display = "none"; return; }
+  box.style.display = "block";
+  const snap = await getDocs(query(collection(firebaseDb, "mutu"), orderBy("createdAt", "desc")));
+  let html = "";
+  snap.forEach(d => {
+    const x = d.data();
+    html += `<div class="rekap-item-card"><strong>${x.jenisTemuan || "-"}</strong><div class="muted-ui">${x.tanggal || ""} • ${x.tindakanMasalah || ""}</div></div>`;
+  });
+  box.innerHTML = html || "Belum ada riwayat.";
+};
+
+document.getElementById("simpanReuse").onclick = async function(){
+  await addDoc(collection(firebaseDb, "reuse"), {
+    tanggal: document.getElementById("tanggalReuse").value || todayISO(),
+    jam: document.getElementById("jamReuse").value || nowJamWib(),
+    petugas: getNamaPetugasCssdAktif(),
+    daftarAlat: [{ alat: document.getElementById("alatReuse").value, jumlah: document.getElementById("jumlahReuse").value || 1 }],
+    ruang: document.getElementById("ruangReuse").value,
+    kondisi: document.getElementById("kondisiReuse").value,
+    catatan: document.getElementById("catatanReuse").value,
+    createdAt: serverTimestamp()
+  });
+  document.getElementById("pesanReuse").innerText = "Data monitoring reuse tersimpan.";
+};
+
+document.getElementById("riwayatReuse").onclick = async function(){
+  const box = document.getElementById("hasilRiwayatReuse");
+  if(box.style.display === "block"){ box.style.display = "none"; return; }
+  box.style.display = "block";
+  const snap = await getDocs(query(collection(firebaseDb, "reuse"), orderBy("createdAt", "desc")));
+  let html = "";
+  snap.forEach(d => {
+    const x = d.data();
+    html += `<div class="rekap-item-card"><strong>${x.ruang || "-"}</strong> • ${x.kondisi || "-"}<div class="muted-ui">${x.tanggal || ""} • ${x.petugas || ""}</div></div>`;
+  });
+  box.innerHTML = html || "Belum ada riwayat.";
+};
+
+cekAutoLoginQrSaatMuat();
+refreshAllViews();
+</script>
 </body>
 </html>
