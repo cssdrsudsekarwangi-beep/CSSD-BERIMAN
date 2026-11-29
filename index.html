@@ -229,13 +229,89 @@ input{
 }
 .warning-box ul{margin:6px 0 4px;padding-left:18px;}
 .warning-box li{margin-bottom:4px;}
+
+/* ===== WADAH & BARIS ALAT / SET MENYATU ===== */
+.req-items-shell{
+  background:#f4faf7;
+  border:1px solid #cfe5dc;
+  border-radius:14px;
+  padding:10px;
+}
+.req-items-list{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
 .item-row-ui{
   display:grid;
-  grid-template-columns:1fr 90px auto;
+  grid-template-columns:minmax(0,1fr) 72px 40px;
   gap:8px;
-  margin-bottom:10px;
   align-items:center;
 }
+.item-row-ui .req-alat{
+  height:40px;
+  padding:8px 10px;
+  border-radius:10px;
+  border:1px solid #c9dfd6;
+  background:#ffffff;
+  font-size:13px;
+  font-weight:600;
+  color:#17201d;
+}
+.item-row-ui .req-qty{
+  height:40px;
+  padding:8px 6px;
+  border-radius:10px;
+  border:1px solid #c9dfd6;
+  background:#ffffff;
+  font-size:14px;
+  font-weight:700;
+  text-align:center;
+  color:#17201d;
+}
+.btn-remove-row{
+  width:40px;
+  height:40px;
+  padding:0;
+  border-radius:10px;
+  border:1px solid #fecaca;
+  background:#fff1f2;
+  color:#b91c1c;
+  font-size:13px;
+  font-weight:800;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+  transition:background-color .14s ease,border-color .14s ease;
+}
+.btn-remove-row:hover{
+  background:#fee2e2;
+  border-color:#fca5a5;
+}
+.btn-add-row-full{
+  width:100%;
+  height:40px;
+  margin-top:10px;
+  border-radius:10px;
+  border:1px dashed #0f766e;
+  background:#ffffff;
+  color:#115e59;
+  font-size:13px;
+  font-weight:700;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  transition:background-color .14s ease,border-color .14s ease;
+}
+.btn-add-row-full:hover{
+  background:#e6f6f2;
+  border-style:solid;
+}
+
 .req-box{
   border:1px solid #e2e8f0;
   border-radius:14px;
@@ -727,13 +803,12 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
             <h4>📝 Buat Permintaan Alat Steril</h4>
             <div class="muted-ui">Terhubung langsung ke antrean Permintaan Ruangan di dashboard CSSD.</div>
           </div>
-          <button type="button" class="btn-ui btn-ui-outline btn-ui-sm" onclick="tutupPanelRuangan()">Tutup</button>
         </div>
 
         <div id="warningDataRuangan" class="warning-box" style="display:none;"></div>
 
         <form id="formPermintaanRuangan" onsubmit="submitPermintaanRuangan(event)">
-          <div class="grid-3-ui">
+          <div class="grid-2-ui">
             <div class="field-ui">
               <label>Ruangan Pemohon</label>
               <input type="text" id="reqUnitInput" readonly />
@@ -741,13 +816,6 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
             <div class="field-ui">
               <label>Tanggal &amp; Jam Permintaan</label>
               <input type="datetime-local" id="reqWaktuInput" required />
-            </div>
-            <div class="field-ui">
-              <label>Prioritas</label>
-              <select id="reqPrioritasInput" required>
-                <option value="Rutin">Rutin</option>
-                <option value="Cito">Cito / Segera</option>
-              </select>
             </div>
           </div>
 
@@ -758,8 +826,13 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
 
           <div class="field-ui">
             <label>Pilih Alat / Set Steril &amp; Jumlah Diminta</label>
-            <div id="reqItemsContainer"></div>
-            <button type="button" class="btn-ui btn-ui-outline btn-ui-sm" onclick="tambahBarisPermintaan()">+ Tambah Baris Alat / Set</button>
+            <div class="req-items-shell">
+              <div id="reqItemsContainer" class="req-items-list"></div>
+              <button type="button" class="btn-add-row-full" onclick="tambahBarisPermintaan()">
+                <span>+</span>
+                <span>Tambah Baris Alat / Set</span>
+              </button>
+            </div>
           </div>
 
           <div class="field-ui">
@@ -777,7 +850,6 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
             <h4>📌 Status Permintaan Ruangan</h4>
             <div class="muted-ui">Pantau status konfirmasi petugas CSSD &amp; waktu konfirmasi.</div>
           </div>
-          <button type="button" class="btn-ui btn-ui-outline btn-ui-sm" onclick="tutupPanelRuangan()">Tutup</button>
         </div>
         <div id="listStatusRuangan"></div>
       </div>
@@ -1158,7 +1230,7 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
       <div id="isiKelolaAkun"><select id="akunPetugas"></select><select id="roleAkun"></select><select id="statusAkun"></select><button id="btnResetPassword"></button><div id="pesanAkun"></div><button id="tutupKelolaAkun"></button></div>
       <div id="isiProfil"><input><input><input><input><button id="tutupProfil"></button></div>
       <div id="isiBeranda"><button id="tutupBeranda"></button></div>
-      <div id="isiAktivitas"><input id="tanggalAktivitas"><input id="jamAktivitas"><input id="petugasAktivitas"><select id="unitAktivitas"></select><select id="jenisAktivitas"></select><select id="namaAlat"><option value="">Pilih</option><option>SET GV</option><option>SET HECTING</option><option>SET PARTUS</option><option>KASSA 5 CM</option></select><input id="jumlahAlat"><select id="kondisiAlat"></select><select id="statusAktivitas"></select><textarea id="catatanAktivitas"></textarea><button id="simpanAktivitas"></button><button id="lihatRiwayat"></button><div id="pesanAktivitas"></div><button id="tutupAktivitas"></button></div>
+      <div id="isiAktivitas"><input id="tanggalAktivitas"><input id="jamAktivitas"><input id="petugasAktivitas"><select id="unitAktivitas"></select><select id="jenisAktivitas"></select><select id="namaAlat"><option value="">Pilih</option></select><input id="jumlahAlat"><select id="kondisiAlat"></select><select id="statusAktivitas"></select><textarea id="catatanAktivitas"></textarea><button id="simpanAktivitas"></button><button id="lihatRiwayat"></button><div id="pesanAktivitas"></div><button id="tutupAktivitas"></button></div>
       <div id="isiDistribusi"><input id="tanggalDistribusi"><input id="jamDistribusi"><select id="ruangDistribusi"></select><select id="alatDistribusi"></select><input id="jumlahDistribusi"><div id="daftarAlatTambahan"></div><button id="tambahAlatDistribusi"></button><input id="petugasDistribusi"><input id="petugasPenerima"><select id="statusDistribusi"></select><textarea id="catatanDistribusi"></textarea><button id="simpanDistribusi"></button><div id="pesanDistribusi"></div><button id="riwayatDistribusi"></button><div id="hasilRiwayatDistribusi"></div><button id="tutupDistribusi"></button></div>
       <input id="tanggalPenerimaan"><input id="jamPenerimaan"><select id="ruangPenerimaan"></select><select id="alatPenerimaan"></select><input id="jumlahPenerimaan"><select id="kondisiPenerimaan"></select><div id="daftarAlatPenerimaanTambahan"></div><button id="tambahAlatPenerimaan"></button><input id="petugasPenerimaan"><input id="petugasMenyerahkan"><textarea id="catatanPenerimaan"></textarea><button id="simpanPenerimaan"></button><div id="pesanPenerimaan"></div><button id="riwayatPenerimaan"></button><div id="hasilRiwayatPenerimaan"></div>
       <div id="isiDekontaminasi"><input id="tanggalDekontaminasi"><input id="jamDekontaminasi"><input id="petugasDekontaminasi"><select id="alatDekontaminasi"></select><input id="jumlahDekontaminasi"><div id="daftarAlatDekontaminasiTambahan"></div><button id="tambahAlatDekontaminasi"></button><select id="metodeDekontaminasi"></select><textarea id="catatanDekontaminasi"></textarea><button id="simpanDekontaminasi"></button><div id="pesanDekontaminasi"></div><button id="riwayatDekontaminasi"></button><div id="hasilRiwayatDekontaminasi"></div><button id="tutupDekontaminasi"></button></div>
@@ -1208,6 +1280,46 @@ const SET_AMPRAHAN_INTRUMEN_CSSD = [
     { nama: "Klem Bengkok", jumlah: 2 },
     { nama: "Scalpel", jumlah: 1 }
   ]},
+  { id: "SET_WSD", nama: "SET WSD", komponen: [
+    { nama: "Bak Instrumen besar + Tutup", jumlah: 1 },
+    { nama: "Scalpel", jumlah: 1 },
+    { nama: "Pinset Anatomis", jumlah: 1 },
+    { nama: "Pinset Sirurgis", jumlah: 1 },
+    { nama: "Needle Holder", jumlah: 1 },
+    { nama: "Gunting Jaringan", jumlah: 1 },
+    { nama: "Gunting Benang", jumlah: 1 },
+    { nama: "Klem Lurus", jumlah: 3 },
+    { nama: "Klem Bengkok", jumlah: 2 },
+    { nama: "Kocher", jumlah: 1 },
+    { nama: "Sponpholding(Pencuci)", jumlah: 1 },
+    { nama: "Kom", jumlah: 1 }
+  ]},
+  { id: "SET_KARDIO", nama: "SET KARDIO", komponen: [
+    { nama: "Bak Instrumen Sedang + Tutup", jumlah: 1 },
+    { nama: "Scalpel", jumlah: 1 },
+    { nama: "Pinset Anatomis", jumlah: 1 },
+    { nama: "Pinset Sirurgis", jumlah: 1 },
+    { nama: "Needle Holder", jumlah: 1 },
+    { nama: "Gunting Jaringan", jumlah: 1 },
+    { nama: "Gunting Benang", jumlah: 1 },
+    { nama: "Klem Lurus", jumlah: 2 },
+    { nama: "Klem Bengkok", jumlah: 2 },
+    { nama: "Kom", jumlah: 2 }
+  ]},
+  { id: "SET_CVC", nama: "SET CVC", komponen: [
+    { nama: "Bak Intrument Besar + Tutup", jumlah: 1 },
+    { nama: "Scalpel", jumlah: 1 },
+    { nama: "Pinser Anatomis", jumlah: 1 },
+    { nama: "Pinset Sirurgis", jumlah: 1 },
+    { nama: "Needle Holder", jumlah: 1 },
+    { nama: "Gunting Jaringan", jumlah: 1 },
+    { nama: "Gunting Benang", jumlah: 1 },
+    { nama: "Klem Lurus", jumlah: 2 },
+    { nama: "Klem Bengkok", jumlah: 2 },
+    { nama: "Kocher", jumlah: 1 },
+    { nama: "Bowel", jumlah: 1 },
+    { nama: "Duklamp", jumlah: 2 }
+  ]},
   { id: "SET_PARTUS", nama: "SET PARTUS", komponen: [
     { nama: "Bak Instrumen Sedang + Tutup", jumlah: 1 },
     { nama: "Pinset anatomis", jumlah: 1 },
@@ -1219,8 +1331,50 @@ const SET_AMPRAHAN_INTRUMEN_CSSD = [
     { nama: "1/2 Koher", jumlah: 1 },
     { nama: "Koher", jumlah: 1 },
     { nama: "Needle holder", jumlah: 1 }
+  ]},
+  { id: "SET_KURET", nama: "SET KURET", komponen: [
+    { nama: "Sendok kuret", jumlah: 6 },
+    { nama: "Sim", jumlah: 2 },
+    { nama: "Sonde", jumlah: 1 },
+    { nama: "Klem ovum (Foester)", jumlah: 1 },
+    { nama: "Tenakulum", jumlah: 1 },
+    { nama: "Tang abortus", jumlah: 1 }
+  ]},
+  { id: "SET_LAMINARIA", nama: "SET LAMINARIA", komponen: [
+    { nama: "Sonde", jumlah: 1 },
+    { nama: "Klem Ovum (Foester)", jumlah: 1 },
+    { nama: "Tenakulum", jumlah: 1 },
+    { nama: "Cocor bebek", jumlah: 1 }
   ]}
 ];
+
+const INSTRUMEN_ALAT_SATUAN = [
+  "Bengkok",
+  "Kom",
+  "Sendok Kuret besar",
+  "aligator",
+  "Alat satuan lainnya"
+];
+
+const BHP_LIST = [
+  "kassa 5cm",
+  "kassa 7,5cm",
+  "bigkassa",
+  "tampon",
+  "duk bolong kecil"
+];
+
+function getOptionsAlatSetHtml(){
+  const setOpts = SET_AMPRAHAN_INTRUMEN_CSSD.map(s => `<option value="${s.nama}">${s.nama}</option>`).join("");
+  const satuanOpts = INSTRUMEN_ALAT_SATUAN.map(a => `<option value="${a}">${a}</option>`).join("");
+  const bhpOpts = BHP_LIST.map(b => `<option value="${b}">${b}</option>`).join("");
+  return `
+    <option value="">-- Pilih Set / Alat / BHP --</option>
+    <optgroup label="SET INSTRUMEN">${setOpts}</optgroup>
+    <optgroup label="INSTRUMEN ALAT SATUAN">${satuanOpts}</optgroup>
+    <optgroup label="BHP">${bhpOpts}</optgroup>
+  `;
+}
 
 const UNIT_QR_LIST = [
   { unit: "CUT MUTIA", token: "CSSD-CUTMUTIA-4821" },
@@ -1257,7 +1411,7 @@ const UNIT_QR_LIST = [
   { unit: "RUANGAN LAINNYA", token: "CSSD-LAINNYA-8024" }
 ];
 
-const STORAGE_KEY = "cssd_beriman_state_v4";
+const STORAGE_KEY = "cssd_beriman_state_v5";
 
 function localDateISO(d = new Date()){
   const y = d.getFullYear();
@@ -1282,7 +1436,7 @@ function getDefaultState() {
         tanggal: tgl,
         jam: "09:15:00 WIB",
         unit: "NICU",
-        prioritas: "Rutin",
+        prioritas: "Prioritas",
         pemohon: "Ns. Maya",
         catatan: "",
         items: [{ namaAlat: "SET GV", jumlahDiminta: 1, jumlahDikonfirmasi: 1 }],
@@ -1389,7 +1543,7 @@ try{
         tanggal: data.tanggal || todayISO(),
         jam: data.jam || "",
         unit: data.unit || "",
-        prioritas: data.prioritas || "Rutin",
+        prioritas: data.prioritas || "Prioritas",
         pemohon: data.pemohon || "-",
         catatan: data.catatan || "",
         items: Array.isArray(data.items) ? data.items : [],
@@ -1408,7 +1562,6 @@ try{
         mapById.set(item.id, item);
       }else{
         const prevLocal = mapById.get(item.id);
-        // Pertahankan status sudahKembali lokal bila belum sempat tersinkron
         if(item.sudahKembali && !prevLocal.sudahKembali){
           mapById.set(item.id, { ...prevLocal, sudahKembali: true });
         }
@@ -1540,14 +1693,10 @@ window.tambahBarisPermintaan = function(){
   row.className = "item-row-ui";
   row.innerHTML = `
     <select class="req-alat" required>
-      <option value="">-- Pilih Set / Alat --</option>
-      <option value="SET GV">SET GV</option>
-      <option value="SET HECTING">SET HECTING</option>
-      <option value="SET PARTUS">SET PARTUS</option>
-      <option value="KASSA 5 CM">KASSA 5 CM</option>
+      ${getOptionsAlatSetHtml()}
     </select>
     <input type="number" class="req-qty tabular-nums" min="1" value="1" required />
-    <button type="button" class="btn-ui btn-ui-danger btn-ui-sm" onclick="this.parentElement.remove()">✕</button>
+    <button type="button" class="btn-remove-row" title="Hapus baris" onclick="this.parentElement.remove()">✕</button>
   `;
   document.getElementById("reqItemsContainer").appendChild(row);
 };
@@ -1562,7 +1711,7 @@ window.submitPermintaanRuangan = async function(e){
     jumlahDikonfirmasi: Number(r.querySelector(".req-qty").value)
   })).filter(i => i.namaAlat && i.jumlahDiminta > 0);
 
-  if(!items.length) return alert("Pilih minimal 1 set/alat.");
+  if(!items.length) return alert("Pilih minimal 1 set/alat/BHP.");
 
   const waktuRaw = document.getElementById("reqWaktuInput").value || "";
   const tglBagian = waktuRaw.includes("T") ? waktuRaw.split("T")[0] : todayISO();
@@ -1575,7 +1724,7 @@ window.submitPermintaanRuangan = async function(e){
     tanggal: tglBagian,
     jam: jamBagian,
     unit: currentSession.unit,
-    prioritas: document.getElementById("reqPrioritasInput").value,
+    prioritas: "Prioritas",
     pemohon: document.getElementById("reqPemohonInput").value.trim(),
     catatan: document.getElementById("reqCatatanInput").value.trim(),
     items,
@@ -1635,7 +1784,6 @@ window.renderStatusRuangan = function(){
           <span class="pill-ui ${ok ? "pill-ok" : "pill-wait"}">${req.status || "Menunggu Konfirmasi"}</span>
         </div>
         <div class="muted-ui tabular-nums">Tanggal: ${req.tanggal || "-"} • Jam: ${req.jam || "-"} • Pemohon: <strong>${req.pemohon || "-"}</strong></div>
-        ${req.prioritas === "Cito" ? `<div style="margin-top:4px;"><span class="pill-ui pill-cito">CITO</span></div>` : ""}
         ${ok ? `<div style="font-size:12px;color:#0f766e;margin-top:4px;">Dikonfirmasi: <strong>${req.petugasKonfirmasi || "-"}</strong> (${req.waktuKonfirmasi || "-"})</div>` : ""}
       </div>
     `;
