@@ -826,7 +826,7 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
         <span>Sistem pencatatan dan dokumentasi pelayanan CSSD.</span>
       </div>
 
-      <!-- MENU UTAMA CSSD (3 KARTU BERSIH & NYAMBUNG) -->
+      <!-- MENU UTAMA CSSD -->
       <h3>Menu Utama</h3>
 
       <div class="home-grid">
@@ -904,47 +904,31 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
     </div>
 
     <!-- ========================================================= -->
-    <!-- SUB-MENU #2 CSSD: PENERIMAAN ALAT KOTOR + PINJAMAN HARI INI -->
+    <!-- SUB-MENU #2 CSSD: PENERIMAAN ALAT KOTOR (BELUM KEMBALI -> RIWAYAT) -->
     <!-- ========================================================= -->
     <div id="isiPenerimaan" style="display:none;">
       <h3>🧺 Penerimaan Alat Kotor</h3>
-      <p class="muted-ui" style="text-align:center;margin:0 0 12px;">Pilih ruangan untuk melihat permintaan/peminjaman hari ini &amp; catat selisih komponen.</p>
+      <p class="muted-ui" style="text-align:center;margin:0 0 12px;">Menampilkan alat ruangan yang belum kembali hari ini. Konfirmasi otomatis memindahkannya ke Riwayat Harian.</p>
 
       <div class="subcard-ui">
-        <form id="formPenerimaanCssd" onsubmit="submitPenerimaanAlat(event)">
-          <div class="field-ui">
-            <label>Pilih Ruangan</label>
-            <select id="retUnitSelect" onchange="renderPinjamanRuanganHariIni()" required></select>
+        <div class="subcard-head">
+          <div>
+            <h4 style="margin:0;color:#8a544b;">⏳ Belum Kembali Hari Ini</h4>
+            <div class="muted-ui">Cek cepat ruangan mana yang belum mengembalikan alat/set.</div>
           </div>
-
-          <div id="daftarPinjamanHariIniBox" class="field-ui"></div>
-
-          <div class="grid-2-ui">
-            <div class="field-ui">
-              <label>Jumlah Set Kembali</label>
-              <input type="number" id="retJumlahSetInput" min="0" value="1" required />
-            </div>
-            <div class="field-ui">
-              <label>Selisih / Komponen Kurang</label>
-              <input type="text" id="retSelisihSingkatInput" placeholder="Contoh: Set GV kurang Gunting 1" />
-            </div>
-          </div>
-
-          <div class="field-ui">
-            <label>Catatan Tambahan</label>
-            <input type="text" id="retCatatanInput" placeholder="Catatan kondisi alat / tindak lanjut..." />
-          </div>
-
-          <div class="muted-ui" style="margin-bottom:10px;">
-            Petugas CSSD: <strong id="labelPetugasRetur">-</strong> • Tanggal &amp; Waktu: <strong>Otomatis</strong>
-          </div>
-
-          <button type="submit" class="btn-ui btn-ui-primary" style="width:100%;">Simpan Penerimaan Alat Kotor</button>
-        </form>
+          <span id="badgeBelumKembaliCount" class="pill-ui pill-wait tabular-nums">0 Belum Kembali</span>
+        </div>
+        <div id="listBelumKembaliCssd"></div>
       </div>
 
       <div class="subcard-ui">
-        <h4 style="margin:0 0 8px;color:#8a544b;">Jejak Pengembalian &amp; Peringatan Aktif per Ruangan</h4>
+        <div class="subcard-head">
+          <div>
+            <h4 style="margin:0;color:#166534;">✅ Riwayat Harian Alat Kotor Diterima</h4>
+            <div class="muted-ui">Data yang sudah dikonfirmasi otomatis masuk ke riwayat harian.</div>
+          </div>
+          <span id="badgeRiwayatKotorCount" class="pill-ui pill-ok tabular-nums">0 Diterima</span>
+        </div>
         <div id="ringkasanJejakPengembalian"></div>
       </div>
 
@@ -1273,7 +1257,7 @@ const UNIT_QR_LIST = [
   { unit: "RUANGAN LAINNYA", token: "CSSD-LAINNYA-8024" }
 ];
 
-const STORAGE_KEY = "cssd_beriman_state_v3";
+const STORAGE_KEY = "cssd_beriman_state_v4";
 
 function localDateISO(d = new Date()){
   const y = d.getFullYear();
@@ -1293,38 +1277,23 @@ function getDefaultState() {
   return {
     permintaan: [
       {
-        id: "REQ-01",
+        id: "REQ-NICU-01",
         docId: "",
         tanggal: tgl,
-        jam: "08:00:00 WIB",
-        unit: "NAS 1",
+        jam: "09:15:00 WIB",
+        unit: "NICU",
         prioritas: "Rutin",
-        pemohon: "Ns. Siti",
+        pemohon: "Ns. Maya",
         catatan: "",
-        items: [{ namaAlat: "SET GV", jumlahDiminta: 2, jumlahDikonfirmasi: 2 }],
+        items: [{ namaAlat: "SET GV", jumlahDiminta: 1, jumlahDikonfirmasi: 1 }],
         status: "Terkonfirmasi 🔥👍🏽",
         petugasKonfirmasi: "Dudung",
-        waktuKonfirmasi: "08:05:00 WIB",
-        createdAtMs: 1
+        waktuKonfirmasi: "09:20:00 WIB",
+        sudahKembali: false,
+        createdAtMs: 100
       }
     ],
-    pengembalian: [
-      {
-        id: "RET-01",
-        tanggal: tgl,
-        jam: "09:10:00 WIB",
-        unit: "NAS 1",
-        reqIdRef: "REQ-01",
-        reqJamRef: "08:00:00 WIB",
-        pemohonRef: "Ns. Siti",
-        namaAlat: "SET GV",
-        jumlahKembali: 2,
-        selisih: "Set GV kurang Gunting 1",
-        alertAktif: true,
-        petugasCssd: "Dudung",
-        catatan: ""
-      }
-    ],
+    pengembalian: [],
     prosesCssd: []
   };
 }
@@ -1400,8 +1369,6 @@ function isiSemuaDropdown32Unit(){
   const opts = UNIT_QR_LIST.map(u => `<option value="${u.unit}">${u.unit}</option>`).join("");
   const simEl = document.getElementById("simulasiPilihUnit");
   if(simEl) simEl.innerHTML = UNIT_QR_LIST.map(u => `<option value="${u.token}">${u.unit}</option>`).join("");
-  const retUnit = document.getElementById("retUnitSelect");
-  if(retUnit) retUnit.innerHTML = `<option value="">-- Pilih Ruangan --</option>` + opts;
   const ruangReuse = document.getElementById("ruangReuse");
   if(ruangReuse) ruangReuse.innerHTML = `<option value="">Pilih unit / ruangan</option>` + opts;
 }
@@ -1429,15 +1396,23 @@ try{
         status: data.status || "Menunggu Konfirmasi",
         petugasKonfirmasi: data.petugasKonfirmasi || "",
         waktuKonfirmasi: data.waktuKonfirmasi || "",
+        sudahKembali: Boolean(data.sudahKembali),
         createdAtMs: data.createdAtMs || 0
       });
     });
 
-    // Gabungkan data cloud + lokal unik berdasarkan id
     const mapById = new Map();
     cloudList.forEach(item => mapById.set(item.id, item));
     (state.permintaan || []).forEach(item => {
-      if(!mapById.has(item.id)) mapById.set(item.id, item);
+      if(!mapById.has(item.id)){
+        mapById.set(item.id, item);
+      }else{
+        const prevLocal = mapById.get(item.id);
+        // Pertahankan status sudahKembali lokal bila belum sempat tersinkron
+        if(item.sudahKembali && !prevLocal.sudahKembali){
+          mapById.set(item.id, { ...prevLocal, sudahKembali: true });
+        }
+      }
     });
     state.permintaan = [...mapById.values()].sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
     saveState();
@@ -1607,6 +1582,7 @@ window.submitPermintaanRuangan = async function(e){
     status: "Menunggu Konfirmasi",
     petugasKonfirmasi: "",
     waktuKonfirmasi: "",
+    sudahKembali: false,
     createdAtMs: nowMs
   };
 
@@ -1764,88 +1740,122 @@ window.konfirmasiPermintaanOtomatis = async function(reqId){
   }
 };
 
-/* ===== MENU #2 CSSD: PENERIMAAN ALAT KOTOR + PINJAMAN HARI INI ===== */
-window.renderPinjamanRuanganHariIni = function(){
-  const unit = document.getElementById("retUnitSelect")?.value;
-  const box = document.getElementById("daftarPinjamanHariIniBox");
-  if(!box) return;
-  if(!unit){
-    box.innerHTML = `<div class="muted-ui">Pilih ruangan untuk memunculkan permintaan/peminjaman hari ini.</div>`;
-    return;
+/* ===== MENU #2 CSSD: PENERIMAAN ALAT KOTOR (BELUM KEMBALI -> RIWAYAT HARIAN) ===== */
+window.renderPenerimaanAlatKotor = function(){
+  const tglNow = todayISO();
+  const belumKembaliList = (state.permintaan || [])
+    .filter(p => p.tanggal === tglNow && !p.sudahKembali)
+    .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+
+  const riwayatHariIni = (state.pengembalian || [])
+    .filter(k => k.tanggal === tglNow);
+
+  const badgeMenu = document.getElementById("badgeKotorCssd");
+  if(badgeMenu) badgeMenu.textContent = belumKembaliList.length;
+
+  const badgeBelum = document.getElementById("badgeBelumKembaliCount");
+  if(badgeBelum) badgeBelum.textContent = `${belumKembaliList.length} Belum Kembali`;
+
+  const badgeRiwayat = document.getElementById("badgeRiwayatKotorCount");
+  if(badgeRiwayat) badgeRiwayat.textContent = `${riwayatHariIni.length} Diterima`;
+
+  const belumBox = document.getElementById("listBelumKembaliCssd");
+  if(belumBox){
+    if(!belumKembaliList.length){
+      belumBox.innerHTML = `<p class="muted-ui" style="text-align:center;margin:8px 0;">Semua alat ruangan hari ini sudah kembali.</p>`;
+    }else{
+      belumBox.innerHTML = belumKembaliList.map(req => {
+        const ringkasanAlat = (req.items || []).map(i => `${i.namaAlat} (${i.jumlahDiminta})`).join(", ");
+        return `
+          <div class="req-box">
+            <div class="req-top">
+              <div>
+                <span class="pill-ui pill-rutin">${req.unit}</span>
+                <strong style="margin-left:6px;">${ringkasanAlat}</strong>
+              </div>
+              <span class="tabular-nums muted-ui">${req.tanggal} • ${req.jam}</span>
+            </div>
+            <div class="muted-ui">Petugas Peminjam: <strong>${req.pemohon || "-"}</strong></div>
+            <div class="grid-2-ui" style="margin-top:10px;gap:8px;">
+              <input type="text" id="selisih_${req.id}" placeholder="Selisih / komponen kurang (opsional)" style="padding:8px 10px;font-size:13px;" />
+              <input type="text" id="catatanRet_${req.id}" placeholder="Catatan penerimaan (opsional)" style="padding:8px 10px;font-size:13px;" />
+            </div>
+            <div style="margin-top:10px;display:flex;justify-content:flex-end;">
+              <button type="button" class="btn-ui btn-ui-primary btn-ui-sm" onclick="konfirmasiPenerimaanAlatKotor('${req.id}')">Konfirmasi</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
   }
 
-  const list = state.permintaan.filter(p => p.tanggal === todayISO() && p.unit === unit);
-  if(!list.length){
-    box.innerHTML = `<div class="muted-ui">Belum ada permintaan tercatat untuk <strong>${unit}</strong> hari ini.</div>`;
-    return;
-  }
-
-  box.innerHTML = `<label>Permintaan / Peminjaman ${unit} Hari Ini (${list.length}x)</label>` +
-    list.map((p, idx) => `
-      <label style="display:flex;align-items:flex-start;gap:8px;border:1px solid #dce9e4;border-radius:12px;padding:10px;margin-bottom:8px;background:#fff;font-weight:normal;cursor:pointer;">
-        <input type="radio" name="pilihPinjamanHariIni" value="${p.id}" ${idx === 0 ? "checked" : ""} style="width:auto;margin-top:3px;" />
-        <div style="font-size:13px;">
-          <div><strong>${p.items.map(i => `${i.namaAlat} (${i.jumlahDiminta})`).join(", ")}</strong></div>
-          <div class="muted-ui tabular-nums">Jam: <strong>${p.jam}</strong> • Peminjam: <strong>${p.pemohon}</strong></div>
+  const riwayatBox = document.getElementById("ringkasanJejakPengembalian");
+  if(riwayatBox){
+    if(!riwayatHariIni.length){
+      riwayatBox.innerHTML = `<p class="muted-ui" style="text-align:center;margin:8px 0;">Belum ada alat kotor yang dikonfirmasi hari ini.</p>`;
+    }else{
+      riwayatBox.innerHTML = riwayatHariIni.map(r => `
+        <div class="req-box">
+          <div class="req-top">
+            <div>
+              <span class="pill-ui pill-rutin">${r.unit}</span>
+              <strong style="margin-left:6px;">${r.ringkasanAlat || `${r.namaAlat} (${r.jumlahKembali})`}</strong>
+            </div>
+            <span class="pill-ui pill-ok tabular-nums">✓ ${r.petugasCssd} • ${r.jam}</span>
+          </div>
+          <div class="muted-ui tabular-nums">Pinjam: ${r.reqJamRef} • Peminjam: <strong>${r.pemohonRef}</strong></div>
+          ${r.selisih ? `<div style="font-size:12px;color:#92400e;font-weight:700;margin-top:4px;">⚠️ Selisih: ${r.selisih}</div>` : ""}
+          ${r.catatan ? `<div style="font-size:12px;color:#334155;margin-top:2px;">Catatan: ${r.catatan}</div>` : ""}
         </div>
-      </label>
-    `).join("");
+      `).join("");
+    }
+  }
 };
 
-window.submitPenerimaanAlat = function(e){
-  e.preventDefault();
-  const unit = document.getElementById("retUnitSelect").value;
-  if(!unit) return alert("Pilih ruangan terlebih dahulu.");
+window.konfirmasiPenerimaanAlatKotor = async function(reqId){
+  const req = state.permintaan.find(p => p.id === reqId);
+  if(!req) return;
 
-  const picked = document.querySelector('input[name="pilihPinjamanHariIni"]:checked');
-  const refReq = picked ? state.permintaan.find(p => p.id === picked.value) : null;
-  const selisihText = document.getElementById("retSelisihSingkatInput").value.trim();
+  const selisihEl = document.getElementById(`selisih_${reqId}`);
+  const catatanEl = document.getElementById(`catatanRet_${reqId}`);
+  const selisihText = (selisihEl?.value || "").trim();
+  const catatanText = (catatanEl?.value || "").trim();
 
+  const totalSet = (req.items || []).reduce((sum, it) => sum + Number(it.jumlahDiminta || 0), 0);
+  const ringkasanAlat = (req.items || []).map(i => `${i.namaAlat} (${i.jumlahDiminta})`).join(", ") || "SET INSTRUMEN";
+  const petugas = getNamaPetugasCssdAktif();
+  const jamKonfirmasi = nowJamWib();
+
+  req.sudahKembali = true;
   state.pengembalian.unshift({
-    id: "RET-" + String(Date.now()).slice(-4),
+    id: "RET-" + String(Date.now()).slice(-6),
     tanggal: todayISO(),
-    jam: nowJamWib(),
-    unit,
-    reqIdRef: refReq ? refReq.id : "-",
-    reqJamRef: refReq ? refReq.jam : "-",
-    pemohonRef: refReq ? refReq.pemohon : "-",
-    namaAlat: refReq?.items?.[0]?.namaAlat || "SET INSTRUMEN",
-    jumlahKembali: Number(document.getElementById("retJumlahSetInput").value || 0),
+    jam: jamKonfirmasi,
+    unit: req.unit,
+    reqIdRef: req.id,
+    reqJamRef: req.jam,
+    pemohonRef: req.pemohon || "-",
+    namaAlat: req.items?.[0]?.namaAlat || "SET INSTRUMEN",
+    ringkasanAlat,
+    jumlahKembali: totalSet,
     selisih: selisihText,
     alertAktif: Boolean(selisihText),
-    petugasCssd: getNamaPetugasCssdAktif(),
-    catatan: document.getElementById("retCatatanInput").value.trim()
+    petugasCssd: petugas,
+    catatan: catatanText
   });
+
   saveState();
-
-  document.getElementById("retSelisihSingkatInput").value = "";
-  document.getElementById("retCatatanInput").value = "";
   refreshAllViews();
-  alert("Penerimaan alat kotor tersimpan.");
-};
 
-window.renderJejakPengembalianCssd = function(){
-  const box = document.getElementById("ringkasanJejakPengembalian");
-  if(!box) return;
-  const todayList = state.pengembalian.filter(p => p.tanggal === todayISO());
-  const badge = document.getElementById("badgeKotorCssd");
-  if(badge) badge.textContent = todayList.length;
-
-  if(!todayList.length){
-    box.innerHTML = `<p class="muted-ui">Belum ada penerimaan alat kotor hari ini.</p>`;
-    return;
+  if(req.docId){
+    try{
+      await updateDoc(doc(firebaseDb, "permintaan_ruangan", req.docId), {
+        sudahKembali: true
+      });
+    }catch(e){
+      console.warn("Update sudahKembali Firestore gagal:", e);
+    }
   }
-
-  box.innerHTML = todayList.map(r => `
-    <div class="req-box" style="padding:11px 13px;">
-      <div class="req-top">
-        <strong>${r.unit} — ${r.namaAlat} (${r.jumlahKembali} kembali)</strong>
-        <span class="tabular-nums muted-ui">${r.jam}</span>
-      </div>
-      <div class="muted-ui tabular-nums">Pinjam: ${r.reqJamRef} (${r.pemohonRef}) • Petugas CSSD: <strong>${r.petugasCssd}</strong></div>
-      ${r.selisih ? `<div style="font-size:12px;color:#92400e;font-weight:700;margin-top:4px;">⚠️ Selisih: ${r.selisih} ${r.alertAktif ? "(Alert Aktif)" : "(Selesai)"}</div>` : ""}
-    </div>
-  `).join("");
 };
 
 /* ===== MENU #3 CSSD: PROSES CSSD SIMPEL ===== */
@@ -1976,7 +1986,7 @@ document.getElementById("btnTampilkanRekap").onclick = function(){
   const totalSesuai = procs.filter(p => p.verifikasi === "Sesuai").length;
   const totalSelisih = kotors.filter(k => Boolean(k.selisih)).length;
 
-  const rooms = ["NAS 1", "AIS 1", "CUT MUTIA", "IGD"];
+  const rooms = ["NAS 1", "AIS 1", "NICU", "CUT MUTIA"];
   const maxVal = Math.max(1, ...rooms.map(rm => Math.max(
     reqs.filter(r => r.unit === rm).reduce((s, r) => s + r.items.reduce((a, b) => a + Number(b.jumlahDiminta || 0), 0), 0),
     kotors.filter(k => k.unit === rm).reduce((s, k) => s + Number(k.jumlahKembali || 0), 0)
@@ -2073,11 +2083,9 @@ document.getElementById("btnExportCsvRekap").onclick = function(){
 /* ===== REFRESH & LOGIN CSSD ===== */
 window.refreshAllViews = function(){
   const petugas = getNamaPetugasCssdAktif();
-  if(document.getElementById("labelPetugasRetur")) document.getElementById("labelPetugasRetur").textContent = petugas;
   if(document.getElementById("labelPetugasProses")) document.getElementById("labelPetugasProses").textContent = petugas;
   renderPermintaanCssd();
-  renderPinjamanRuanganHariIni();
-  renderJejakPengembalianCssd();
+  renderPenerimaanAlatKotor();
   renderLogProsesCssd();
   if(currentSession?.type === "ruangan"){
     renderStatusRuangan();
