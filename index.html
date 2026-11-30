@@ -1089,7 +1089,7 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
 
       <div class="home-welcome">
         <strong id="homeWelcome">Selamat Datang 👋</strong>
-        <span>Sistem pencatatan dan dokumentasi pelayanan CSSD.</span>
+        <span>Sistem pencatatan dan dokumentasi pelayanan CSSD (Sinkron Firestore).</span>
       </div>
 
       <h3>Menu Utama</h3>
@@ -1404,7 +1404,7 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
     <!-- LAPORAN & REKAP -->
     <div id="isiLaporan" style="display:none;">
       <h3>📊 Laporan &amp; Rekap</h3>
-      <p class="muted-ui" style="text-align:center;margin:0 0 12px;">Rekapan terpadu harian &amp; bulanan seluruh proses, pilihan diagram, cetak PDF &amp; export CSV.</p>
+      <p class="muted-ui" style="text-align:center;margin:0 0 12px;">Rekapan terpadu harian &amp; bulanan seluruh proses dari Firestore, pilihan diagram, cetak PDF &amp; export CSV.</p>
 
       <div class="rekap-filter-box">
         <label for="pjLaporan" style="margin-top:0">Penanggung Jawab Rekap</label>
@@ -1458,7 +1458,7 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js";
-import { getFirestore, collection, addDoc, getDocs, doc, setDoc, updateDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+import { getFirestore, collection, addDoc, doc, setDoc, updateDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBj2mYrTvHzVgVacGRUmchDjSa1H9-3OAw",
@@ -1473,760 +1473,438 @@ const firebaseApp = initializeApp(firebaseConfig);
 const firebaseAuth = getAuth(firebaseApp);
 const firebaseDb = getFirestore(firebaseApp);
 
-/* ===== HELPER STORAGE AMAN ===== */
-const memoryStorage = new Map();
-function readStorage(store, key){
-  try { return store.getItem(key); } catch (_) { return memoryStorage.get(key) ?? null; }
+/* ===== SESSION STORAGE AMAN (HANYA UNTUK SESI AKTIF TAB/HP) ===== */
+const memorySession = new Map();
+function readSession(key){
+  try { return sessionStorage.getItem(key); } catch (_) { return memorySession.get(key) ?? null; }
 }
-function writeStorage(store, key, val){
-  memoryStorage.set(key, val);
-  try { store.setItem(key, val); } catch (_) {}
+function writeSession(key, val){
+  memorySession.set(key, val);
+  try { sessionStorage.setItem(key, val); } catch (_) {}
 }
-function removeStorage(store, key){
-  memoryStorage.delete(key);
-  try { store.removeItem(key); } catch (_) {}
+function removeSession(key){
+  memorySession.delete(key);
+  try { sessionStorage.removeItem(key); } catch (_) {}
 }
 
 /* ===== RINCIAN ISI KOMPONEN SET INSTRUMEN OKA & RUANGAN ===== */
 const INVENTARIS_SET_OKA = [
   { id: "OKA_SET_BEDAH_MIKRO", nama: "SET BEDAH MIKRO", komponen: [
-    { nama: "Scalpel Handle No. 3", jumlah: 1 },
-    { nama: "Pinset Anatomis Mikro", jumlah: 1 },
-    { nama: "Pinset Sirurgis Mikro", jumlah: 1 },
-    { nama: "Pinset Anatomis Adson Mikro", jumlah: 1 },
-    { nama: "Pinset Sirurgis Adson Mikro", jumlah: 1 },
-    { nama: "Langenback Minor", jumlah: 2 },
-    { nama: "Needle Holder Minor", jumlah: 2 },
-    { nama: "Gunting Jaringan Mikro", jumlah: 1 },
-    { nama: "Gunting Jaringan Iris Mikro", jumlah: 1 },
-    { nama: "Gunting Benang Mikro", jumlah: 1 },
-    { nama: "Sent Miller", jumlah: 2 },
-    { nama: "Pean Hemostatic Curved Minor", jumlah: 5 },
-    { nama: "Pean Hemostatic Straight Minor", jumlah: 2 },
-    { nama: "Kanul Suction Minor", jumlah: 1 },
-    { nama: "Mixter Minor", jumlah: 1 },
-    { nama: "Allis Klem Minor", jumlah: 1 },
-    { nama: "Babcock Minor", jumlah: 1 },
-    { nama: "Hold Sonde", jumlah: 1 },
-    { nama: "Sponge Holding Forceps", jumlah: 1 },
-    { nama: "Bengkok / Kidney Basin", jumlah: 1 },
-    { nama: "Kom / Bowl", jumlah: 1 },
-    { nama: "Towel / Duk Klem", jumlah: 4 },
-    { nama: "Bak Instrumen", jumlah: 1 }
+    { nama: "Scalpel Handle No. 3", jumlah: 1 }, { nama: "Pinset Anatomis Mikro", jumlah: 1 },
+    { nama: "Pinset Sirurgis Mikro", jumlah: 1 }, { nama: "Pinset Anatomis Adson Mikro", jumlah: 1 },
+    { nama: "Pinset Sirurgis Adson Mikro", jumlah: 1 }, { nama: "Langenback Minor", jumlah: 2 },
+    { nama: "Needle Holder Minor", jumlah: 2 }, { nama: "Gunting Jaringan Mikro", jumlah: 1 },
+    { nama: "Gunting Jaringan Iris Mikro", jumlah: 1 }, { nama: "Gunting Benang Mikro", jumlah: 1 },
+    { nama: "Sent Miller", jumlah: 2 }, { nama: "Pean Hemostatic Curved Minor", jumlah: 5 },
+    { nama: "Pean Hemostatic Straight Minor", jumlah: 2 }, { nama: "Kanul Suction Minor", jumlah: 1 },
+    { nama: "Mixter Minor", jumlah: 1 }, { nama: "Allis Klem Minor", jumlah: 1 },
+    { nama: "Babcock Minor", jumlah: 1 }, { nama: "Hold Sonde", jumlah: 1 },
+    { nama: "Sponge Holding Forceps", jumlah: 1 }, { nama: "Bengkok / Kidney Basin", jumlah: 1 },
+    { nama: "Kom / Bowl", jumlah: 1 }, { nama: "Towel / Duk Klem", jumlah: 4 }, { nama: "Bak Instrumen", jumlah: 1 }
   ]},
   { id: "OKA_SET_BEDAH_MINOR", nama: "SET BEDAH MINOR", komponen: [
-    { nama: "Scalpel Handle No. 3", jumlah: 1 },
-    { nama: "Pinset Anatomis", jumlah: 2 },
-    { nama: "Pinset Sirurgis", jumlah: 1 },
-    { nama: "Gunting Jaringan", jumlah: 1 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Needle Holder", jumlah: 2 },
-    { nama: "Pean Hemostatic Curved", jumlah: 5 },
-    { nama: "Pean Hemostatic Straight", jumlah: 2 },
-    { nama: "Kocher Hemostatic Forceps", jumlah: 2 },
-    { nama: "Sent Miller / Hak Cakar", jumlah: 2 },
-    { nama: "Cottle 1/2 / Pielum Hak / Cussing", jumlah: 2 },
-    { nama: "Bengkok / Kidney Basin", jumlah: 1 },
-    { nama: "Kom / Bowl", jumlah: 1 },
-    { nama: "Sponge Holding Forceps", jumlah: 1 },
-    { nama: "Langenback Minor", jumlah: 2 },
-    { nama: "Hold Sonde", jumlah: 1 },
-    { nama: "Towel / Duk Klem", jumlah: 4 },
-    { nama: "Bak Instrumen", jumlah: 1 }
+    { nama: "Scalpel Handle No. 3", jumlah: 1 }, { nama: "Pinset Anatomis", jumlah: 2 },
+    { nama: "Pinset Sirurgis", jumlah: 1 }, { nama: "Gunting Jaringan", jumlah: 1 },
+    { nama: "Gunting Benang", jumlah: 1 }, { nama: "Needle Holder", jumlah: 2 },
+    { nama: "Pean Hemostatic Curved", jumlah: 5 }, { nama: "Pean Hemostatic Straight", jumlah: 2 },
+    { nama: "Kocher Hemostatic Forceps", jumlah: 2 }, { nama: "Sent Miller / Hak Cakar", jumlah: 2 },
+    { nama: "Cottle 1/2 / Pielum Hak / Cussing", jumlah: 2 }, { nama: "Bengkok / Kidney Basin", jumlah: 1 },
+    { nama: "Kom / Bowl", jumlah: 1 }, { nama: "Sponge Holding Forceps", jumlah: 1 },
+    { nama: "Langenback Minor", jumlah: 2 }, { nama: "Hold Sonde", jumlah: 1 },
+    { nama: "Towel / Duk Klem", jumlah: 4 }, { nama: "Bak Instrumen", jumlah: 1 }
   ]},
   { id: "OKA_SET_BEDAH_ANAK", nama: "SET BEDAH ANAK", komponen: [
-    { nama: "Scalpel Handle No. 3", jumlah: 1 },
-    { nama: "Pinset Anatomis", jumlah: 2 },
-    { nama: "Pinset Sirurgis", jumlah: 1 },
-    { nama: "Gunting Jaringan", jumlah: 1 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Needle Holder", jumlah: 2 },
-    { nama: "Langenback", jumlah: 2 },
-    { nama: "Langenback Minor", jumlah: 2 },
-    { nama: "Kocher Hemostatic Forceps", jumlah: 4 },
-    { nama: "Pean Hemostatic Curved", jumlah: 8 },
-    { nama: "Pean Hemostatic Straight", jumlah: 2 },
-    { nama: "Allis Klem", jumlah: 1 },
-    { nama: "Babcock", jumlah: 1 },
-    { nama: "Foester", jumlah: 1 },
-    { nama: "Towel / Duk Klem", jumlah: 5 },
-    { nama: "Kom / Bowl", jumlah: 1 },
-    { nama: "Bengkok / Kidney Basin", jumlah: 1 },
-    { nama: "Mixter", jumlah: 1 },
-    { nama: "Sponge Holding Forceps", jumlah: 1 },
-    { nama: "Bak Instrumen", jumlah: 1 }
+    { nama: "Scalpel Handle No. 3", jumlah: 1 }, { nama: "Pinset Anatomis", jumlah: 2 },
+    { nama: "Pinset Sirurgis", jumlah: 1 }, { nama: "Gunting Jaringan", jumlah: 1 },
+    { nama: "Gunting Benang", jumlah: 1 }, { nama: "Needle Holder", jumlah: 2 },
+    { nama: "Langenback", jumlah: 2 }, { nama: "Langenback Minor", jumlah: 2 },
+    { nama: "Kocher Hemostatic Forceps", jumlah: 4 }, { nama: "Pean Hemostatic Curved", jumlah: 8 },
+    { nama: "Pean Hemostatic Straight", jumlah: 2 }, { nama: "Allis Klem", jumlah: 1 },
+    { nama: "Babcock", jumlah: 1 }, { nama: "Foester", jumlah: 1 },
+    { nama: "Towel / Duk Klem", jumlah: 5 }, { nama: "Kom / Bowl", jumlah: 1 },
+    { nama: "Bengkok / Kidney Basin", jumlah: 1 }, { nama: "Mixter", jumlah: 1 },
+    { nama: "Sponge Holding Forceps", jumlah: 1 }, { nama: "Bak Instrumen", jumlah: 1 }
   ]},
   { id: "OKA_SET_BEDAH_UMUM", nama: "SET BEDAH UMUM", komponen: [
-    { nama: "Scalpel Handle No. 4", jumlah: 1 },
-    { nama: "Scalpel Handle No. 3", jumlah: 1 },
-    { nama: "Pinset Anatomis", jumlah: 2 },
-    { nama: "Pinset Sirurgis", jumlah: 1 },
-    { nama: "Gunting Jaringan", jumlah: 1 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Needle Holder", jumlah: 2 },
-    { nama: "Langenback", jumlah: 2 },
-    { nama: "Kocher Hemostatic Forceps", jumlah: 4 },
-    { nama: "Pean Hemostatic Curved", jumlah: 8 },
-    { nama: "Pean Hemostatic Straight", jumlah: 2 },
-    { nama: "Allis Klem", jumlah: 1 },
-    { nama: "Babcock", jumlah: 1 },
-    { nama: "Foester", jumlah: 1 },
-    { nama: "Towel / Duk Klem", jumlah: 5 },
-    { nama: "Kom / Bowl", jumlah: 1 },
-    { nama: "Bengkok / Kidney Basin", jumlah: 1 },
-    { nama: "Sponge Holding Forceps", jumlah: 1 },
-    { nama: "Mixter", jumlah: 1 },
-    { nama: "Bak Instrumen", jumlah: 1 }
+    { nama: "Scalpel Handle No. 4", jumlah: 1 }, { nama: "Scalpel Handle No. 3", jumlah: 1 },
+    { nama: "Pinset Anatomis", jumlah: 2 }, { nama: "Pinset Sirurgis", jumlah: 1 },
+    { nama: "Gunting Jaringan", jumlah: 1 }, { nama: "Gunting Benang", jumlah: 1 },
+    { nama: "Needle Holder", jumlah: 2 }, { nama: "Langenback", jumlah: 2 },
+    { nama: "Kocher Hemostatic Forceps", jumlah: 4 }, { nama: "Pean Hemostatic Curved", jumlah: 8 },
+    { nama: "Pean Hemostatic Straight", jumlah: 2 }, { nama: "Allis Klem", jumlah: 1 },
+    { nama: "Babcock", jumlah: 1 }, { nama: "Foester", jumlah: 1 },
+    { nama: "Towel / Duk Klem", jumlah: 5 }, { nama: "Kom / Bowl", jumlah: 1 },
+    { nama: "Bengkok / Kidney Basin", jumlah: 1 }, { nama: "Sponge Holding Forceps", jumlah: 1 },
+    { nama: "Mixter", jumlah: 1 }, { nama: "Bak Instrumen", jumlah: 1 }
   ]},
   { id: "OKA_SET_BEDAH_LAPARATOMY", nama: "SET BEDAH LAPARATOMY", komponen: [
-    { nama: "Scalpel Handle No. 3", jumlah: 1 },
-    { nama: "Scalpel Handle No. 4", jumlah: 1 },
-    { nama: "Pinset Anatomis", jumlah: 2 },
-    { nama: "Pinset Sirurgis", jumlah: 1 },
-    { nama: "Gunting Jaringan", jumlah: 1 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Needle Holder", jumlah: 2 },
-    { nama: "Langenback", jumlah: 2 },
-    { nama: "Foester", jumlah: 1 },
-    { nama: "Pean Hemostatic Straight", jumlah: 2 },
-    { nama: "Pean Hemostatic Curved", jumlah: 8 },
-    { nama: "Kocher Hemostatic Forceps", jumlah: 4 },
-    { nama: "Babcock", jumlah: 1 },
-    { nama: "Richardson Eastman", jumlah: 1 },
-    { nama: "Deaver Retraktor", jumlah: 3 },
-    { nama: "Allis Klem", jumlah: 1 },
-    { nama: "Bengkok / Kidney Basin", jumlah: 1 },
-    { nama: "Kom / Bowl", jumlah: 1 },
-    { nama: "Towel / Duk Klem", jumlah: 5 },
-    { nama: "Sponge Holding Forceps", jumlah: 1 },
-    { nama: "Mixter", jumlah: 1 },
-    { nama: "Bak Instrumen", jumlah: 1 }
+    { nama: "Scalpel Handle No. 3", jumlah: 1 }, { nama: "Scalpel Handle No. 4", jumlah: 1 },
+    { nama: "Pinset Anatomis", jumlah: 2 }, { nama: "Pinset Sirurgis", jumlah: 1 },
+    { nama: "Gunting Jaringan", jumlah: 1 }, { nama: "Gunting Benang", jumlah: 1 },
+    { nama: "Needle Holder", jumlah: 2 }, { nama: "Langenback", jumlah: 2 },
+    { nama: "Foester", jumlah: 1 }, { nama: "Pean Hemostatic Straight", jumlah: 2 },
+    { nama: "Pean Hemostatic Curved", jumlah: 8 }, { nama: "Kocher Hemostatic Forceps", jumlah: 4 },
+    { nama: "Babcock", jumlah: 1 }, { nama: "Richardson Eastman", jumlah: 1 },
+    { nama: "Deaver Retraktor", jumlah: 3 }, { nama: "Allis Klem", jumlah: 1 },
+    { nama: "Bengkok / Kidney Basin", jumlah: 1 }, { nama: "Kom / Bowl", jumlah: 1 },
+    { nama: "Towel / Duk Klem", jumlah: 5 }, { nama: "Sponge Holding Forceps", jumlah: 1 },
+    { nama: "Mixter", jumlah: 1 }, { nama: "Bak Instrumen", jumlah: 1 }
   ]},
   { id: "OKA_SET_BEDAH_APENDIKTOMY", nama: "SET BEDAH APENDIKTOMY", komponen: [
-    { nama: "Scalpel Handle No. 3", jumlah: 1 },
-    { nama: "Scalpel Handle No. 4", jumlah: 1 },
-    { nama: "Pinset Anatomis", jumlah: 5 },
-    { nama: "Pinset Sirurgis", jumlah: 2 },
-    { nama: "Adenoid Retractor", jumlah: 2 },
-    { nama: "Babcock", jumlah: 1 },
-    { nama: "Bengkok / Kidney Basin", jumlah: 2 },
-    { nama: "Bengkok Retractor", jumlah: 1 },
-    { nama: "Kom / Bowl", jumlah: 1 },
-    { nama: "Kanul Suction", jumlah: 1 },
-    { nama: "Doyen Elevator", jumlah: 2 },
-    { nama: "Towel / Duk Klem", jumlah: 5 },
-    { nama: "Allis Klem", jumlah: 1 },
-    { nama: "Gelas Ukur", jumlah: 1 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Gunting Jaringan", jumlah: 1 },
-    { nama: "Mixter", jumlah: 1 },
-    { nama: "Kocher Hemostatic Forceps", jumlah: 4 },
-    { nama: "Langenback", jumlah: 2 },
-    { nama: "Needle Holder", jumlah: 2 },
-    { nama: "Pean Hemostatic Curved", jumlah: 6 },
-    { nama: "Pean Hemostatic Straight", jumlah: 4 },
-    { nama: "Foester", jumlah: 1 },
-    { nama: "Sponge Holding Forceps", jumlah: 1 },
-    { nama: "Tenakulum Forceps 3 Gigi", jumlah: 1 },
-    { nama: "Bak Instrumen", jumlah: 1 }
+    { nama: "Scalpel Handle No. 3", jumlah: 1 }, { nama: "Scalpel Handle No. 4", jumlah: 1 },
+    { nama: "Pinset Anatomis", jumlah: 5 }, { nama: "Pinset Sirurgis", jumlah: 2 },
+    { nama: "Adenoid Retractor", jumlah: 2 }, { nama: "Babcock", jumlah: 1 },
+    { nama: "Bengkok / Kidney Basin", jumlah: 2 }, { nama: "Bengkok Retractor", jumlah: 1 },
+    { nama: "Kom / Bowl", jumlah: 1 }, { nama: "Kanul Suction", jumlah: 1 },
+    { nama: "Doyen Elevator", jumlah: 2 }, { nama: "Towel / Duk Klem", jumlah: 5 },
+    { nama: "Allis Klem", jumlah: 1 }, { nama: "Gelas Ukur", jumlah: 1 },
+    { nama: "Gunting Benang", jumlah: 1 }, { nama: "Gunting Jaringan", jumlah: 1 },
+    { nama: "Mixter", jumlah: 1 }, { nama: "Kocher Hemostatic Forceps", jumlah: 4 },
+    { nama: "Langenback", jumlah: 2 }, { nama: "Needle Holder", jumlah: 2 },
+    { nama: "Pean Hemostatic Curved", jumlah: 6 }, { nama: "Pean Hemostatic Straight", jumlah: 4 },
+    { nama: "Foester", jumlah: 1 }, { nama: "Sponge Holding Forceps", jumlah: 1 },
+    { nama: "Tenakulum Forceps 3 Gigi", jumlah: 1 }, { nama: "Bak Instrumen", jumlah: 1 }
   ]},
   { id: "OKA_SET_BEDAH_MAYOR_SURGERY_SNNT", nama: "SET BEDAH MAYOR SURGERY (SNNT)", komponen: [
-    { nama: "Scalpel Handle No. 3", jumlah: 1 },
-    { nama: "Scalpel Handle No. 4", jumlah: 1 },
-    { nama: "Pinset Anatomis", jumlah: 3 },
-    { nama: "Pinset Sirurgis", jumlah: 2 },
-    { nama: "Doyen Elevator", jumlah: 1 },
-    { nama: "Towel / Duk Klem", jumlah: 4 },
-    { nama: "Allis Klem", jumlah: 1 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Kocher Hemostatic Forceps", jumlah: 4 },
-    { nama: "Kom / Bowl", jumlah: 1 },
-    { nama: "Langenback", jumlah: 4 },
-    { nama: "Gunting Jaringan", jumlah: 2 },
-    { nama: "Bengkok / Kidney Basin", jumlah: 1 },
-    { nama: "Needle Holder", jumlah: 3 },
-    { nama: "Pean Hemostatic Curved", jumlah: 8 },
-    { nama: "Mixter", jumlah: 2 },
-    { nama: "Pean Hemostatic Straight", jumlah: 2 },
-    { nama: "Cottle 1/2 / Pielum Hak / Cussing", jumlah: 2 },
-    { nama: "Gelas Ukur", jumlah: 1 },
-    { nama: "Sent Miller", jumlah: 2 },
-    { nama: "Hak Cakar", jumlah: 2 },
-    { nama: "Sponge Holding Forceps", jumlah: 1 },
-    { nama: "Foester", jumlah: 1 },
-    { nama: "Bak Instrumen", jumlah: 1 }
+    { nama: "Scalpel Handle No. 3", jumlah: 1 }, { nama: "Scalpel Handle No. 4", jumlah: 1 },
+    { nama: "Pinset Anatomis", jumlah: 3 }, { nama: "Pinset Sirurgis", jumlah: 2 },
+    { nama: "Doyen Elevator", jumlah: 1 }, { nama: "Towel / Duk Klem", jumlah: 4 },
+    { nama: "Allis Klem", jumlah: 1 }, { nama: "Gunting Benang", jumlah: 1 },
+    { nama: "Kocher Hemostatic Forceps", jumlah: 4 }, { nama: "Kom / Bowl", jumlah: 1 },
+    { nama: "Langenback", jumlah: 4 }, { nama: "Gunting Jaringan", jumlah: 2 },
+    { nama: "Bengkok / Kidney Basin", jumlah: 1 }, { nama: "Needle Holder", jumlah: 3 },
+    { nama: "Pean Hemostatic Curved", jumlah: 8 }, { nama: "Mixter", jumlah: 2 },
+    { nama: "Pean Hemostatic Straight", jumlah: 2 }, { nama: "Cottle 1/2 / Pielum Hak / Cussing", jumlah: 2 },
+    { nama: "Gelas Ukur", jumlah: 1 }, { nama: "Sent Miller", jumlah: 2 },
+    { nama: "Hak Cakar", jumlah: 2 }, { nama: "Sponge Holding Forceps", jumlah: 1 },
+    { nama: "Foester", jumlah: 1 }, { nama: "Bak Instrumen", jumlah: 1 }
   ]},
   { id: "OKA_SET_BEDAH_LAPARASKOPIK", nama: "SET BEDAH LAPARASKOPIK", komponen: [
-    { nama: "Scalpel Handle No. 3", jumlah: 1 },
-    { nama: "Scalpel Handle No. 4", jumlah: 1 },
-    { nama: "Pinset Anatomis", jumlah: 2 },
-    { nama: "Pinset Sirurgis", jumlah: 2 },
-    { nama: "Needle Holder", jumlah: 2 },
-    { nama: "Gunting Jaringan", jumlah: 1 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Pean Hemostatic Curved", jumlah: 5 },
-    { nama: "Pean Hemostatic Straight", jumlah: 2 },
-    { nama: "Kocher Hemostatic Straight", jumlah: 4 },
-    { nama: "Langenback Minor", jumlah: 2 },
-    { nama: "Langenback", jumlah: 2 },
-    { nama: "Kom / Bowl", jumlah: 1 },
-    { nama: "Bengkok / Kidney Basin", jumlah: 1 },
-    { nama: "Sponge Holding Forceps", jumlah: 1 },
-    { nama: "Towel / Duk Klem", jumlah: 7 },
+    { nama: "Scalpel Handle No. 3", jumlah: 1 }, { nama: "Scalpel Handle No. 4", jumlah: 1 },
+    { nama: "Pinset Anatomis", jumlah: 2 }, { nama: "Pinset Sirurgis", jumlah: 2 },
+    { nama: "Needle Holder", jumlah: 2 }, { nama: "Gunting Jaringan", jumlah: 1 },
+    { nama: "Gunting Benang", jumlah: 1 }, { nama: "Pean Hemostatic Curved", jumlah: 5 },
+    { nama: "Pean Hemostatic Straight", jumlah: 2 }, { nama: "Kocher Hemostatic Straight", jumlah: 4 },
+    { nama: "Langenback Minor", jumlah: 2 }, { nama: "Langenback", jumlah: 2 },
+    { nama: "Kom / Bowl", jumlah: 1 }, { nama: "Bengkok / Kidney Basin", jumlah: 1 },
+    { nama: "Sponge Holding Forceps", jumlah: 1 }, { nama: "Towel / Duk Klem", jumlah: 7 },
     { nama: "Bak Instrumen", jumlah: 1 }
   ]},
   { id: "OKA_SET_BEDAH_UROLOGI_MINOR", nama: "SET BEDAH UROLOGI MINOR", komponen: [
-    { nama: "Scalpel Handle No. 3", jumlah: 1 },
-    { nama: "Pinset Anatomis Mikro", jumlah: 1 },
-    { nama: "Pinset Sirurgis Mikro", jumlah: 1 },
-    { nama: "Pinset Anatomis Adson Mikro", jumlah: 1 },
-    { nama: "Pinset Sirurgis Adson Mikro", jumlah: 1 },
-    { nama: "Langenback Minor", jumlah: 2 },
-    { nama: "Needle Holder Minor", jumlah: 2 },
-    { nama: "Gunting Jaringan Iris Mikro", jumlah: 1 },
-    { nama: "Gunting Jaringan Minor", jumlah: 1 },
-    { nama: "Gunting Benang Minor", jumlah: 1 },
-    { nama: "Sent Miller / Hak Cakar", jumlah: 2 },
-    { nama: "Pean Hemostatic Curved Minor", jumlah: 8 },
-    { nama: "Pean Hemostatic Straight Minor", jumlah: 2 },
-    { nama: "Kanul Suction Minor", jumlah: 2 },
-    { nama: "Kocher Forceps Straight", jumlah: 1 },
-    { nama: "Babcock Minor", jumlah: 1 },
-    { nama: "Mixter Minor", jumlah: 1 },
-    { nama: "Foester Minor", jumlah: 1 },
-    { nama: "Jarum Pean Cauter", jumlah: 1 },
-    { nama: "Allis Klem", jumlah: 1 },
-    { nama: "Sponge Holding Forceps", jumlah: 1 },
-    { nama: "Kom / Bowl", jumlah: 1 },
-    { nama: "Bengkok / Kidney Basin", jumlah: 1 },
-    { nama: "Towel / Duk Klem", jumlah: 4 },
+    { nama: "Scalpel Handle No. 3", jumlah: 1 }, { nama: "Pinset Anatomis Mikro", jumlah: 1 },
+    { nama: "Pinset Sirurgis Mikro", jumlah: 1 }, { nama: "Pinset Anatomis Adson Mikro", jumlah: 1 },
+    { nama: "Pinset Sirurgis Adson Mikro", jumlah: 1 }, { nama: "Langenback Minor", jumlah: 2 },
+    { nama: "Needle Holder Minor", jumlah: 2 }, { nama: "Gunting Jaringan Iris Mikro", jumlah: 1 },
+    { nama: "Gunting Jaringan Minor", jumlah: 1 }, { nama: "Gunting Benang Minor", jumlah: 1 },
+    { nama: "Sent Miller / Hak Cakar", jumlah: 2 }, { nama: "Pean Hemostatic Curved Minor", jumlah: 8 },
+    { nama: "Pean Hemostatic Straight Minor", jumlah: 2 }, { nama: "Kanul Suction Minor", jumlah: 2 },
+    { nama: "Kocher Forceps Straight", jumlah: 1 }, { nama: "Babcock Minor", jumlah: 1 },
+    { nama: "Mixter Minor", jumlah: 1 }, { nama: "Foester Minor", jumlah: 1 },
+    { nama: "Jarum Pean Cauter", jumlah: 1 }, { nama: "Allis Klem", jumlah: 1 },
+    { nama: "Sponge Holding Forceps", jumlah: 1 }, { nama: "Kom / Bowl", jumlah: 1 },
+    { nama: "Bengkok / Kidney Basin", jumlah: 1 }, { nama: "Towel / Duk Klem", jumlah: 4 },
     { nama: "Bak Instrumen", jumlah: 1 }
   ]},
   { id: "OKA_SET_BEDAH_UROLOGI_BESAR", nama: "SET BEDAH UROLOGI BESAR", komponen: [
-    { nama: "Scalpel Handle No. 3L", jumlah: 1 },
-    { nama: "Scalpel Handle No. 4", jumlah: 1 },
-    { nama: "Pinset Anatomis", jumlah: 2 },
-    { nama: "Pinset Sirurgis", jumlah: 2 },
-    { nama: "Gunting Jaringan", jumlah: 1 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Needle Holder", jumlah: 2 },
-    { nama: "Rochester Pean (Krom)", jumlah: 5 },
-    { nama: "Pean Hemostatic Curved", jumlah: 3 },
-    { nama: "Kocher Hemostatic Forceps", jumlah: 4 },
-    { nama: "Allis Klem", jumlah: 1 },
-    { nama: "Babcock", jumlah: 1 },
-    { nama: "Foester", jumlah: 2 },
-    { nama: "Langenback", jumlah: 2 },
-    { nama: "Cottle 1/2 / Pielum Hak / Cussing", jumlah: 2 },
-    { nama: "Mixter", jumlah: 2 },
-    { nama: "Towel / Duk Klem", jumlah: 5 },
-    { nama: "Sponge Holding Forceps", jumlah: 1 },
-    { nama: "Richardson Eastman", jumlah: 2 },
-    { nama: "Hak Otomatis Besar", jumlah: 1 },
-    { nama: "Kom / Bowl", jumlah: 1 },
-    { nama: "Bengkok / Kidney Basin", jumlah: 1 },
-    { nama: "Satinsky Klemp", jumlah: 1 },
-    { nama: "Hemoroid Klem", jumlah: 1 },
-    { nama: "Klem Ginjak / Klem L", jumlah: 1 },
-    { nama: "Gunting Costal / Wire", jumlah: 1 },
-    { nama: "Zaufal / Zanger", jumlah: 1 },
-    { nama: "Yankuer", jumlah: 1 },
-    { nama: "Deaver Hak", jumlah: 1 },
-    { nama: "Randall / Stone Tang", jumlah: 7 }
+    { nama: "Scalpel Handle No. 3L", jumlah: 1 }, { nama: "Scalpel Handle No. 4", jumlah: 1 },
+    { nama: "Pinset Anatomis", jumlah: 2 }, { nama: "Pinset Sirurgis", jumlah: 2 },
+    { nama: "Gunting Jaringan", jumlah: 1 }, { nama: "Gunting Benang", jumlah: 1 },
+    { nama: "Needle Holder", jumlah: 2 }, { nama: "Rochester Pean (Krom)", jumlah: 5 },
+    { nama: "Pean Hemostatic Curved", jumlah: 3 }, { nama: "Kocher Hemostatic Forceps", jumlah: 4 },
+    { nama: "Allis Klem", jumlah: 1 }, { nama: "Babcock", jumlah: 1 },
+    { nama: "Foester", jumlah: 2 }, { nama: "Langenback", jumlah: 2 },
+    { nama: "Cottle 1/2 / Pielum Hak / Cussing", jumlah: 2 }, { nama: "Mixter", jumlah: 2 },
+    { nama: "Towel / Duk Klem", jumlah: 5 }, { nama: "Sponge Holding Forceps", jumlah: 1 },
+    { nama: "Richardson Eastman", jumlah: 2 }, { nama: "Hak Otomatis Besar", jumlah: 1 },
+    { nama: "Kom / Bowl", jumlah: 1 }, { nama: "Bengkok / Kidney Basin", jumlah: 1 },
+    { nama: "Satinsky Klemp", jumlah: 1 }, { nama: "Hemoroid Klem", jumlah: 1 },
+    { nama: "Klem Ginjak / Klem L", jumlah: 1 }, { nama: "Gunting Costal / Wire", jumlah: 1 },
+    { nama: "Zaufal / Zanger", jumlah: 1 }, { nama: "Yankuer", jumlah: 1 },
+    { nama: "Deaver Hak", jumlah: 1 }, { nama: "Randall / Stone Tang", jumlah: 7 }
   ]},
   { id: "OKA_SET_BEDAH_SARAF_MINOR", nama: "SET BEDAH SARAF MINOR", komponen: [
-    { nama: "Scalpel Handle No. 3", jumlah: 1 },
-    { nama: "Pinset Anatomis Mikro", jumlah: 2 },
-    { nama: "Pinset Sirurgis Mikro", jumlah: 1 },
-    { nama: "Pinset Adson Anatomis", jumlah: 1 },
-    { nama: "Pinset Adson Sirurgis", jumlah: 1 },
-    { nama: "Gunting Jaringan Mikro", jumlah: 1 },
-    { nama: "Gunting Jaringan Iris Mikro", jumlah: 1 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Needle Holder", jumlah: 2 },
-    { nama: "Sent Miller / Hak Cakar", jumlah: 2 },
-    { nama: "Cottle 1/2 / Pielum Hak / Cussing", jumlah: 2 },
-    { nama: "Pean Hemostatic Curved", jumlah: 5 },
-    { nama: "Pean Hemostatic Straight", jumlah: 2 },
-    { nama: "Kocher Hemostatic Forceps", jumlah: 2 },
-    { nama: "Langenback", jumlah: 2 },
-    { nama: "Langenback Minor", jumlah: 2 },
-    { nama: "Kanul Suction", jumlah: 2 },
-    { nama: "Probe Sonde", jumlah: 1 },
-    { nama: "Kom / Bowl", jumlah: 1 },
-    { nama: "Bengkok / Kidney Basin", jumlah: 1 },
-    { nama: "Towel / Duk Klem", jumlah: 5 },
-    { nama: "Sponge Holding Forceps", jumlah: 1 },
+    { nama: "Scalpel Handle No. 3", jumlah: 1 }, { nama: "Pinset Anatomis Mikro", jumlah: 2 },
+    { nama: "Pinset Sirurgis Mikro", jumlah: 1 }, { nama: "Pinset Adson Anatomis", jumlah: 1 },
+    { nama: "Pinset Adson Sirurgis", jumlah: 1 }, { nama: "Gunting Jaringan Mikro", jumlah: 1 },
+    { nama: "Gunting Jaringan Iris Mikro", jumlah: 1 }, { nama: "Gunting Benang", jumlah: 1 },
+    { nama: "Needle Holder", jumlah: 2 }, { nama: "Sent Miller / Hak Cakar", jumlah: 2 },
+    { nama: "Cottle 1/2 / Pielum Hak / Cussing", jumlah: 2 }, { nama: "Pean Hemostatic Curved", jumlah: 5 },
+    { nama: "Pean Hemostatic Straight", jumlah: 2 }, { nama: "Kocher Hemostatic Forceps", jumlah: 2 },
+    { nama: "Langenback", jumlah: 2 }, { nama: "Langenback Minor", jumlah: 2 },
+    { nama: "Kanul Suction", jumlah: 2 }, { nama: "Probe Sonde", jumlah: 1 },
+    { nama: "Kom / Bowl", jumlah: 1 }, { nama: "Bengkok / Kidney Basin", jumlah: 1 },
+    { nama: "Towel / Duk Klem", jumlah: 5 }, { nama: "Sponge Holding Forceps", jumlah: 1 },
     { nama: "Bak Instrumen", jumlah: 1 }
   ]},
   { id: "OKA_SET_BEDAH_SARAF_BESAR", nama: "SET BEDAH SARAF BESAR", komponen: [
-    { nama: "Scalpel Handle No. 3", jumlah: 1 },
-    { nama: "Scalpel Handle No. 4", jumlah: 1 },
-    { nama: "Pinset Anatomis", jumlah: 2 },
-    { nama: "Pinset Sirurgis", jumlah: 2 },
-    { nama: "Pinset Adson Anatomis", jumlah: 1 },
-    { nama: "Pinset Adson Sirurgis", jumlah: 1 },
-    { nama: "Gunting Jaringan", jumlah: 1 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Needle Holder", jumlah: 2 },
-    { nama: "Sent Miller / Hak Cakar", jumlah: 2 },
-    { nama: "Pean Hemostatic Curved", jumlah: 8 },
-    { nama: "Pean Hemostatic Straight", jumlah: 6 },
-    { nama: "Kocher Hemostatic Forceps", jumlah: 8 },
-    { nama: "Langenback Minor", jumlah: 2 },
-    { nama: "Raspatorium", jumlah: 1 },
-    { nama: "Kanul Suction", jumlah: 2 },
-    { nama: "Probe Sonde", jumlah: 1 },
-    { nama: "Kom / Bowl", jumlah: 1 },
-    { nama: "Kom / Bowl Kecil", jumlah: 2 },
-    { nama: "Bengkok / Kidney Basin", jumlah: 1 },
-    { nama: "Knabel Tang", jumlah: 1 },
-    { nama: "Towel / Duk Klem", jumlah: 5 },
-    { nama: "Mixter", jumlah: 1 },
-    { nama: "Sponge Holding Forceps", jumlah: 1 },
+    { nama: "Scalpel Handle No. 3", jumlah: 1 }, { nama: "Scalpel Handle No. 4", jumlah: 1 },
+    { nama: "Pinset Anatomis", jumlah: 2 }, { nama: "Pinset Sirurgis", jumlah: 2 },
+    { nama: "Pinset Adson Anatomis", jumlah: 1 }, { nama: "Pinset Adson Sirurgis", jumlah: 1 },
+    { nama: "Gunting Jaringan", jumlah: 1 }, { nama: "Gunting Benang", jumlah: 1 },
+    { nama: "Needle Holder", jumlah: 2 }, { nama: "Sent Miller / Hak Cakar", jumlah: 2 },
+    { nama: "Pean Hemostatic Curved", jumlah: 8 }, { nama: "Pean Hemostatic Straight", jumlah: 6 },
+    { nama: "Kocher Hemostatic Forceps", jumlah: 8 }, { nama: "Langenback Minor", jumlah: 2 },
+    { nama: "Raspatorium", jumlah: 1 }, { nama: "Kanul Suction", jumlah: 2 },
+    { nama: "Probe Sonde", jumlah: 1 }, { nama: "Kom / Bowl", jumlah: 1 },
+    { nama: "Kom / Bowl Kecil", jumlah: 2 }, { nama: "Bengkok / Kidney Basin", jumlah: 1 },
+    { nama: "Knabel Tang", jumlah: 1 }, { nama: "Towel / Duk Klem", jumlah: 5 },
+    { nama: "Mixter", jumlah: 1 }, { nama: "Sponge Holding Forceps", jumlah: 1 },
     { nama: "Bak Instrumen", jumlah: 1 }
   ]},
   { id: "OKA_SET_BEDAH_ORTHOPEDI_MIKRO", nama: "SET BEDAH ORTHOPEDI MIKRO", komponen: [
-    { nama: "Scalpel Handle No. 3", jumlah: 1 },
-    { nama: "Pinset Anatomis", jumlah: 2 },
-    { nama: "Pinset Sirurgis", jumlah: 1 },
-    { nama: "Pinset Adson Anatomis", jumlah: 1 },
-    { nama: "Pinset Adson Sirurgis", jumlah: 1 },
-    { nama: "Gunting Jaringan", jumlah: 1 },
-    { nama: "Gunting Jaringan Iris", jumlah: 1 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Needle Holder", jumlah: 2 },
-    { nama: "Pean Hemostatic Curved", jumlah: 5 },
-    { nama: "Pean Hemostatic Straight", jumlah: 2 },
-    { nama: "Kocher Hemostatic Forceps", jumlah: 2 },
-    { nama: "Hold Sonde", jumlah: 1 },
-    { nama: "Hak Cakar Gigi 3", jumlah: 2 },
-    { nama: "Hak Cakar Gigi 4", jumlah: 2 },
-    { nama: "Langenback Minor", jumlah: 2 },
-    { nama: "Flathead", jumlah: 1 },
-    { nama: "Retraktor Bedah", jumlah: 1 },
-    { nama: "Retraktor Tulang", jumlah: 1 },
-    { nama: "Bone Wire Cutting", jumlah: 1 },
-    { nama: "Depth Gauge (Micrometers)", jumlah: 1 },
-    { nama: "Kanul Suction Kecil", jumlah: 2 },
-    { nama: "Allis Klem", jumlah: 1 },
-    { nama: "Towel / Duk Klem", jumlah: 4 },
-    { nama: "Kom / Bowl", jumlah: 1 },
-    { nama: "Bengkok / Kidney Basin", jumlah: 1 },
-    { nama: "Sponge Holding Forceps", jumlah: 1 },
-    { nama: "Bak Instrumen", jumlah: 1 }
+    { nama: "Scalpel Handle No. 3", jumlah: 1 }, { nama: "Pinset Anatomis", jumlah: 2 },
+    { nama: "Pinset Sirurgis", jumlah: 1 }, { nama: "Pinset Adson Anatomis", jumlah: 1 },
+    { nama: "Pinset Adson Sirurgis", jumlah: 1 }, { nama: "Gunting Jaringan", jumlah: 1 },
+    { nama: "Gunting Jaringan Iris", jumlah: 1 }, { nama: "Gunting Benang", jumlah: 1 },
+    { nama: "Needle Holder", jumlah: 2 }, { nama: "Pean Hemostatic Curved", jumlah: 5 },
+    { nama: "Pean Hemostatic Straight", jumlah: 2 }, { nama: "Kocher Hemostatic Forceps", jumlah: 2 },
+    { nama: "Hold Sonde", jumlah: 1 }, { nama: "Hak Cakar Gigi 3", jumlah: 2 },
+    { nama: "Hak Cakar Gigi 4", jumlah: 2 }, { nama: "Langenback Minor", jumlah: 2 },
+    { nama: "Flathead", jumlah: 1 }, { nama: "Retraktor Bedah", jumlah: 1 },
+    { nama: "Retraktor Tulang", jumlah: 1 }, { nama: "Bone Wire Cutting", jumlah: 1 },
+    { nama: "Depth Gauge (Micrometers)", jumlah: 1 }, { nama: "Kanul Suction Kecil", jumlah: 2 },
+    { nama: "Allis Klem", jumlah: 1 }, { nama: "Towel / Duk Klem", jumlah: 4 },
+    { nama: "Kom / Bowl", jumlah: 1 }, { nama: "Bengkok / Kidney Basin", jumlah: 1 },
+    { nama: "Sponge Holding Forceps", jumlah: 1 }, { nama: "Bak Instrumen", jumlah: 1 }
   ]},
   { id: "OKA_SET_BEDAH_ORTHOPEDI_MINOR", nama: "SET BEDAH ORTHOPEDI MINOR", komponen: [
-    { nama: "Scalpel Handle No. 3", jumlah: 1 },
-    { nama: "Scalpel Handle No. 4", jumlah: 1 },
-    { nama: "Pinset Anatomis", jumlah: 3 },
-    { nama: "Pinset Sirurgis", jumlah: 1 },
-    { nama: "Gunting Jaringan Mazembum", jumlah: 1 },
-    { nama: "Gunting Jaringan Mayo", jumlah: 1 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Needle Holder", jumlah: 2 },
-    { nama: "Kocher Hemostatic Forceps", jumlah: 4 },
-    { nama: "Pean Hemostatic Curved", jumlah: 8 },
-    { nama: "Pean Hemostatic Straight", jumlah: 2 },
-    { nama: "Pean Hemostatic Straight Minor", jumlah: 2 },
-    { nama: "Allis Klem", jumlah: 1 },
-    { nama: "Sponge Holding Forceps", jumlah: 1 },
-    { nama: "Towel / Duk Klem", jumlah: 5 },
-    { nama: "Kom / Bowl", jumlah: 1 },
-    { nama: "Bengkok / Kidney Basin", jumlah: 1 },
-    { nama: "Kocher Langenback (Hak L)", jumlah: 2 },
-    { nama: "Retraktor Volkman (Hak 1 Gigi)", jumlah: 2 },
-    { nama: "Retraktor Cakar (Hak 3 Gigi)", jumlah: 2 },
-    { nama: "Retraktor Koerte (Hak 6 Gigi)", jumlah: 2 },
-    { nama: "Bone Wire Forceps", jumlah: 1 },
-    { nama: "Bone Wire Cutting", jumlah: 1 },
-    { nama: "Gunting Gums", jumlah: 1 },
-    { nama: "Dental Tang", jumlah: 1 },
-    { nama: "Depth Gauge (Micrometers)", jumlah: 1 },
-    { nama: "Screwdriver (Obeng)", jumlah: 2 },
-    { nama: "Screwdriver Tanpa Handle", jumlah: 1 },
-    { nama: "Periosteal Elevator", jumlah: 1 },
-    { nama: "Adson Elevator", jumlah: 1 },
-    { nama: "Jansen Elevator", jumlah: 1 },
-    { nama: "Bone Lever", jumlah: 3 },
-    { nama: "Bone Plate", jumlah: 2 },
-    { nama: "Bone Rongeur Besar", jumlah: 1 },
-    { nama: "Bone Rongeur Kecil", jumlah: 1 },
-    { nama: "Bone Holding Sequestrum Forceps", jumlah: 2 },
-    { nama: "Bone Holding Self Centering", jumlah: 2 },
-    { nama: "Bone Holding Reduction", jumlah: 2 },
+    { nama: "Scalpel Handle No. 3", jumlah: 1 }, { nama: "Scalpel Handle No. 4", jumlah: 1 },
+    { nama: "Pinset Anatomis", jumlah: 3 }, { nama: "Pinset Sirurgis", jumlah: 1 },
+    { nama: "Gunting Jaringan Mazembum", jumlah: 1 }, { nama: "Gunting Jaringan Mayo", jumlah: 1 },
+    { nama: "Gunting Benang", jumlah: 1 }, { nama: "Needle Holder", jumlah: 2 },
+    { nama: "Kocher Hemostatic Forceps", jumlah: 4 }, { nama: "Pean Hemostatic Curved", jumlah: 8 },
+    { nama: "Pean Hemostatic Straight", jumlah: 2 }, { nama: "Pean Hemostatic Straight Minor", jumlah: 2 },
+    { nama: "Allis Klem", jumlah: 1 }, { nama: "Sponge Holding Forceps", jumlah: 1 },
+    { nama: "Towel / Duk Klem", jumlah: 5 }, { nama: "Kom / Bowl", jumlah: 1 },
+    { nama: "Bengkok / Kidney Basin", jumlah: 1 }, { nama: "Kocher Langenback (Hak L)", jumlah: 2 },
+    { nama: "Retraktor Volkman (Hak 1 Gigi)", jumlah: 2 }, { nama: "Retraktor Cakar (Hak 3 Gigi)", jumlah: 2 },
+    { nama: "Retraktor Koerte (Hak 6 Gigi)", jumlah: 2 }, { nama: "Bone Wire Forceps", jumlah: 1 },
+    { nama: "Bone Wire Cutting", jumlah: 1 }, { nama: "Gunting Gums", jumlah: 1 },
+    { nama: "Dental Tang", jumlah: 1 }, { nama: "Depth Gauge (Micrometers)", jumlah: 1 },
+    { nama: "Screwdriver (Obeng)", jumlah: 2 }, { nama: "Screwdriver Tanpa Handle", jumlah: 1 },
+    { nama: "Periosteal Elevator", jumlah: 1 }, { nama: "Adson Elevator", jumlah: 1 },
+    { nama: "Jansen Elevator", jumlah: 1 }, { nama: "Bone Lever", jumlah: 3 },
+    { nama: "Bone Plate", jumlah: 2 }, { nama: "Bone Rongeur Besar", jumlah: 1 },
+    { nama: "Bone Rongeur Kecil", jumlah: 1 }, { nama: "Bone Holding Sequestrum Forceps", jumlah: 2 },
+    { nama: "Bone Holding Self Centering", jumlah: 2 }, { nama: "Bone Holding Reduction", jumlah: 2 },
     { nama: "Bak Instrumen", jumlah: 1 }
   ]},
   { id: "OKA_SET_BEDAH_ORTHOPEDI_BESAR", nama: "SET BEDAH ORTHOPEDI BESAR", komponen: [
-    { nama: "Scalpel Handle No. 4", jumlah: 1 },
-    { nama: "Pinset Anatomis", jumlah: 2 },
-    { nama: "Pinset Sirurgis", jumlah: 2 },
-    { nama: "Gunting Jaringan", jumlah: 2 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Needle Holder", jumlah: 2 },
-    { nama: "Kocher Hemostatic Forceps", jumlah: 2 },
-    { nama: "Pean Hemostatic Curved", jumlah: 3 },
-    { nama: "Langenback 1/2", jumlah: 2 },
-    { nama: "Hak Cakar Gigi 6", jumlah: 2 },
-    { nama: "Pahat Bedah", jumlah: 1 },
-    { nama: "Pahat Tulang", jumlah: 1 },
-    { nama: "Pahat Lengkung", jumlah: 1 },
-    { nama: "Kikir Logam", jumlah: 1 },
-    { nama: "Screwdriver (Obeng)", jumlah: 3 },
-    { nama: "Scoop Spatula", jumlah: 1 },
-    { nama: "Depth Gauge (Micrometers)", jumlah: 1 },
-    { nama: "Hammer / Palu", jumlah: 1 },
-    { nama: "Retraktor Bedah Presisi", jumlah: 2 },
-    { nama: "Arteri Klem", jumlah: 1 },
-    { nama: "Bone Holding Klem", jumlah: 2 },
-    { nama: "Bone Dental Holding Klem", jumlah: 4 },
-    { nama: "Rongeur", jumlah: 1 },
-    { nama: "Bone Wire Cutting", jumlah: 1 },
-    { nama: "Hook Retraktor", jumlah: 1 },
-    { nama: "Elevator Dental", jumlah: 2 },
-    { nama: "Bone Plate", jumlah: 2 },
-    { nama: "Kom / Bowl", jumlah: 1 },
-    { nama: "Bengkok / Kidney Basin", jumlah: 1 },
-    { nama: "Foester", jumlah: 1 },
-    { nama: "Sponge Holding Forceps", jumlah: 1 },
-    { nama: "Bak Instrumen", jumlah: 1 }
+    { nama: "Scalpel Handle No. 4", jumlah: 1 }, { nama: "Pinset Anatomis", jumlah: 2 },
+    { nama: "Pinset Sirurgis", jumlah: 2 }, { nama: "Gunting Jaringan", jumlah: 2 },
+    { nama: "Gunting Benang", jumlah: 1 }, { nama: "Needle Holder", jumlah: 2 },
+    { nama: "Kocher Hemostatic Forceps", jumlah: 2 }, { nama: "Pean Hemostatic Curved", jumlah: 3 },
+    { nama: "Langenback 1/2", jumlah: 2 }, { nama: "Hak Cakar Gigi 6", jumlah: 2 },
+    { nama: "Pahat Bedah", jumlah: 1 }, { nama: "Pahat Tulang", jumlah: 1 },
+    { nama: "Pahat Lengkung", jumlah: 1 }, { nama: "Kikir Logam", jumlah: 1 },
+    { nama: "Screwdriver (Obeng)", jumlah: 3 }, { nama: "Scoop Spatula", jumlah: 1 },
+    { nama: "Depth Gauge (Micrometers)", jumlah: 1 }, { nama: "Hammer / Palu", jumlah: 1 },
+    { nama: "Retraktor Bedah Presisi", jumlah: 2 }, { nama: "Arteri Klem", jumlah: 1 },
+    { nama: "Bone Holding Klem", jumlah: 2 }, { nama: "Bone Dental Holding Klem", jumlah: 4 },
+    { nama: "Rongeur", jumlah: 1 }, { nama: "Bone Wire Cutting", jumlah: 1 },
+    { nama: "Hook Retraktor", jumlah: 1 }, { nama: "Elevator Dental", jumlah: 2 },
+    { nama: "Bone Plate", jumlah: 2 }, { nama: "Kom / Bowl", jumlah: 1 },
+    { nama: "Bengkok / Kidney Basin", jumlah: 1 }, { nama: "Foester", jumlah: 1 },
+    { nama: "Sponge Holding Forceps", jumlah: 1 }, { nama: "Bak Instrumen", jumlah: 1 }
   ]},
   { id: "OKA_SET_THT_TONSIL", nama: "SET THT TONSIL", komponen: [
-    { nama: "Scalpel Handle No. 3", jumlah: 1 },
-    { nama: "Pinset Anatomis", jumlah: 2 },
-    { nama: "Pinset Sirurgis", jumlah: 1 },
-    { nama: "Needle Holder", jumlah: 2 },
-    { nama: "Gunting Jaringan", jumlah: 1 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Pean Hemostatic Curved", jumlah: 1 },
-    { nama: "Mixter", jumlah: 1 },
-    { nama: "Foester", jumlah: 1 },
-    { nama: "Sponge Holding Forceps", jumlah: 1 },
-    { nama: "Allis Klem", jumlah: 2 },
-    { nama: "Towel / Duk Klem", jumlah: 3 },
-    { nama: "Kanul Suction", jumlah: 1 },
-    { nama: "Pean Hemostatic Straight", jumlah: 1 },
-    { nama: "Tongue Spatel", jumlah: 1 },
-    { nama: "Tongue Depressor Boyle 92 mm", jumlah: 1 },
-    { nama: "Mouth Gag Boyle", jumlah: 1 },
-    { nama: "Tongue Depressor Boyle 62 mm", jumlah: 1 },
-    { nama: "Tongue Depressor Boyle 75 mm", jumlah: 1 },
-    { nama: "Dissector", jumlah: 1 },
-    { nama: "Guide Needle", jumlah: 1 },
-    { nama: "Adenoid Forceps", jumlah: 1 },
-    { nama: "Elevator Periosteal", jumlah: 1 },
-    { nama: "Beaver Blade", jumlah: 1 },
-    { nama: "Kom / Bowl", jumlah: 1 },
-    { nama: "Bengkok / Kidney Basin", jumlah: 1 },
+    { nama: "Scalpel Handle No. 3", jumlah: 1 }, { nama: "Pinset Anatomis", jumlah: 2 },
+    { nama: "Pinset Sirurgis", jumlah: 1 }, { nama: "Needle Holder", jumlah: 2 },
+    { nama: "Gunting Jaringan", jumlah: 1 }, { nama: "Gunting Benang", jumlah: 1 },
+    { nama: "Pean Hemostatic Curved", jumlah: 1 }, { nama: "Mixter", jumlah: 1 },
+    { nama: "Foester", jumlah: 1 }, { nama: "Sponge Holding Forceps", jumlah: 1 },
+    { nama: "Allis Klem", jumlah: 2 }, { nama: "Towel / Duk Klem", jumlah: 3 },
+    { nama: "Kanul Suction", jumlah: 1 }, { nama: "Pean Hemostatic Straight", jumlah: 1 },
+    { nama: "Tongue Spatel", jumlah: 1 }, { nama: "Tongue Depressor Boyle 92 mm", jumlah: 1 },
+    { nama: "Mouth Gag Boyle", jumlah: 1 }, { nama: "Tongue Depressor Boyle 62 mm", jumlah: 1 },
+    { nama: "Tongue Depressor Boyle 75 mm", jumlah: 1 }, { nama: "Dissector", jumlah: 1 },
+    { nama: "Guide Needle", jumlah: 1 }, { nama: "Adenoid Forceps", jumlah: 1 },
+    { nama: "Elevator Periosteal", jumlah: 1 }, { nama: "Beaver Blade", jumlah: 1 },
+    { nama: "Kom / Bowl", jumlah: 1 }, { nama: "Bengkok / Kidney Basin", jumlah: 1 },
     { nama: "Bak Instrumen", jumlah: 1 }
   ]},
   { id: "OKA_SET_THT_SINUS", nama: "SET THT SINUS", komponen: [
-    { nama: "Kom / Bowl", jumlah: 1 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Bengkok / Kidney Basin", jumlah: 1 },
-    { nama: "Mixter", jumlah: 1 },
-    { nama: "Gunting Jaringan", jumlah: 1 },
-    { nama: "Pinset Anatomis", jumlah: 1 },
-    { nama: "Pean Hemostatic Curved 14 cm", jumlah: 1 },
-    { nama: "Pean Hemostatic Curved 19 cm", jumlah: 1 },
-    { nama: "Sponge Holding Forceps", jumlah: 1 },
-    { nama: "Spekulum Nasal 12 cm", jumlah: 1 },
-    { nama: "Spekulum Nasal 14 cm", jumlah: 1 },
-    { nama: "Scalpel Handle No. 3", jumlah: 1 },
-    { nama: "Towel / Duk Klem", jumlah: 1 },
-    { nama: "Trokar 19 cm", jumlah: 1 },
-    { nama: "Bak Instrumen", jumlah: 1 },
-    { nama: "Kanul Suction", jumlah: 1 }
+    { nama: "Kom / Bowl", jumlah: 1 }, { nama: "Gunting Benang", jumlah: 1 },
+    { nama: "Bengkok / Kidney Basin", jumlah: 1 }, { nama: "Mixter", jumlah: 1 },
+    { nama: "Gunting Jaringan", jumlah: 1 }, { nama: "Pinset Anatomis", jumlah: 1 },
+    { nama: "Pean Hemostatic Curved 14 cm", jumlah: 1 }, { nama: "Pean Hemostatic Curved 19 cm", jumlah: 1 },
+    { nama: "Sponge Holding Forceps", jumlah: 1 }, { nama: "Spekulum Nasal 12 cm", jumlah: 1 },
+    { nama: "Spekulum Nasal 14 cm", jumlah: 1 }, { nama: "Scalpel Handle No. 3", jumlah: 1 },
+    { nama: "Towel / Duk Klem", jumlah: 1 }, { nama: "Trokar 19 cm", jumlah: 1 },
+    { nama: "Bak Instrumen", jumlah: 1 }, { nama: "Kanul Suction", jumlah: 1 }
   ]},
   { id: "OKA_SET_THT_FEES", nama: "SET THT FEES", komponen: [] },
   { id: "OKA_SET_OBGIN_SC", nama: "SET OBGIN SC", komponen: [
-    { nama: "Scalpel Handle No. 4", jumlah: 1 },
-    { nama: "Pinset Anatomis", jumlah: 2 },
-    { nama: "Pinset Sirurgis", jumlah: 1 },
-    { nama: "Gunting Jaringan", jumlah: 1 },
-    { nama: "Gunting Bayi", jumlah: 1 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Needle Holder", jumlah: 2 },
-    { nama: "Richardson Eastman", jumlah: 1 },
-    { nama: "Big Hak / Doyen", jumlah: 1 },
-    { nama: "Kocher Hemostatic Forceps", jumlah: 4 },
-    { nama: "Pean Hemostatic Straight", jumlah: 2 },
-    { nama: "Pean Hemostatic Curved", jumlah: 1 },
-    { nama: "Foester", jumlah: 5 },
-    { nama: "Bengkok / Kidney Basin", jumlah: 1 },
-    { nama: "Kom / Bowl", jumlah: 1 },
-    { nama: "Towel / Duk Klem", jumlah: 5 },
-    { nama: "Sponge Holding Forceps", jumlah: 1 },
-    { nama: "Bak Instrumen", jumlah: 1 }
+    { nama: "Scalpel Handle No. 4", jumlah: 1 }, { nama: "Pinset Anatomis", jumlah: 2 },
+    { nama: "Pinset Sirurgis", jumlah: 1 }, { nama: "Gunting Jaringan", jumlah: 1 },
+    { nama: "Gunting Bayi", jumlah: 1 }, { nama: "Gunting Benang", jumlah: 1 },
+    { nama: "Needle Holder", jumlah: 2 }, { nama: "Richardson Eastman", jumlah: 1 },
+    { nama: "Big Hak / Doyen", jumlah: 1 }, { nama: "Kocher Hemostatic Forceps", jumlah: 4 },
+    { nama: "Pean Hemostatic Straight", jumlah: 2 }, { nama: "Pean Hemostatic Curved", jumlah: 1 },
+    { nama: "Foester", jumlah: 5 }, { nama: "Bengkok / Kidney Basin", jumlah: 1 },
+    { nama: "Kom / Bowl", jumlah: 1 }, { nama: "Towel / Duk Klem", jumlah: 5 },
+    { nama: "Sponge Holding Forceps", jumlah: 1 }, { nama: "Bak Instrumen", jumlah: 1 }
   ]},
   { id: "OKA_SET_OBGIN_LAPARATOMY", nama: "SET OBGIN LAPARATOMY", komponen: [
-    { nama: "Scalpel Handle No. 4", jumlah: 1 },
-    { nama: "Pinset Anatomis", jumlah: 2 },
-    { nama: "Pinset Sirurgis", jumlah: 2 },
-    { nama: "Gunting Jaringan", jumlah: 1 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Needle Holder", jumlah: 2 },
-    { nama: "Richardson Eastman", jumlah: 1 },
-    { nama: "Big Hak / Doyen", jumlah: 1 },
-    { nama: "Kocher Hemostatic Forceps", jumlah: 4 },
-    { nama: "Pean Hemostatic Straight", jumlah: 2 },
-    { nama: "Rochester Pean (Krom)", jumlah: 5 },
-    { nama: "Foester", jumlah: 5 },
-    { nama: "Hak Laparatomi", jumlah: 1 },
-    { nama: "Bengkok / Kidney Basin", jumlah: 1 },
-    { nama: "Kom / Bowl", jumlah: 1 },
-    { nama: "Towel / Duk Klem", jumlah: 5 },
-    { nama: "Sponge Holding Forceps", jumlah: 1 },
-    { nama: "Miom Bor", jumlah: 1 },
+    { nama: "Scalpel Handle No. 4", jumlah: 1 }, { nama: "Pinset Anatomis", jumlah: 2 },
+    { nama: "Pinset Sirurgis", jumlah: 2 }, { nama: "Gunting Jaringan", jumlah: 1 },
+    { nama: "Gunting Benang", jumlah: 1 }, { nama: "Needle Holder", jumlah: 2 },
+    { nama: "Richardson Eastman", jumlah: 1 }, { nama: "Big Hak / Doyen", jumlah: 1 },
+    { nama: "Kocher Hemostatic Forceps", jumlah: 4 }, { nama: "Pean Hemostatic Straight", jumlah: 2 },
+    { nama: "Rochester Pean (Krom)", jumlah: 5 }, { nama: "Foester", jumlah: 5 },
+    { nama: "Hak Laparatomi", jumlah: 1 }, { nama: "Bengkok / Kidney Basin", jumlah: 1 },
+    { nama: "Kom / Bowl", jumlah: 1 }, { nama: "Towel / Duk Klem", jumlah: 5 },
+    { nama: "Sponge Holding Forceps", jumlah: 1 }, { nama: "Miom Bor", jumlah: 1 },
     { nama: "Bak Instrumen", jumlah: 1 }
   ]},
   { id: "OKA_SET_OBGIN_HISTERECTOMY", nama: "SET OBGIN HISTEREKTOMY", komponen: [
-    { nama: "Scalpel Handle No. 4", jumlah: 1 },
-    { nama: "Pinset Anatomis", jumlah: 2 },
-    { nama: "Pinset Sirurgis", jumlah: 2 },
-    { nama: "Gunting Jaringan", jumlah: 2 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Needle Holder", jumlah: 2 },
-    { nama: "Langenback Minor", jumlah: 2 },
-    { nama: "Hook Retraktor", jumlah: 2 },
-    { nama: "Big Hak / Doyen", jumlah: 1 },
-    { nama: "Hak L-Shape", jumlah: 1 },
-    { nama: "Hak Ladle", jumlah: 1 },
-    { nama: "Miom Bor", jumlah: 1 },
-    { nama: "Rochester Pean (Krom)", jumlah: 8 },
-    { nama: "Kocher Hemostatic Forceps", jumlah: 4 },
-    { nama: "Pean Hemostatic Straight", jumlah: 2 },
-    { nama: "Foester", jumlah: 5 },
-    { nama: "Babcock", jumlah: 1 },
-    { nama: "Mixter", jumlah: 1 },
-    { nama: "Towel / Duk Klem", jumlah: 5 },
-    { nama: "Kom / Bowl", jumlah: 1 },
-    { nama: "Bengkok / Kidney Basin", jumlah: 1 },
-    { nama: "Sponge Holding Forceps", jumlah: 1 },
+    { nama: "Scalpel Handle No. 4", jumlah: 1 }, { nama: "Pinset Anatomis", jumlah: 2 },
+    { nama: "Pinset Sirurgis", jumlah: 2 }, { nama: "Gunting Jaringan", jumlah: 2 },
+    { nama: "Gunting Benang", jumlah: 1 }, { nama: "Needle Holder", jumlah: 2 },
+    { nama: "Langenback Minor", jumlah: 2 }, { nama: "Hook Retraktor", jumlah: 2 },
+    { nama: "Big Hak / Doyen", jumlah: 1 }, { nama: "Hak L-Shape", jumlah: 1 },
+    { nama: "Hak Ladle", jumlah: 1 }, { nama: "Miom Bor", jumlah: 1 },
+    { nama: "Rochester Pean (Krom)", jumlah: 8 }, { nama: "Kocher Hemostatic Forceps", jumlah: 4 },
+    { nama: "Pean Hemostatic Straight", jumlah: 2 }, { nama: "Foester", jumlah: 5 },
+    { nama: "Babcock", jumlah: 1 }, { nama: "Mixter", jumlah: 1 },
+    { nama: "Towel / Duk Klem", jumlah: 5 }, { nama: "Kom / Bowl", jumlah: 1 },
+    { nama: "Bengkok / Kidney Basin", jumlah: 1 }, { nama: "Sponge Holding Forceps", jumlah: 1 },
     { nama: "Bak Instrumen", jumlah: 1 }
   ]},
   { id: "OKA_SET_POST_PARTUM", nama: "SET POST PARTUM", komponen: [
-    { nama: "Bak Instrumen", jumlah: 1 },
-    { nama: "Pinset Anatomis", jumlah: 1 },
-    { nama: "Pinset Sirurgis", jumlah: 1 },
-    { nama: "Spekulum Vagina", jumlah: 1 },
-    { nama: "Needle Holder", jumlah: 1 },
-    { nama: "Gunting Jaringan", jumlah: 1 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Foester", jumlah: 1 },
-    { nama: "Spekulum Sims", jumlah: 2 },
-    { nama: "Sponge Holding Forceps", jumlah: 1 }
+    { nama: "Bak Instrumen", jumlah: 1 }, { nama: "Pinset Anatomis", jumlah: 1 },
+    { nama: "Pinset Sirurgis", jumlah: 1 }, { nama: "Spekulum Vagina", jumlah: 1 },
+    { nama: "Needle Holder", jumlah: 1 }, { nama: "Gunting Jaringan", jumlah: 1 },
+    { nama: "Gunting Benang", jumlah: 1 }, { nama: "Foester", jumlah: 1 },
+    { nama: "Spekulum Sims", jumlah: 2 }, { nama: "Sponge Holding Forceps", jumlah: 1 }
   ]},
   { id: "OKA_SET_TRACKHEOSTOMY", nama: "SET TRACKHEOSTOMY", komponen: [
-    { nama: "Scalpel Handle No. 3", jumlah: 1 },
-    { nama: "Pinset Anatomis", jumlah: 1 },
-    { nama: "Pinset Sirurgis", jumlah: 1 },
-    { nama: "Gunting Jaringan", jumlah: 1 },
-    { nama: "Needle Holder", jumlah: 1 },
-    { nama: "Pean Hemostatic Curved", jumlah: 3 },
-    { nama: "Kocher Hemostatic Forceps", jumlah: 1 },
-    { nama: "Langenback 1/2", jumlah: 1 },
-    { nama: "Mixter", jumlah: 1 },
-    { nama: "Hak Cakar", jumlah: 1 },
-    { nama: "Kom / Bowl", jumlah: 1 },
-    { nama: "Retraktor Mandibula", jumlah: 1 },
+    { nama: "Scalpel Handle No. 3", jumlah: 1 }, { nama: "Pinset Anatomis", jumlah: 1 },
+    { nama: "Pinset Sirurgis", jumlah: 1 }, { nama: "Gunting Jaringan", jumlah: 1 },
+    { nama: "Needle Holder", jumlah: 1 }, { nama: "Pean Hemostatic Curved", jumlah: 3 },
+    { nama: "Kocher Hemostatic Forceps", jumlah: 1 }, { nama: "Langenback 1/2", jumlah: 1 },
+    { nama: "Mixter", jumlah: 1 }, { nama: "Hak Cakar", jumlah: 1 },
+    { nama: "Kom / Bowl", jumlah: 1 }, { nama: "Retraktor Mandibula", jumlah: 1 },
     { nama: "Bak Instrumen", jumlah: 1 }
   ]},
   { id: "OKA_SET_BIOPSI", nama: "SET BIOPSI", komponen: [
-    { nama: "Bak Instrumen", jumlah: 1 },
-    { nama: "Spekulum Sims", jumlah: 2 },
-    { nama: "Spekulum Vagina", jumlah: 1 },
-    { nama: "Aligator", jumlah: 1 },
+    { nama: "Bak Instrumen", jumlah: 1 }, { nama: "Spekulum Sims", jumlah: 2 },
+    { nama: "Spekulum Vagina", jumlah: 1 }, { nama: "Aligator", jumlah: 1 },
     { nama: "Sponge Holding Forceps", jumlah: 1 }
   ]},
   { id: "OKA_SET_WSD", nama: "SET WSD", komponen: [
-    { nama: "Scalpel Handle No. 3", jumlah: 1 },
-    { nama: "Pinset Anatomis", jumlah: 1 },
-    { nama: "Pinset Sirurgis", jumlah: 1 },
-    { nama: "Needle Holder", jumlah: 1 },
-    { nama: "Gunting Jaringan", jumlah: 1 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Pean Hemostatic Curved", jumlah: 2 },
-    { nama: "Pean Hemostatic Straight", jumlah: 3 },
-    { nama: "Kocher Hemostatic Forceps", jumlah: 1 },
-    { nama: "Langenback", jumlah: 2 },
-    { nama: "Trokar", jumlah: 1 },
-    { nama: "Sponge Holding Forceps", jumlah: 1 },
-    { nama: "Kom / Bowl", jumlah: 1 },
-    { nama: "Bak Instrumen", jumlah: 1 }
+    { nama: "Scalpel Handle No. 3", jumlah: 1 }, { nama: "Pinset Anatomis", jumlah: 1 },
+    { nama: "Pinset Sirurgis", jumlah: 1 }, { nama: "Needle Holder", jumlah: 1 },
+    { nama: "Gunting Jaringan", jumlah: 1 }, { nama: "Gunting Benang", jumlah: 1 },
+    { nama: "Pean Hemostatic Curved", jumlah: 2 }, { nama: "Pean Hemostatic Straight", jumlah: 3 },
+    { nama: "Kocher Hemostatic Forceps", jumlah: 1 }, { nama: "Langenback", jumlah: 2 },
+    { nama: "Trokar", jumlah: 1 }, { nama: "Sponge Holding Forceps", jumlah: 1 },
+    { nama: "Kom / Bowl", jumlah: 1 }, { nama: "Bak Instrumen", jumlah: 1 }
   ]},
   { id: "OKA_SET_LABIOPLASTY", nama: "SET LABIOPLASTY", komponen: [] }
 ];
 
 const INVENTARIS_SET_RUANGAN = [
   { id: "RUANGAN_SET_GV", nama: "SET GV", komponen: [
-    { nama: "Bak Instrumen Sedang + Tutup", jumlah: 1 },
-    { nama: "Pinset Anatomis", jumlah: 1 },
-    { nama: "Pinset Sirurgis", jumlah: 1 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Kom / Bowl", jumlah: 1 }
+    { nama: "Bak Instrumen Sedang + Tutup", jumlah: 1 }, { nama: "Pinset Anatomis", jumlah: 1 },
+    { nama: "Pinset Sirurgis", jumlah: 1 }, { nama: "Gunting Benang", jumlah: 1 }, { nama: "Kom / Bowl", jumlah: 1 }
   ]},
   { id: "RUANGAN_SET_HECTING", nama: "SET HECTING", komponen: [
-    { nama: "Bak Instrumen Sedang + Tutup", jumlah: 1 },
-    { nama: "Pinset Anatomis", jumlah: 1 },
-    { nama: "Pinset Sirurgis", jumlah: 1 },
-    { nama: "Needle Holder", jumlah: 1 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Klem Lurus", jumlah: 2 },
-    { nama: "Klem Bengkok", jumlah: 2 },
-    { nama: "Scalpel", jumlah: 1 }
+    { nama: "Bak Instrumen Sedang + Tutup", jumlah: 1 }, { nama: "Pinset Anatomis", jumlah: 1 },
+    { nama: "Pinset Sirurgis", jumlah: 1 }, { nama: "Needle Holder", jumlah: 1 },
+    { nama: "Gunting Benang", jumlah: 1 }, { nama: "Klem Lurus", jumlah: 2 },
+    { nama: "Klem Bengkok", jumlah: 2 }, { nama: "Scalpel", jumlah: 1 }
   ]},
   { id: "RUANGAN_SET_WSD", nama: "SET WSD", komponen: [
-    { nama: "Bak Instrumen Besar + Tutup", jumlah: 1 },
-    { nama: "Scalpel", jumlah: 1 },
-    { nama: "Pinset Anatomis", jumlah: 1 },
-    { nama: "Pinset Sirurgis", jumlah: 1 },
-    { nama: "Needle Holder", jumlah: 1 },
-    { nama: "Gunting Jaringan", jumlah: 1 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Klem Lurus", jumlah: 3 },
-    { nama: "Klem Bengkok", jumlah: 2 },
-    { nama: "Kocher", jumlah: 1 },
-    { nama: "Sponge Holding Forceps (Pencuci)", jumlah: 1 },
-    { nama: "Kom / Bowl", jumlah: 1 }
+    { nama: "Bak Instrumen Besar + Tutup", jumlah: 1 }, { nama: "Scalpel", jumlah: 1 },
+    { nama: "Pinset Anatomis", jumlah: 1 }, { nama: "Pinset Sirurgis", jumlah: 1 },
+    { nama: "Needle Holder", jumlah: 1 }, { nama: "Gunting Jaringan", jumlah: 1 },
+    { nama: "Gunting Benang", jumlah: 1 }, { nama: "Klem Lurus", jumlah: 3 },
+    { nama: "Klem Bengkok", jumlah: 2 }, { nama: "Kocher", jumlah: 1 },
+    { nama: "Sponge Holding Forceps (Pencuci)", jumlah: 1 }, { nama: "Kom / Bowl", jumlah: 1 }
   ]},
   { id: "RUANGAN_SET_KARDIO", nama: "SET KARDIO", komponen: [
-    { nama: "Bak Instrumen Sedang + Tutup", jumlah: 1 },
-    { nama: "Scalpel", jumlah: 1 },
-    { nama: "Pinset Anatomis", jumlah: 1 },
-    { nama: "Pinset Sirurgis", jumlah: 1 },
-    { nama: "Needle Holder", jumlah: 1 },
-    { nama: "Gunting Jaringan", jumlah: 1 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Klem Lurus", jumlah: 2 },
-    { nama: "Klem Bengkok", jumlah: 2 },
-    { nama: "Kom / Bowl", jumlah: 2 }
+    { nama: "Bak Instrumen Sedang + Tutup", jumlah: 1 }, { nama: "Scalpel", jumlah: 1 },
+    { nama: "Pinset Anatomis", jumlah: 1 }, { nama: "Pinset Sirurgis", jumlah: 1 },
+    { nama: "Needle Holder", jumlah: 1 }, { nama: "Gunting Jaringan", jumlah: 1 },
+    { nama: "Gunting Benang", jumlah: 1 }, { nama: "Klem Lurus", jumlah: 2 },
+    { nama: "Klem Bengkok", jumlah: 2 }, { nama: "Kom / Bowl", jumlah: 2 }
   ]},
   { id: "RUANGAN_SET_CVC", nama: "SET CVC", komponen: [
-    { nama: "Bak Instrumen Besar + Tutup", jumlah: 1 },
-    { nama: "Scalpel", jumlah: 1 },
-    { nama: "Pinset Anatomis", jumlah: 1 },
-    { nama: "Pinset Sirurgis", jumlah: 1 },
-    { nama: "Needle Holder", jumlah: 1 },
-    { nama: "Gunting Jaringan", jumlah: 1 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Klem Lurus", jumlah: 2 },
-    { nama: "Klem Bengkok", jumlah: 2 },
-    { nama: "Kocher", jumlah: 1 },
-    { nama: "Kom / Bowl", jumlah: 1 },
-    { nama: "Towel / Duk Klem", jumlah: 2 }
+    { nama: "Bak Instrumen Besar + Tutup", jumlah: 1 }, { nama: "Scalpel", jumlah: 1 },
+    { nama: "Pinset Anatomis", jumlah: 1 }, { nama: "Pinset Sirurgis", jumlah: 1 },
+    { nama: "Needle Holder", jumlah: 1 }, { nama: "Gunting Jaringan", jumlah: 1 },
+    { nama: "Gunting Benang", jumlah: 1 }, { nama: "Klem Lurus", jumlah: 2 },
+    { nama: "Klem Bengkok", jumlah: 2 }, { nama: "Kocher", jumlah: 1 },
+    { nama: "Kom / Bowl", jumlah: 1 }, { nama: "Towel / Duk Klem", jumlah: 2 }
   ]},
   { id: "RUANGAN_SET_PARTUS", nama: "SET PARTUS", komponen: [
-    { nama: "Bak Instrumen Sedang + Tutup", jumlah: 1 },
-    { nama: "Pinset Anatomis", jumlah: 1 },
-    { nama: "Pinset Sirurgis", jumlah: 1 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Gunting Tali Pusat", jumlah: 1 },
-    { nama: "Gunting Episiotomi", jumlah: 1 },
-    { nama: "Klem", jumlah: 1 },
-    { nama: "1/2 Kocher", jumlah: 1 },
-    { nama: "Kocher", jumlah: 1 },
-    { nama: "Needle Holder", jumlah: 1 }
+    { nama: "Bak Instrumen Sedang + Tutup", jumlah: 1 }, { nama: "Pinset Anatomis", jumlah: 1 },
+    { nama: "Pinset Sirurgis", jumlah: 1 }, { nama: "Gunting Benang", jumlah: 1 },
+    { nama: "Gunting Tali Pusat", jumlah: 1 }, { nama: "Gunting Episiotomi", jumlah: 1 },
+    { nama: "Klem", jumlah: 1 }, { nama: "1/2 Kocher", jumlah: 1 },
+    { nama: "Kocher", jumlah: 1 }, { nama: "Needle Holder", jumlah: 1 }
   ]},
   { id: "RUANGAN_SET_KURET", nama: "SET KURET", komponen: [
-    { nama: "Sendok Kuret", jumlah: 6 },
-    { nama: "Spekulum Sims", jumlah: 2 },
-    { nama: "Sonde", jumlah: 1 },
-    { nama: "Klem Ovum (Foester)", jumlah: 1 },
-    { nama: "Tenakulum", jumlah: 1 },
-    { nama: "Tang Abortus", jumlah: 1 }
+    { nama: "Sendok Kuret", jumlah: 6 }, { nama: "Spekulum Sims", jumlah: 2 },
+    { nama: "Sonde", jumlah: 1 }, { nama: "Klem Ovum (Foester)", jumlah: 1 },
+    { nama: "Tenakulum", jumlah: 1 }, { nama: "Tang Abortus", jumlah: 1 }
   ]},
   { id: "RUANGAN_SET_LAMINARIA", nama: "SET LAMINARIA", komponen: [
-    { nama: "Sonde", jumlah: 1 },
-    { nama: "Klem Ovum (Foester)", jumlah: 1 },
-    { nama: "Tenakulum", jumlah: 1 },
-    { nama: "Cocor Bebek", jumlah: 1 }
+    { nama: "Sonde", jumlah: 1 }, { nama: "Klem Ovum (Foester)", jumlah: 1 },
+    { nama: "Tenakulum", jumlah: 1 }, { nama: "Cocor Bebek", jumlah: 1 }
   ]}
 ];
 
 const SET_AMPRAHAN_INTRUMEN_CSSD = [
   { id: "SET_GV", nama: "SET GV", komponen: [
-    { nama: "Bak Instrumen Sedang + Tutup", jumlah: 1 },
-    { nama: "Pinset Anatomis", jumlah: 1 },
-    { nama: "Pinset Sirurgis", jumlah: 1 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Kom", jumlah: 1 }
+    { nama: "Bak Instrumen Sedang + Tutup", jumlah: 1 }, { nama: "Pinset Anatomis", jumlah: 1 },
+    { nama: "Pinset Sirurgis", jumlah: 1 }, { nama: "Gunting Benang", jumlah: 1 }, { nama: "Kom", jumlah: 1 }
   ]},
   { id: "SET_HECTING", nama: "SET HECTING", komponen: [
-    { nama: "Bak Instrumen Sedang + Tutup", jumlah: 1 },
-    { nama: "Pinset Anatomis", jumlah: 1 },
-    { nama: "Pinset Sirurgis", jumlah: 1 },
-    { nama: "Needle Holder", jumlah: 1 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Klem lurus", jumlah: 2 },
-    { nama: "Klem Bengkok", jumlah: 2 },
-    { nama: "Scalpel", jumlah: 1 }
+    { nama: "Bak Instrumen Sedang + Tutup", jumlah: 1 }, { nama: "Pinset Anatomis", jumlah: 1 },
+    { nama: "Pinset Sirurgis", jumlah: 1 }, { nama: "Needle Holder", jumlah: 1 },
+    { nama: "Gunting Benang", jumlah: 1 }, { nama: "Klem lurus", jumlah: 2 },
+    { nama: "Klem Bengkok", jumlah: 2 }, { nama: "Scalpel", jumlah: 1 }
   ]},
   { id: "SET_WSD", nama: "SET WSD", komponen: [
-    { nama: "Bak Instrumen besar + Tutup", jumlah: 1 },
-    { nama: "Scalpel", jumlah: 1 },
-    { nama: "Pinset Anatomis", jumlah: 1 },
-    { nama: "Pinset Sirurgis", jumlah: 1 },
-    { nama: "Needle Holder", jumlah: 1 },
-    { nama: "Gunting Jaringan", jumlah: 1 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Klem Lurus", jumlah: 3 },
-    { nama: "Klem Bengkok", jumlah: 2 },
-    { nama: "Kocher", jumlah: 1 },
-    { nama: "Sponpholding(Pencuci)", jumlah: 1 },
-    { nama: "Kom", jumlah: 1 }
+    { nama: "Bak Instrumen besar + Tutup", jumlah: 1 }, { nama: "Scalpel", jumlah: 1 },
+    { nama: "Pinset Anatomis", jumlah: 1 }, { nama: "Pinset Sirurgis", jumlah: 1 },
+    { nama: "Needle Holder", jumlah: 1 }, { nama: "Gunting Jaringan", jumlah: 1 },
+    { nama: "Gunting Benang", jumlah: 1 }, { nama: "Klem Lurus", jumlah: 3 },
+    { nama: "Klem Bengkok", jumlah: 2 }, { nama: "Kocher", jumlah: 1 },
+    { nama: "Sponpholding(Pencuci)", jumlah: 1 }, { nama: "Kom", jumlah: 1 }
   ]},
   { id: "SET_KARDIO", nama: "SET KARDIO", komponen: [
-    { nama: "Bak Instrumen Sedang + Tutup", jumlah: 1 },
-    { nama: "Scalpel", jumlah: 1 },
-    { nama: "Pinset Anatomis", jumlah: 1 },
-    { nama: "Pinset Sirurgis", jumlah: 1 },
-    { nama: "Needle Holder", jumlah: 1 },
-    { nama: "Gunting Jaringan", jumlah: 1 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Klem Lurus", jumlah: 2 },
-    { nama: "Klem Bengkok", jumlah: 2 },
-    { nama: "Kom", jumlah: 2 }
+    { nama: "Bak Instrumen Sedang + Tutup", jumlah: 1 }, { nama: "Scalpel", jumlah: 1 },
+    { nama: "Pinset Anatomis", jumlah: 1 }, { nama: "Pinset Sirurgis", jumlah: 1 },
+    { nama: "Needle Holder", jumlah: 1 }, { nama: "Gunting Jaringan", jumlah: 1 },
+    { nama: "Gunting Benang", jumlah: 1 }, { nama: "Klem Lurus", jumlah: 2 },
+    { nama: "Klem Bengkok", jumlah: 2 }, { nama: "Kom", jumlah: 2 }
   ]},
   { id: "SET_CVC", nama: "SET CVC", komponen: [
-    { nama: "Bak Intrument Besar + Tutup", jumlah: 1 },
-    { nama: "Scalpel", jumlah: 1 },
-    { nama: "Pinser Anatomis", jumlah: 1 },
-    { nama: "Pinset Sirurgis", jumlah: 1 },
-    { nama: "Needle Holder", jumlah: 1 },
-    { nama: "Gunting Jaringan", jumlah: 1 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Klem Lurus", jumlah: 2 },
-    { nama: "Klem Bengkok", jumlah: 2 },
-    { nama: "Kocher", jumlah: 1 },
-    { nama: "Bowel", jumlah: 1 },
-    { nama: "Duklamp", jumlah: 2 }
+    { nama: "Bak Intrument Besar + Tutup", jumlah: 1 }, { nama: "Scalpel", jumlah: 1 },
+    { nama: "Pinser Anatomis", jumlah: 1 }, { nama: "Pinset Sirurgis", jumlah: 1 },
+    { nama: "Needle Holder", jumlah: 1 }, { nama: "Gunting Jaringan", jumlah: 1 },
+    { nama: "Gunting Benang", jumlah: 1 }, { nama: "Klem Lurus", jumlah: 2 },
+    { nama: "Klem Bengkok", jumlah: 2 }, { nama: "Kocher", jumlah: 1 },
+    { nama: "Bowel", jumlah: 1 }, { nama: "Duklamp", jumlah: 2 }
   ]},
   { id: "SET_PARTUS", nama: "SET PARTUS", komponen: [
-    { nama: "Bak Instrumen Sedang + Tutup", jumlah: 1 },
-    { nama: "Pinset anatomis", jumlah: 1 },
-    { nama: "Pinset cirurgis", jumlah: 1 },
-    { nama: "Gunting Benang", jumlah: 1 },
-    { nama: "Gunting tali pusat", jumlah: 1 },
-    { nama: "Gunting episiotomi", jumlah: 1 },
-    { nama: "Klem", jumlah: 1 },
-    { nama: "1/2 Koher", jumlah: 1 },
-    { nama: "Koher", jumlah: 1 },
-    { nama: "Needle holder", jumlah: 1 }
+    { nama: "Bak Instrumen Sedang + Tutup", jumlah: 1 }, { nama: "Pinset anatomis", jumlah: 1 },
+    { nama: "Pinset cirurgis", jumlah: 1 }, { nama: "Gunting Benang", jumlah: 1 },
+    { nama: "Gunting tali pusat", jumlah: 1 }, { nama: "Gunting episiotomi", jumlah: 1 },
+    { nama: "Klem", jumlah: 1 }, { nama: "1/2 Koher", jumlah: 1 },
+    { nama: "Koher", jumlah: 1 }, { nama: "Needle holder", jumlah: 1 }
   ]},
   { id: "SET_KURET", nama: "SET KURET", komponen: [
-    { nama: "Sendok kuret", jumlah: 6 },
-    { nama: "Sim", jumlah: 2 },
-    { nama: "Sonde", jumlah: 1 },
-    { nama: "Klem ovum (Foester)", jumlah: 1 },
-    { nama: "Tenakulum", jumlah: 1 },
-    { nama: "Tang abortus", jumlah: 1 }
+    { nama: "Sendok kuret", jumlah: 6 }, { nama: "Sim", jumlah: 2 },
+    { nama: "Sonde", jumlah: 1 }, { nama: "Klem ovum (Foester)", jumlah: 1 },
+    { nama: "Tenakulum", jumlah: 1 }, { nama: "Tang abortus", jumlah: 1 }
   ]},
   { id: "SET_LAMINARIA", nama: "SET LAMINARIA", komponen: [
-    { nama: "Sonde", jumlah: 1 },
-    { nama: "Klem Ovum (Foester)", jumlah: 1 },
-    { nama: "Tenakulum", jumlah: 1 },
-    { nama: "Cocor bebek", jumlah: 1 }
+    { nama: "Sonde", jumlah: 1 }, { nama: "Klem Ovum (Foester)", jumlah: 1 },
+    { nama: "Tenakulum", jumlah: 1 }, { nama: "Cocor bebek", jumlah: 1 }
   ]}
 ];
 
@@ -2313,7 +1991,7 @@ function gabungKatalogSterilisasi(remoteData = {}){
 window.katalogSterilisasi = gabungKatalogSterilisasi({});
 window.kategoriTerbuka = {};
 window.entriesPerKategori = {};
-let masterKatalogListenerAttached = false;
+let listenersAttached = false;
 let entryUidCounter = 1;
 
 function resetEntriesSterilisasi(){
@@ -2357,9 +2035,6 @@ const UNIT_QR_LIST = [
   { unit: "POLI LAINNYA", token: "CSSD-POLILAINNYA-7913" }, { unit: "RUANGAN LAINNYA", token: "CSSD-LAINNYA-8024" }
 ];
 
-const STORAGE_KEY = "cssd_beriman_state_v6";
-const KATALOG_CACHE_KEY = "cssd_beriman_katalog_7kat_v1";
-
 function localDateISO(d = new Date()){
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, "0");
@@ -2369,47 +2044,26 @@ function localDateISO(d = new Date()){
 const todayISO = () => localDateISO(new Date());
 const nowJamWib = () => new Date().toLocaleTimeString("id-ID", { hour12: false }) + " WIB";
 
-let state = null;
+/* ===== STATE MURNI DI MEMORI (SUMBER UTAMA = FIRESTORE) ===== */
+const state = {
+  permintaan: [],
+  pengembalian: [],
+  prosesCssd: [],
+  suhuLog: [],
+  mutuLog: [],
+  reuseLog: []
+};
+
 let currentSession = null;
 let penggunaAktif = null;
-let listenersAttached = false;
-
-function getDefaultState() {
-  return { permintaan: [], pengembalian: [], prosesCssd: [], suhuLog: [], mutuLog: [], reuseLog: [] };
-}
-
-function loadState() {
-  try {
-    const raw = readStorage(localStorage, STORAGE_KEY);
-    state = raw ? JSON.parse(raw) : getDefaultState();
-  } catch {
-    state = getDefaultState();
-  }
-  state.permintaan = Array.isArray(state.permintaan) ? state.permintaan.filter(x => x.id !== "REQ-NICU-01") : [];
-  state.pengembalian = Array.isArray(state.pengembalian) ? state.pengembalian : [];
-  state.prosesCssd = Array.isArray(state.prosesCssd) ? state.prosesCssd : [];
-  state.suhuLog = Array.isArray(state.suhuLog) ? state.suhuLog : [];
-  state.mutuLog = Array.isArray(state.mutuLog) ? state.mutuLog : [];
-  state.reuseLog = Array.isArray(state.reuseLog) ? state.reuseLog : [];
-
-  try {
-    const rawKat = readStorage(localStorage, KATALOG_CACHE_KEY);
-    if (rawKat) {
-      window.katalogSterilisasi = gabungKatalogSterilisasi(JSON.parse(rawKat));
-      sinkronkanEntriesDenganKatalog();
-    }
-  } catch (_) {}
-
-  saveState();
-}
-
-function saveState() {
-  writeStorage(localStorage, STORAGE_KEY, JSON.stringify(state));
-  writeStorage(localStorage, KATALOG_CACHE_KEY, JSON.stringify(window.katalogSterilisasi));
-}
 
 function getNamaPetugasCssdAktif() {
   return (penggunaAktif && penggunaAktif.nama) ? penggunaAktif.nama.trim() : "Dudung";
+}
+
+function isLaporanTerbuka(){
+  const el = document.getElementById("isiLaporan");
+  return Boolean(el && el.style.display === "block");
 }
 
 /* ===== TANGGAL & JAM REALTIME ===== */
@@ -2478,84 +2132,150 @@ function isiSemuaDropdown32Unit(){
   if(ruangReuse) ruangReuse.innerHTML = `<option value="">Pilih unit / ruangan</option>` + opts;
 }
 
-loadState();
 isiSemuaDropdown32Unit();
 
-/* ===== FIRESTORE LISTENERS ===== */
-function startMasterKatalogListener(){
-  if(masterKatalogListenerAttached) return;
-  masterKatalogListenerAttached = true;
-
-  onSnapshot(MASTER_KATALOG_DOC, (snap) => {
-    window.katalogSterilisasi = snap.exists() ? gabungKatalogSterilisasi(snap.data()) : cloneDefaultKatalog();
-    sinkronkanEntriesDenganKatalog();
-    saveState();
-    renderAccordionSterilisasi();
-  }, (err) => console.warn("Listener master_alat_set error:", err));
-}
-
+/* ===== FIRESTORE REAL-TIME LISTENERS (SATU SUMBER DATA UNTUK SEMUA AKUN & HP) ===== */
 function attachRealtimeListeners(){
   if(listenersAttached) return;
   listenersAttached = true;
-  startMasterKatalogListener();
 
-  try{
-    const qPermintaan = query(collection(firebaseDb, "permintaan_ruangan"), orderBy("createdAtMs", "desc"));
-    onSnapshot(qPermintaan, (snap) => {
-      state.permintaan = snap.docs.map(d => {
-        const data = d.data();
-        return {
-          docId: d.id,
-          id: data.id || d.id,
-          tanggal: data.tanggal || todayISO(),
-          jam: data.jam || "",
-          unit: data.unit || "",
-          prioritas: data.prioritas || "Prioritas",
-          pemohon: data.pemohon || "-",
-          catatan: data.catatan || "",
-          items: Array.isArray(data.items) ? data.items : [],
-          status: data.status || "Menunggu Konfirmasi",
-          petugasKonfirmasi: data.petugasKonfirmasi || "",
-          waktuKonfirmasi: data.waktuKonfirmasi || "",
-          sudahKembali: Boolean(data.sudahKembali),
-          createdAtMs: Number(data.createdAtMs || 0)
-        };
-      }).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
-      saveState();
-      refreshAllViews();
-    }, (err) => console.error("Listener permintaan_ruangan error:", err));
+  // 1. Master Katalog 7 Kategori
+  onSnapshot(MASTER_KATALOG_DOC, (snap) => {
+    window.katalogSterilisasi = snap.exists() ? gabungKatalogSterilisasi(snap.data()) : cloneDefaultKatalog();
+    sinkronkanEntriesDenganKatalog();
+    renderAccordionSterilisasi();
+  }, (err) => console.warn("Listener master_alat_set error:", err));
 
-    const qPengembalian = query(collection(firebaseDb, "pengembalian_kotor"), orderBy("createdAtMs", "desc"));
-    onSnapshot(qPengembalian, (snap) => {
-      state.pengembalian = snap.docs.map(d => {
-        const data = d.data();
-        return {
-          docId: d.id,
-          id: data.id || d.id,
-          tanggal: data.tanggal || todayISO(),
-          jam: data.jam || "",
-          unit: data.unit || "",
-          reqIdRef: data.reqIdRef || "",
-          reqJamRef: data.reqJamRef || "",
-          pemohonRef: data.pemohonRef || "-",
-          namaAlat: data.namaAlat || "SET INSTRUMEN",
-          ringkasanAlat: data.ringkasanAlat || "",
-          jumlahKembali: Number(data.jumlahKembali || 0),
-          selisih: data.selisih || "",
-          alertAktif: Boolean(data.alertAktif),
-          petugasCssd: data.petugasCssd || "",
-          catatan: data.catatan || "",
-          waktuKonfirmasiRuangan: data.waktuKonfirmasiRuangan || "",
-          statusKonfirmasiRuangan: data.statusKonfirmasiRuangan || "",
-          createdAtMs: Number(data.createdAtMs || 0)
-        };
-      }).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
-      saveState();
-      refreshAllViews();
-    }, (err) => console.error("Listener pengembalian_kotor error:", err));
-  }catch(e){
-    console.error("Init listener error:", e);
-  }
+  // 2. Permintaan Ruangan
+  const qPermintaan = query(collection(firebaseDb, "permintaan_ruangan"), orderBy("createdAtMs", "desc"));
+  onSnapshot(qPermintaan, (snap) => {
+    state.permintaan = snap.docs.map(d => {
+      const data = d.data();
+      return {
+        docId: d.id,
+        id: data.id || d.id,
+        tanggal: data.tanggal || todayISO(),
+        jam: data.jam || "",
+        unit: data.unit || "",
+        prioritas: data.prioritas || "Prioritas",
+        pemohon: data.pemohon || "-",
+        catatan: data.catatan || "",
+        items: Array.isArray(data.items) ? data.items : [],
+        status: data.status || "Menunggu Konfirmasi",
+        petugasKonfirmasi: data.petugasKonfirmasi || "",
+        waktuKonfirmasi: data.waktuKonfirmasi || "",
+        sudahKembali: Boolean(data.sudahKembali),
+        createdAtMs: Number(data.createdAtMs || 0)
+      };
+    }).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+    refreshAllViews();
+    if(isLaporanTerbuka()) renderRekapTerpadu();
+  }, (err) => console.error("Listener permintaan_ruangan error:", err));
+
+  // 3. Penerimaan Alat Kotor
+  const qPengembalian = query(collection(firebaseDb, "pengembalian_kotor"), orderBy("createdAtMs", "desc"));
+  onSnapshot(qPengembalian, (snap) => {
+    state.pengembalian = snap.docs.map(d => {
+      const data = d.data();
+      return {
+        docId: d.id,
+        id: data.id || d.id,
+        tanggal: data.tanggal || todayISO(),
+        jam: data.jam || "",
+        unit: data.unit || "",
+        reqIdRef: data.reqIdRef || "",
+        reqJamRef: data.reqJamRef || "",
+        pemohonRef: data.pemohonRef || "-",
+        namaAlat: data.namaAlat || "SET INSTRUMEN",
+        ringkasanAlat: data.ringkasanAlat || "",
+        jumlahKembali: Number(data.jumlahKembali || 0),
+        selisih: data.selisih || "",
+        alertAktif: Boolean(data.alertAktif),
+        petugasCssd: data.petugasCssd || "",
+        catatan: data.catatan || "",
+        waktuKonfirmasiRuangan: data.waktuKonfirmasiRuangan || "",
+        statusKonfirmasiRuangan: data.statusKonfirmasiRuangan || "",
+        createdAtMs: Number(data.createdAtMs || 0)
+      };
+    }).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+    refreshAllViews();
+    if(isLaporanTerbuka()) renderRekapTerpadu();
+  }, (err) => console.error("Listener pengembalian_kotor error:", err));
+
+  // 4. Proses CSSD (Sterilisasi)
+  const qProses = query(collection(firebaseDb, "proses_cssd"), orderBy("createdAtMs", "desc"));
+  onSnapshot(qProses, (snap) => {
+    state.prosesCssd = snap.docs.map(d => {
+      const data = d.data();
+      return {
+        docId: d.id,
+        id: data.id || d.id,
+        tanggal: data.tanggal || todayISO(),
+        jam: data.jam || "",
+        petugasCssd: data.petugasCssd || "-",
+        items: Array.isArray(data.items) ? data.items : [],
+        jenisSterilisasi: data.jenisSterilisasi || "",
+        catatan: data.catatan || "",
+        createdAtMs: Number(data.createdAtMs || 0)
+      };
+    }).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+    if(isLaporanTerbuka()) renderRekapTerpadu();
+  }, (err) => console.error("Listener proses_cssd error:", err));
+
+  // 5. Suhu & Kelembaban
+  const qSuhu = query(collection(firebaseDb, "monitoringLingkungan"), orderBy("createdAt", "desc"));
+  onSnapshot(qSuhu, (snap) => {
+    state.suhuLog = snap.docs.map(d => {
+      const x = d.data();
+      return {
+        tanggal: x.tanggal || todayISO(),
+        jam: x.jam || "",
+        petugas: x.petugas || "-",
+        area: x.area || "-",
+        suhu: x.suhu || "-",
+        kelembaban: x.kelembaban || "-",
+        catatan: x.catatan || ""
+      };
+    });
+    if(isLaporanTerbuka()) renderRekapTerpadu();
+  }, (err) => console.warn("Listener monitoringLingkungan error:", err));
+
+  // 6. Mutu & Tindak Lanjut
+  const qMutu = query(collection(firebaseDb, "mutuTindakLanjut"), orderBy("createdAt", "desc"));
+  onSnapshot(qMutu, (snap) => {
+    state.mutuLog = snap.docs.map(d => {
+      const x = d.data();
+      return {
+        tanggal: x.tanggal || todayISO(),
+        jam: x.jam || "",
+        petugas: x.petugas || "-",
+        jenisTemuan: x.jenisTemuan || "-",
+        akarMasalah: x.akarMasalah || "-",
+        tindakanMasalah: x.tindakanMasalah || "-",
+        rencanaTindakan: x.rencanaTindakan || "-",
+        catatan: x.catatan || ""
+      };
+    });
+    if(isLaporanTerbuka()) renderRekapTerpadu();
+  }, (err) => console.warn("Listener mutuTindakLanjut error:", err));
+
+  // 7. Monitoring Reuse
+  const qReuse = query(collection(firebaseDb, "monitoringReuse"), orderBy("createdAt", "desc"));
+  onSnapshot(qReuse, (snap) => {
+    state.reuseLog = snap.docs.map(d => {
+      const x = d.data();
+      return {
+        tanggal: x.tanggal || todayISO(),
+        jam: x.jam || "",
+        petugas: x.petugas || "-",
+        daftarAlat: Array.isArray(x.daftarAlat) ? x.daftarAlat : [],
+        ruang: x.ruang || "-",
+        kondisi: x.kondisi || "-",
+        catatan: x.catatan || ""
+      };
+    });
+    if(isLaporanTerbuka()) renderRekapTerpadu();
+  }, (err) => console.warn("Listener monitoringReuse error:", err));
 }
 
 onAuthStateChanged(firebaseAuth, (user) => {
@@ -2605,7 +2325,7 @@ window.tutupPanelRuangan = function(){
 
 function bukaWorkspaceRuangan(foundUnit){
   currentSession = { type: "ruangan", unit: foundUnit.unit, token: foundUnit.token };
-  writeStorage(sessionStorage, "cssd_session", JSON.stringify(currentSession));
+  writeSession("cssd_session", JSON.stringify(currentSession));
   document.getElementById("login").style.display = "none";
   document.getElementById("dashboard").style.display = "none";
   document.getElementById("workspaceRuangan").style.display = "block";
@@ -2624,7 +2344,7 @@ function cekAutoLoginQrSaatMuat(){
     const found = UNIT_QR_LIST.find(u => u.token === qrToken);
     if(found){ bukaWorkspaceRuangan(found); return true; }
   }
-  const saved = readStorage(sessionStorage, "cssd_session");
+  const saved = readSession("cssd_session");
   if(saved){
     try{
       const parsed = JSON.parse(saved);
@@ -2639,7 +2359,7 @@ function cekAutoLoginQrSaatMuat(){
 }
 
 document.getElementById("btnKeluarRuangan").onclick = function(){
-  removeStorage(sessionStorage, "cssd_session");
+  removeSession("cssd_session");
   currentSession = null;
   tutupPanelRuangan();
   document.getElementById("workspaceRuangan").style.display = "none";
@@ -2716,17 +2436,12 @@ window.submitPermintaanRuangan = async function(e){
     createdAtMs: nowMs
   };
 
-  state.permintaan.unshift(newReq);
-  saveState();
-
   try{
-    const docRef = await addDoc(collection(firebaseDb, "permintaan_ruangan"), { ...newReq, createdAt: serverTimestamp() });
-    const target = state.permintaan.find(x => x.id === newReq.id);
-    if(target) target.docId = docRef.id;
-    saveState();
+    await addDoc(collection(firebaseDb, "permintaan_ruangan"), { ...newReq, createdAt: serverTimestamp() });
   }catch(err){
     console.error("Gagal kirim permintaan ke Firestore:", err);
     alert("Gagal menyimpan ke server database. Periksa koneksi atau Firestore Rules.");
+    return;
   }
 
   document.getElementById("formPermintaanRuangan").reset();
@@ -2735,7 +2450,6 @@ window.submitPermintaanRuangan = async function(e){
   document.getElementById("reqItemsContainer").innerHTML = "";
   tambahBarisPermintaan();
 
-  refreshAllViews();
   tutupPanelRuangan();
   document.getElementById("panelR_Status").style.display = "block";
   document.getElementById("cardR_Status")?.classList.add("is-selected");
@@ -2758,27 +2472,18 @@ window.renderPeringatanRuangan = function(unitName){
 };
 
 window.selesaikanAlertRuangan = async function(unitName, reqId = ""){
-  const targetItems = [];
-  state.pengembalian.forEach(item => {
-    if(item.unit === unitName && (!reqId || item.reqIdRef === reqId) && item.alertAktif){
-      item.alertAktif = false;
-      item.waktuKonfirmasiRuangan = nowJamWib();
-      item.statusKonfirmasiRuangan = "Sudah Dibaca";
-      targetItems.push(item);
-    }
-  });
-  saveState();
-  renderStatusRuangan();
-  renderPermintaanCssd();
-  renderPeringatanRuangan(unitName);
+  const targetItems = state.pengembalian.filter(
+    item => item.unit === unitName && (!reqId || item.reqIdRef === reqId) && item.alertAktif
+  );
+  const waktuBaca = nowJamWib();
 
   for (const item of targetItems) {
     if(item.docId){
       try{
         await updateDoc(doc(firebaseDb, "pengembalian_kotor", item.docId), {
           alertAktif: false,
-          waktuKonfirmasiRuangan: item.waktuKonfirmasiRuangan,
-          statusKonfirmasiRuangan: item.statusKonfirmasiRuangan
+          waktuKonfirmasiRuangan: waktuBaca,
+          statusKonfirmasiRuangan: "Sudah Dibaca"
         });
       }catch(e){ console.warn("Update status selisih di Firestore gagal:", e); }
     }
@@ -2932,7 +2637,7 @@ window.konfirmasiPermintaanOtomatis = async function(reqId){
   let adaKekurangan = false;
   let seluruhStokKosong = true;
 
-  req.items = (req.items || []).map((item, index) => {
+  const updatedItems = (req.items || []).map((item, index) => {
     const jumlahDiminta = Number(item.jumlahDiminta || 0);
     const inputDisetujui = document.getElementById(`disetujui_${reqId}_${index}`);
     let jumlahDisetujui = (!inputDisetujui || inputDisetujui.value === "") ? jumlahDiminta : Number(inputDisetujui.value);
@@ -2943,21 +2648,24 @@ window.konfirmasiPermintaanOtomatis = async function(reqId){
     return { ...item, jumlahDiminta, jumlahDikonfirmasi: jumlahDisetujui };
   });
 
-  req.status = seluruhStokKosong ? "Stok Tidak Tersedia" : (adaKekurangan ? "Disetujui Sebagian" : "Terkonfirmasi 🔥👍🏽");
-  if(seluruhStokKosong) req.sudahKembali = true;
-  req.petugasKonfirmasi = getNamaPetugasCssdAktif();
-  req.waktuKonfirmasi = nowJamWib();
-
-  saveState();
-  refreshAllViews();
+  const statusBaru = seluruhStokKosong ? "Stok Tidak Tersedia" : (adaKekurangan ? "Disetujui Sebagian" : "Terkonfirmasi 🔥👍🏽");
+  const sudahKembaliBaru = seluruhStokKosong ? true : Boolean(req.sudahKembali);
+  const petugasKonfirmasi = getNamaPetugasCssdAktif();
+  const waktuKonfirmasi = nowJamWib();
 
   if(req.docId){
     try{
       await updateDoc(doc(firebaseDb, "permintaan_ruangan", req.docId), {
-        items: req.items, status: req.status, petugasKonfirmasi: req.petugasKonfirmasi,
-        waktuKonfirmasi: req.waktuKonfirmasi, sudahKembali: req.sudahKembali
+        items: updatedItems,
+        status: statusBaru,
+        petugasKonfirmasi,
+        waktuKonfirmasi,
+        sudahKembali: sudahKembaliBaru
       });
-    }catch(e){ console.error("Update konfirmasi Firestore gagal:", e); }
+    }catch(e){
+      console.error("Update konfirmasi Firestore gagal:", e);
+      alert("Gagal mengonfirmasi ke Firestore.");
+    }
   }
 };
 
@@ -3042,17 +2750,13 @@ window.konfirmasiPenerimaanAlatKotor = async function(reqId){
     createdAtMs: nowMs
   };
 
-  req.sudahKembali = true;
-  state.pengembalian.unshift(retRecord);
-  saveState();
-  refreshAllViews();
-
   try{
-    const docRef = await addDoc(collection(firebaseDb, "pengembalian_kotor"), { ...retRecord, createdAt: serverTimestamp() });
-    retRecord.docId = docRef.id;
-    saveState();
+    await addDoc(collection(firebaseDb, "pengembalian_kotor"), { ...retRecord, createdAt: serverTimestamp() });
     if(req.docId) await updateDoc(doc(firebaseDb, "permintaan_ruangan", req.docId), { sudahKembali: true });
-  }catch(e){ console.error("Simpan pengembalian_kotor ke Firestore gagal:", e); }
+  }catch(e){
+    console.error("Simpan pengembalian_kotor ke Firestore gagal:", e);
+    alert("Gagal menyimpan pengembalian ke Firestore.");
+  }
 };
 
 /* ===== MENU #3 CSSD: PROSES STERILISASI ===== */
@@ -3177,7 +2881,6 @@ window.tambahItemMasterSterilisasi = async function(kategori, namaAlat){
   }
   window.kategoriTerbuka[kat] = true;
   sinkronkanEntriesDenganKatalog();
-  saveState();
   renderAccordionSterilisasi();
 
   try{
@@ -3208,8 +2911,8 @@ window.handleTambahMasterDariForm = async function(){
   if(namaEl) namaEl.value = "";
   if(pesanEl){
     pesanEl.textContent = ok
-      ? `✓ "${namaAlat}" ditambahkan ke kategori ${kategori} & tersinkron ke Firestore.`
-      : `✓ "${namaAlat}" ditambahkan ke daftar lokal (cek koneksi Firestore jika belum tersinkron).`;
+      ? `✓ "${namaAlat}" ditambahkan ke kategori ${kategori} & tersinkron ke semua HP via Firestore.`
+      : `✗ Gagal sinkron ke Firestore. Periksa koneksi / Firestore Rules.`;
   }
 };
 
@@ -3247,22 +2950,20 @@ window.submitProsesSterilisasi = async function(e){
     createdAtMs: nowMs
   };
 
-  state.prosesCssd.unshift(newProc);
-  saveState();
-
   try{
-    const docRef = await addDoc(collection(firebaseDb, "proses_cssd"), { ...newProc, createdAt: serverTimestamp() });
-    const target = state.prosesCssd.find(x => x.id === newProc.id);
-    if(target) target.docId = docRef.id;
-    saveState();
-  }catch(err){ console.error("Gagal simpan proses_cssd ke Firestore:", err); }
+    await addDoc(collection(firebaseDb, "proses_cssd"), { ...newProc, createdAt: serverTimestamp() });
+  }catch(err){
+    console.error("Gagal simpan proses_cssd ke Firestore:", err);
+    alert("Gagal menyimpan ke Firestore.");
+    return;
+  }
 
   resetEntriesSterilisasi();
   renderAccordionSterilisasi();
   document.getElementById("sterilCatatanInput").value = "";
 
   const pesanEl = document.getElementById("pesanProsesCssd");
-  if(pesanEl) pesanEl.textContent = `✓ Tersimpan (${jenisSterilisasi}) oleh ${petugas} • ${jam} — masuk ke Laporan & Rekap.`;
+  if(pesanEl) pesanEl.textContent = `✓ Tersimpan ke Firestore (${jenisSterilisasi}) oleh ${petugas} • ${jam} — tampil di semua akun/HP.`;
 };
 
 /* ===== MASTER DATA ALAT & SET ===== */
@@ -3353,57 +3054,7 @@ window.renderKartuQrAdmin = function(){
   });
 };
 
-/* ===== LAPORAN & REKAP ===== */
-async function ambilDataPendukungTerpadu(matchPeriod){
-  const suhuList = [...(state.suhuLog || [])];
-  const mutuList = [...(state.mutuLog || [])];
-  const reuseList = [...(state.reuseLog || [])];
-
-  try{
-    const [sSnap, mSnap, rSnap] = await Promise.all([
-      getDocs(query(collection(firebaseDb, "monitoringLingkungan"), orderBy("createdAt", "desc"))),
-      getDocs(query(collection(firebaseDb, "mutuTindakLanjut"), orderBy("createdAt", "desc"))),
-      getDocs(query(collection(firebaseDb, "monitoringReuse"), orderBy("createdAt", "desc")))
-    ]);
-
-    const seenS = new Set(suhuList.map(x => `${x.tanggal}|${x.jam}|${x.area}|${x.suhu}|${x.kelembaban}`));
-    sSnap.forEach(d => {
-      const x = d.data();
-      const key = `${x.tanggal || ""}|${x.jam || ""}|${x.area || ""}|${x.suhu || ""}|${x.kelembaban || ""}`;
-      if(!seenS.has(key)){
-        seenS.add(key);
-        suhuList.push({ tanggal: x.tanggal || todayISO(), jam: x.jam || "", petugas: x.petugas || "-", area: x.area || "-", suhu: x.suhu || "-", kelembaban: x.kelembaban || "-", catatan: x.catatan || "" });
-      }
-    });
-
-    const seenM = new Set(mutuList.map(x => `${x.tanggal}|${x.jam}|${x.jenisTemuan}|${x.tindakanMasalah}`));
-    mSnap.forEach(d => {
-      const x = d.data();
-      const key = `${x.tanggal || ""}|${x.jam || ""}|${x.jenisTemuan || ""}|${x.tindakanMasalah || ""}`;
-      if(!seenM.has(key)){
-        seenM.add(key);
-        mutuList.push({ tanggal: x.tanggal || todayISO(), jam: x.jam || "", petugas: x.petugas || "-", jenisTemuan: x.jenisTemuan || "-", akarMasalah: x.akarMasalah || "-", tindakanMasalah: x.tindakanMasalah || "-", rencanaTindakan: x.rencanaTindakan || "-", catatan: x.catatan || "" });
-      }
-    });
-
-    const seenR = new Set(reuseList.map(x => `${x.tanggal}|${x.jam}|${x.ruang}|${x.kondisi}`));
-    rSnap.forEach(d => {
-      const x = d.data();
-      const key = `${x.tanggal || ""}|${x.jam || ""}|${x.ruang || ""}|${x.kondisi || ""}`;
-      if(!seenR.has(key)){
-        seenR.add(key);
-        reuseList.push({ tanggal: x.tanggal || todayISO(), jam: x.jam || "", petugas: x.petugas || "-", daftarAlat: Array.isArray(x.daftarAlat) ? x.daftarAlat : [], ruang: x.ruang || "-", kondisi: x.kondisi || "-", catatan: x.catatan || "" });
-      }
-    });
-  }catch(e){ console.warn("Ambil riwayat pendukung Firestore untuk rekap:", e); }
-
-  return {
-    suhu: suhuList.filter(matchPeriod),
-    mutu: mutuList.filter(matchPeriod),
-    reuse: reuseList.filter(matchPeriod)
-  };
-}
-
+/* ===== LAPORAN & REKAP (LANGSUNG DARI STATE FIRESTORE) ===== */
 function renderDiagramTerpilih(jenisDiagram, periode, data, jenisRekapan = "menyeluruh"){
   const { reqs, kotors, procs, suhu, mutu, reuse, rooms, totalKeluar, totalKembali } = data;
   const tinggiCount = procs.filter(p => p.jenisSterilisasi === "Suhu Tinggi").length;
@@ -3663,7 +3314,7 @@ function renderDiagramTerpilih(jenisDiagram, periode, data, jenisRekapan = "meny
   `;
 }
 
-document.getElementById("btnTampilkanRekap").onclick = async function(){
+function renderRekapTerpadu(){
   const jenisRekapan = document.getElementById("jenisRekapanSelect")?.value || "menyeluruh";
   const periode = document.getElementById("periodeLaporan").value;
   const jenisDiagram = document.getElementById("jenisDiagramRekap").value || "batang";
@@ -3675,7 +3326,9 @@ document.getElementById("btnTampilkanRekap").onclick = async function(){
   const reqs = (state.permintaan || []).filter(matchPeriod);
   const kotors = (state.pengembalian || []).filter(matchPeriod);
   const procs = (state.prosesCssd || []).filter(matchPeriod);
-  const { suhu, mutu, reuse } = await ambilDataPendukungTerpadu(matchPeriod);
+  const suhu = (state.suhuLog || []).filter(matchPeriod);
+  const mutu = (state.mutuLog || []).filter(matchPeriod);
+  const reuse = (state.reuseLog || []).filter(matchPeriod);
 
   const totalKeluar = reqs.reduce((s, r) => s + (r.items || []).reduce((a, b) => a + Number(b.jumlahDikonfirmasi ?? b.jumlahDiminta ?? 0), 0), 0);
   const totalKembali = kotors.reduce((s, k) => s + Number(k.jumlahKembali || 0), 0);
@@ -3782,7 +3435,7 @@ document.getElementById("btnTampilkanRekap").onclick = async function(){
   document.getElementById("hasilLaporan").innerHTML = `
     <div class="rekap-chart-card">
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #f3e4d0;padding-bottom:8px;flex-wrap:wrap;gap:8px;">
-        <div><strong style="color:#9a6736;">${judulRekapMap[jenisRekapan] || judulRekapMap.menyeluruh}</strong><div class="muted-ui">Periode: <strong>${periode}</strong> (${periode === "Harian" ? tglNow : nowPrefix})</div></div>
+        <div><strong style="color:#9a6736;">${judulRekapMap[jenisRekapan] || judulRekapMap.menyeluruh}</strong><div class="muted-ui">Periode: <strong>${periode}</strong> (${periode === "Harian" ? tglNow : nowPrefix}) • Sumber: <strong>Firestore</strong></div></div>
         <div class="muted-ui">PJ: <strong>${pj}</strong></div>
       </div>
       ${kpiHtml}
@@ -3796,11 +3449,13 @@ document.getElementById("btnTampilkanRekap").onclick = async function(){
       </div>
     </div>
   `;
-};
+}
+
+document.getElementById("btnTampilkanRekap").onclick = renderRekapTerpadu;
 
 document.getElementById("btnCetakRekap").onclick = function(){
   if(!document.getElementById("hasilLaporan").innerHTML.trim()){
-    document.getElementById("btnTampilkanRekap").click();
+    renderRekapTerpadu();
   }
   setTimeout(() => window.print(), 250);
 };
@@ -3976,11 +3631,11 @@ document.getElementById("tutupKartuQr").onclick = tutupSemuaSubmenuKeBeranda;
 document.getElementById("homeLaporan").onclick = () => {
   bukaSubmenuDariBeranda("isiLaporan");
   document.getElementById("pjLaporan").value = getNamaPetugasCssdAktif();
-  document.getElementById("btnTampilkanRekap").click();
+  renderRekapTerpadu();
 };
 document.getElementById("tutupLaporan").onclick = tutupSemuaSubmenuKeBeranda;
 
-/* ===== SIMPAN SUHU, MUTU, REUSE ===== */
+/* ===== SIMPAN SUHU, MUTU, REUSE LANGSUNG KE FIRESTORE ===== */
 document.getElementById("simpanSuhu").onclick = async function(){
   const tanggal = document.getElementById("tanggalSuhu").value;
   const jam = document.getElementById("jamSuhu").value;
@@ -3993,15 +3648,17 @@ document.getElementById("simpanSuhu").onclick = async function(){
     document.getElementById("pesanSuhu").innerText = "Lengkapi area, suhu, dan kelembaban.";
     return;
   }
+  if(!firebaseAuth.currentUser){
+    try { await signInAnonymously(firebaseAuth); } catch (_) {}
+  }
   const item = { tanggal, jam, petugas, area, suhu, kelembaban, catatan };
-  state.suhuLog.unshift(item);
-  saveState();
   try{
     await addDoc(collection(firebaseDb, "monitoringLingkungan"), { ...item, createdAt: serverTimestamp() });
-    document.getElementById("pesanSuhu").innerText = "Data monitoring suhu & kelembaban tersimpan (riwayat di Laporan & Rekap).";
+    document.getElementById("pesanSuhu").innerText = "Data monitoring suhu & kelembaban tersimpan ke Firestore.";
     document.getElementById("catatanSuhu").value = "";
   }catch(e){
-    document.getElementById("pesanSuhu").innerText = "Tersimpan lokal (cek izin Firestore jika belum tersinkron).";
+    console.error("Gagal simpan monitoringLingkungan:", e);
+    document.getElementById("pesanSuhu").innerText = "Gagal menyimpan ke Firestore. Periksa koneksi / Firestore Rules.";
   }
 };
 
@@ -4018,15 +3675,17 @@ document.getElementById("simpanMutu").onclick = async function(){
     document.getElementById("pesanMutu").innerText = "Lengkapi semua pilihan mutu & tindak lanjut.";
     return;
   }
+  if(!firebaseAuth.currentUser){
+    try { await signInAnonymously(firebaseAuth); } catch (_) {}
+  }
   const item = { tanggal, jam, petugas, jenisTemuan, akarMasalah, tindakanMasalah, rencanaTindakan, catatan };
-  state.mutuLog.unshift(item);
-  saveState();
   try{
     await addDoc(collection(firebaseDb, "mutuTindakLanjut"), { ...item, createdAt: serverTimestamp() });
-    document.getElementById("pesanMutu").innerText = "Data mutu & tindak lanjut tersimpan (riwayat di Laporan & Rekap).";
+    document.getElementById("pesanMutu").innerText = "Data mutu & tindak lanjut tersimpan ke Firestore.";
     document.getElementById("catatanMutu").value = "";
   }catch(e){
-    document.getElementById("pesanMutu").innerText = "Tersimpan lokal (cek izin Firestore jika belum tersinkron).";
+    console.error("Gagal simpan mutuTindakLanjut:", e);
+    document.getElementById("pesanMutu").innerText = "Gagal menyimpan ke Firestore. Periksa koneksi / Firestore Rules.";
   }
 };
 
@@ -4043,16 +3702,18 @@ document.getElementById("simpanReuse").onclick = async function(){
     document.getElementById("pesanReuse").innerText = "Lengkapi data monitoring reuse.";
     return;
   }
+  if(!firebaseAuth.currentUser){
+    try { await signInAnonymously(firebaseAuth); } catch (_) {}
+  }
   const item = { tanggal, jam, petugas, daftarAlat: [{ alat, jumlah }], ruang, kondisi, catatan };
-  state.reuseLog.unshift(item);
-  saveState();
   try{
     await addDoc(collection(firebaseDb, "monitoringReuse"), { ...item, createdAt: serverTimestamp() });
-    document.getElementById("pesanReuse").innerText = "Data monitoring reuse tersimpan (riwayat di Laporan & Rekap).";
+    document.getElementById("pesanReuse").innerText = "Data monitoring reuse tersimpan ke Firestore.";
     document.getElementById("jumlahReuse").value = "";
     document.getElementById("catatanReuse").value = "";
   }catch(e){
-    document.getElementById("pesanReuse").innerText = "Tersimpan lokal (cek izin Firestore jika belum tersinkron).";
+    console.error("Gagal simpan monitoringReuse:", e);
+    document.getElementById("pesanReuse").innerText = "Gagal menyimpan ke Firestore. Periksa koneksi / Firestore Rules.";
   }
 };
 
