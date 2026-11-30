@@ -504,16 +504,15 @@ input{
 .steril-selected-item:last-child{margin-bottom:0;}
 
 .master-add-box{
-  margin-top:12px;
-  background:#f0f9f5;
-  border:1px dashed #0f766e;
+  background:#fffaf2;
+  border:1px dashed #d99552;
   border-radius:12px;
   padding:12px;
 }
 .master-add-title{
   font-size:12px;
   font-weight:800;
-  color:#115e59;
+  color:#805a37;
   margin-bottom:8px;
 }
 .master-add-grid{
@@ -526,10 +525,10 @@ input{
   width:100%;
   height:40px;
   padding:8px 10px;
-  border:1px solid #c9dfd6;
+  border:1px solid #edd4b4;
   border-radius:10px;
   background:#ffffff;
-  color:#17201d;
+  color:#65482f;
   font-size:13px;
   font-weight:600;
 }
@@ -1412,24 +1411,6 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
                   <div class="muted-ui">Belum ada item diisi. Klik kategori di atas lalu atur jumlah <strong>- / +</strong> pada item yang disterilkan.</div>
                 </div>
               </div>
-
-              <div class="master-add-box">
-                <div class="master-add-title">☁️ Tambah Alat / Set Baru (Otomatis Sinkron Semua HP via Firestore)</div>
-                <div class="master-add-grid">
-                  <select id="newMasterKategoriSelect" class="master-add-select">
-                    <option value="Kassa">1. Kassa</option>
-                    <option value="Linen">2. Linen</option>
-                    <option value="Instrumen OKA">3. Instrumen OKA</option>
-                    <option value="Instrumen Ruangan">4. Instrumen Ruangan</option>
-                    <option value="REUSE">5. REUSE</option>
-                    <option value="Poli">6. Poli</option>
-                    <option value="Lainnya" selected>7. Lainnya</option>
-                  </select>
-                  <input type="text" id="newMasterNamaInput" placeholder="Nama alat / set baru..." style="height:40px;padding:8px 10px;border-radius:10px;border:1px solid #c9dfd6;background:#fff;">
-                  <button type="button" class="btn-ui btn-ui-primary" style="height:40px;" onclick="handleTambahMasterDariForm()">+ Simpan Master</button>
-                </div>
-                <div id="pesanMasterKatalog" style="margin-top:6px;font-size:12px;font-weight:700;color:#115e59;"></div>
-              </div>
             </div>
           </div>
 
@@ -1565,6 +1546,27 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
 
     <div id="isiMaster" style="display:none;">
       <h3>🗂️ Master Data Alat &amp; Set</h3>
+
+      <div class="master-box">
+        <div class="master-add-box">
+          <div class="master-add-title">☁️ Tambah Alat / Set Baru (Otomatis Sinkron Semua HP via Firestore)</div>
+          <div class="master-add-grid">
+            <select id="newMasterKategoriSelect" class="master-add-select">
+              <option value="Kassa">1. Kassa</option>
+              <option value="Linen">2. Linen</option>
+              <option value="Instrumen OKA">3. Instrumen OKA</option>
+              <option value="Instrumen Ruangan">4. Instrumen Ruangan</option>
+              <option value="REUSE">5. REUSE</option>
+              <option value="Poli">6. Poli</option>
+              <option value="Lainnya" selected>7. Lainnya</option>
+            </select>
+            <input type="text" id="newMasterNamaInput" placeholder="Nama alat / set baru..." style="height:40px;padding:8px 10px;border-radius:10px;border:1px solid #edd4b4;background:#fff;">
+            <button type="button" class="btn-ui" style="height:40px;background:#d99552;color:#fff;" onclick="handleTambahMasterDariForm()">+ Simpan Master</button>
+          </div>
+          <div id="pesanMasterKatalog" style="margin-top:6px;font-size:12px;font-weight:700;color:#9a6736;"></div>
+        </div>
+      </div>
+
       <div class="master-box">
         <div class="master-kat-tabs">
           <button type="button" class="master-kat-btn active" id="tabKatOka" onclick="pilihKategoriInventarisCssd('OKA')">🏥 SET INSTRUMEN OKA</button>
@@ -3654,7 +3656,7 @@ function renderAccordionSterilisasi(){
                 </div>
               `;
             }).join("")
-          : `<div class="muted-ui" style="padding:6px 4px;">Belum ada item di kategori ${label}. Tambah lewat form Master di bawah.</div>`)
+          : `<div class="muted-ui" style="padding:6px 4px;">Belum ada item di kategori ${label}. Tambah lewat Master Data Alat &amp; Set.</div>`)
       : "";
 
     return `
@@ -4870,8 +4872,10 @@ document.getElementById("homeLogoutBtn").onclick = function(){
   document.getElementById("login").style.display = "flex";
   document.getElementById("user").value = "";
   pass.value = "";
+  msg.innerText = "";
 };
 
+/* ===== BINDING TOMBOL MENU CSSD ===== */
 document.getElementById("homePermintaanCssd").onclick = function(){
   bukaSubmenuDariBeranda("isiPermintaanCssd");
   renderPermintaanCssd();
@@ -4886,33 +4890,33 @@ document.getElementById("tutupPenerimaan").onclick = tutupSemuaSubmenuKeBeranda;
 
 document.getElementById("homeProsesCssd").onclick = function(){
   bukaSubmenuDariBeranda("isiProsesCssd");
-  renderLogProsesCssd();
+  initFormSterilisasi();
 };
 document.getElementById("tutupProsesCssd").onclick = tutupSemuaSubmenuKeBeranda;
 
 document.getElementById("homeSuhu").onclick = function(){
   bukaSubmenuDariBeranda("isiSuhu");
-  const t = new Date();
+  const now = new Date();
   document.getElementById("tanggalSuhu").value = todayISO();
-  document.getElementById("jamSuhu").value = `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
+  document.getElementById("jamSuhu").value = now.toTimeString().slice(0, 5);
   document.getElementById("petugasSuhu").value = getNamaPetugasCssdAktif();
 };
 document.getElementById("tutupSuhu").onclick = tutupSemuaSubmenuKeBeranda;
 
 document.getElementById("homeMutu").onclick = function(){
   bukaSubmenuDariBeranda("isiMutu");
-  const t = new Date();
+  const now = new Date();
   document.getElementById("tanggalMutu").value = todayISO();
-  document.getElementById("jamMutu").value = `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
+  document.getElementById("jamMutu").value = now.toTimeString().slice(0, 5);
   document.getElementById("petugasMutu").value = getNamaPetugasCssdAktif();
 };
 document.getElementById("tutupMutu").onclick = tutupSemuaSubmenuKeBeranda;
 
 document.getElementById("homeReuse").onclick = function(){
   bukaSubmenuDariBeranda("isiReuse");
-  const t = new Date();
+  const now = new Date();
   document.getElementById("tanggalReuse").value = todayISO();
-  document.getElementById("jamReuse").value = `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
+  document.getElementById("jamReuse").value = now.toTimeString().slice(0, 5);
   document.getElementById("petugasReuse").value = getNamaPetugasCssdAktif();
 };
 document.getElementById("tutupReuse").onclick = tutupSemuaSubmenuKeBeranda;
@@ -4931,92 +4935,90 @@ document.getElementById("tutupKartuQr").onclick = tutupSemuaSubmenuKeBeranda;
 
 document.getElementById("homeLaporan").onclick = function(){
   bukaSubmenuDariBeranda("isiLaporan");
+  document.getElementById("pjLaporan").value = getNamaPetugasCssdAktif();
   document.getElementById("btnTampilkanRekap").click();
 };
 document.getElementById("tutupLaporan").onclick = tutupSemuaSubmenuKeBeranda;
 
+/* ===== SIMPAN SUHU, MUTU, REUSE KE FIRESTORE + STATE LOKAL ===== */
 document.getElementById("simpanSuhu").onclick = async function(){
-  const entry = {
-    tanggal: document.getElementById("tanggalSuhu").value || todayISO(),
-    jam: document.getElementById("jamSuhu").value || nowJamWib(),
-    petugas: document.getElementById("petugasSuhu").value || getNamaPetugasCssdAktif(),
-    area: document.getElementById("areaSuhu").value,
-    suhu: document.getElementById("nilaiSuhu").value,
-    kelembaban: document.getElementById("kelembabanSuhu").value,
-    catatan: document.getElementById("catatanSuhu").value.trim()
-  };
-  if(!entry.area || !entry.suhu || !entry.kelembaban){
+  const tanggal = document.getElementById("tanggalSuhu").value;
+  const jam = document.getElementById("jamSuhu").value;
+  const area = document.getElementById("areaSuhu").value;
+  const suhu = document.getElementById("nilaiSuhu").value;
+  const kelembaban = document.getElementById("kelembabanSuhu").value;
+  const catatan = document.getElementById("catatanSuhu").value.trim();
+  const petugas = document.getElementById("petugasSuhu").value || getNamaPetugasCssdAktif();
+  if(!area || !suhu || !kelembaban){
     document.getElementById("pesanSuhu").innerText = "Lengkapi area, suhu, dan kelembaban.";
     return;
   }
-  state.suhuLog.unshift(entry);
+  const item = { tanggal, jam, petugas, area, suhu, kelembaban, catatan };
+  state.suhuLog.unshift(item);
   saveState();
-  try { await addDoc(collection(firebaseDb, "monitoringLingkungan"), { ...entry, createdAt: serverTimestamp() }); } catch(e){}
-  document.getElementById("pesanSuhu").innerText = "✓ Tersimpan ke Laporan & Rekap.";
-  document.getElementById("areaSuhu").value = "";
-  document.getElementById("nilaiSuhu").value = "";
-  document.getElementById("kelembabanSuhu").value = "";
-  document.getElementById("catatanSuhu").value = "";
+  try{
+    await addDoc(collection(firebaseDb, "monitoringLingkungan"), { ...item, createdAt: serverTimestamp() });
+    document.getElementById("pesanSuhu").innerText = "Data monitoring suhu & kelembaban tersimpan (riwayat di Laporan & Rekap).";
+    document.getElementById("catatanSuhu").value = "";
+  }catch(e){
+    document.getElementById("pesanSuhu").innerText = "Tersimpan lokal (cek izin Firestore jika belum tersinkron).";
+  }
 };
 
 document.getElementById("simpanMutu").onclick = async function(){
-  const entry = {
-    tanggal: document.getElementById("tanggalMutu").value || todayISO(),
-    jam: document.getElementById("jamMutu").value || nowJamWib(),
-    petugas: document.getElementById("petugasMutu").value || getNamaPetugasCssdAktif(),
-    jenisTemuan: document.getElementById("jenisTemuanMutu").value,
-    akarMasalah: document.getElementById("akarMasalahMutu").value,
-    tindakanMasalah: document.getElementById("tindakanMasalahMutu").value,
-    rencanaTindakan: document.getElementById("rencanaTindakanMutu").value,
-    catatan: document.getElementById("catatanMutu").value.trim()
-  };
-  if(!entry.jenisTemuan || !entry.akarMasalah || !entry.tindakanMasalah || !entry.rencanaTindakan){
-    document.getElementById("pesanMutu").innerText = "Lengkapi temuan, akar masalah, tindakan, dan rencana tindakan.";
+  const tanggal = document.getElementById("tanggalMutu").value;
+  const jam = document.getElementById("jamMutu").value;
+  const jenisTemuan = document.getElementById("jenisTemuanMutu").value;
+  const akarMasalah = document.getElementById("akarMasalahMutu").value;
+  const tindakanMasalah = document.getElementById("tindakanMasalahMutu").value;
+  const rencanaTindakan = document.getElementById("rencanaTindakanMutu").value;
+  const catatan = document.getElementById("catatanMutu").value.trim();
+  const petugas = document.getElementById("petugasMutu").value || getNamaPetugasCssdAktif();
+  if(!jenisTemuan || !akarMasalah || !tindakanMasalah || !rencanaTindakan){
+    document.getElementById("pesanMutu").innerText = "Lengkapi semua pilihan mutu & tindak lanjut.";
     return;
   }
-  state.mutuLog.unshift(entry);
+  const item = { tanggal, jam, petugas, jenisTemuan, akarMasalah, tindakanMasalah, rencanaTindakan, catatan };
+  state.mutuLog.unshift(item);
   saveState();
-  try { await addDoc(collection(firebaseDb, "mutuTindakLanjut"), { ...entry, createdAt: serverTimestamp() }); } catch(e){}
-  document.getElementById("pesanMutu").innerText = "✓ Tersimpan ke Laporan & Rekap.";
-  document.getElementById("jenisTemuanMutu").value = "";
-  document.getElementById("akarMasalahMutu").value = "";
-  document.getElementById("tindakanMasalahMutu").value = "";
-  document.getElementById("rencanaTindakanMutu").value = "";
-  document.getElementById("catatanMutu").value = "";
+  try{
+    await addDoc(collection(firebaseDb, "mutuTindakLanjut"), { ...item, createdAt: serverTimestamp() });
+    document.getElementById("pesanMutu").innerText = "Data mutu & tindak lanjut tersimpan (riwayat di Laporan & Rekap).";
+    document.getElementById("catatanMutu").value = "";
+  }catch(e){
+    document.getElementById("pesanMutu").innerText = "Tersimpan lokal (cek izin Firestore jika belum tersinkron).";
+  }
 };
 
 document.getElementById("simpanReuse").onclick = async function(){
+  const tanggal = document.getElementById("tanggalReuse").value;
+  const jam = document.getElementById("jamReuse").value;
   const alat = document.getElementById("alatReuse").value;
-  const jumlah = Number(document.getElementById("jumlahReuse").value || 1);
+  const jumlah = Number(document.getElementById("jumlahReuse").value);
   const ruang = document.getElementById("ruangReuse").value;
   const kondisi = document.getElementById("kondisiReuse").value;
-  if(!alat || !ruang || !kondisi){
-    document.getElementById("pesanReuse").innerText = "Lengkapi nama alat, unit/ruangan, dan kondisi.";
+  const catatan = document.getElementById("catatanReuse").value.trim();
+  const petugas = document.getElementById("petugasReuse").value || getNamaPetugasCssdAktif();
+  if(!alat || !jumlah || !ruang || !kondisi){
+    document.getElementById("pesanReuse").innerText = "Lengkapi data monitoring reuse.";
     return;
   }
-  const entry = {
-    tanggal: document.getElementById("tanggalReuse").value || todayISO(),
-    jam: document.getElementById("jamReuse").value || nowJamWib(),
-    petugas: document.getElementById("petugasReuse").value || getNamaPetugasCssdAktif(),
-    daftarAlat: [{ alat, jumlah }],
-    ruang,
-    kondisi,
-    catatan: document.getElementById("catatanReuse").value.trim()
-  };
-  state.reuseLog.unshift(entry);
+  const item = { tanggal, jam, petugas, daftarAlat: [{ alat, jumlah }], ruang, kondisi, catatan };
+  state.reuseLog.unshift(item);
   saveState();
-  try { await addDoc(collection(firebaseDb, "monitoringReuse"), { ...entry, createdAt: serverTimestamp() }); } catch(e){}
-  document.getElementById("pesanReuse").innerText = "✓ Tersimpan ke Laporan & Rekap.";
-  document.getElementById("alatReuse").value = "";
-  document.getElementById("jumlahReuse").value = "";
-  document.getElementById("ruangReuse").value = "";
-  document.getElementById("kondisiReuse").value = "";
-  document.getElementById("catatanReuse").value = "";
+  try{
+    await addDoc(collection(firebaseDb, "monitoringReuse"), { ...item, createdAt: serverTimestamp() });
+    document.getElementById("pesanReuse").innerText = "Data monitoring reuse tersimpan (riwayat di Laporan & Rekap).";
+    document.getElementById("jumlahReuse").value = "";
+    document.getElementById("catatanReuse").value = "";
+  }catch(e){
+    document.getElementById("pesanReuse").innerText = "Tersimpan lokal (cek izin Firestore jika belum tersinkron).";
+  }
 };
 
-if(!cekAutoLoginQrSaatMuat()){
-  refreshAllViews();
-}
+attachRealtimeListeners();
+cekAutoLoginQrSaatMuat();
+refreshAllViews();
 </script>
 
 </body>
