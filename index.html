@@ -3994,32 +3994,41 @@ document.getElementById("btnExportCsvRekap").onclick = function(){
   if(jenisRekapan === "menyeluruh" || jenisRekapan === "permintaan"){
     (state.permintaan || []).forEach(r => {
       const infoPenerima = r.petugasPenerima ? `Penerima: ${r.petugasPenerima}` : "";
-      const gabungCatatan = [r.catatan || "", infoPenerima].filter(Boolean).join(" | ");
-      (r.items || []).forEach(it => lines.push(["Permintaan", r.tanggal, r.jam, r.unit, `${it.namaAlat} (${r.status || ""})`, Number(it.jumlahDikonfirmasi ?? it.jumlahDiminta ?? 0), r.pemohon || "", gabungCatatan].map(csvEscape).join(",")));
+      const gabungCatatan = [r.catatan, infoPenerima].filter(Boolean).join(" • ");
+      (r.items || []).forEach(it => {
+        lines.push(["Permintaan", r.tanggal, r.jam, r.unit, it.namaAlat, Number(it.jumlahDikonfirmasi ?? it.jumlahDiminta ?? 0), r.pemohon || r.petugasKonfirmasi || "-", gabungCatatan].map(csvEscape).join(","));
+      });
     });
   }
   if(jenisRekapan === "menyeluruh" || jenisRekapan === "penerimaan"){
-    (state.pengembalian || []).forEach(k => lines.push(["Penerimaan Kotor", k.tanggal, k.jam, k.unit, k.ringkasanAlat || k.namaAlat, k.jumlahKembali, k.petugasCssd || "", k.selisih || k.catatan || ""].map(csvEscape).join(",")));
+    (state.pengembalian || []).forEach(k => {
+      const infoPenerima = k.petugasPenerimaRef ? `Penerima: ${k.petugasPenerimaRef}` : "";
+      const gabungCatatan = [k.catatan, infoPenerima].filter(Boolean).join(" • ");
+      lines.push(["Alat Kotor Masuk", k.tanggal, k.jam, k.unit, k.ringkasanAlat || k.namaAlat, k.jumlahKembali, k.petugasCssd, gabungCatatan].map(csvEscape).join(","));
+    });
   }
   if(jenisRekapan === "menyeluruh" || jenisRekapan === "proses"){
     (state.prosesCssd || []).forEach(p => {
-      const ringkas = Array.isArray(p.items) && p.items.length ? p.items.map(it => `${it.namaAlat} (${it.jumlah})`).join("; ") : (p.verifikasi || "");
-      lines.push(["Proses Sterilisasi", p.tanggal, p.jam, "CSSD", `${p.jenisSterilisasi} - ${ringkas}`, p.items?.length || 1, p.petugasCssd, p.catatan || ""].map(csvEscape).join(","));
+      const ringkas = Array.isArray(p.items) && p.items.length ? p.items.map(it => `${it.kategori ? `[${it.kategori}] ` : ""}${it.namaAlat} (${it.jumlah})`).join("; ") : (p.verifikasi || "-");
+      const totalUnit = Array.isArray(p.items) && p.items.length ? p.items.reduce((a, b) => a + Number(b.jumlah || 0), 0) : 1;
+      lines.push(["Proses Sterilisasi", p.tanggal, p.jam, "CSSD", `${p.jenisSterilisasi || ""} - ${ringkas}`, totalUnit, p.petugasCssd || "-", p.catatan || ""].map(csvEscape).join(","));
     });
   }
   if(jenisRekapan === "menyeluruh" || jenisRekapan === "suhu"){
-    (state.suhuLog || []).forEach(s => lines.push(["Suhu & Kelembaban", s.tanggal, s.jam, s.area, `Suhu ${s.suhu}`, s.kelembaban, s.petugas, s.catatan || ""].map(csvEscape).join(",")));
+    (state.suhuLog || []).forEach(s => {
+      lines.push(["Suhu & Kelembaban", s.tanggal, s.jam, s.area, `Suhu ${s.suhu} | RH ${s.kelembaban}`, 1, s.petugas, s.catatan].map(csvEscape).join(","));
+    });
   }
   if(jenisRekapan === "menyeluruh" || jenisRekapan === "mutu"){
-    (state.mutuLog || []).forEach(m => lines.push(["Mutu & Tindak Lanjut", m.tanggal, m.jam, "CSSD", `${m.jenisTemuan} (${m.akarMasalah})`, m.tindakanMasalah, m.petugas, `${m.rencanaTindakan} - ${m.catatan || ""}`].map(csvEscape).join(",")));
+    (state.mutuLog || []).forEach(m => {
+      lines.push(["Mutu & Tindak Lanjut", m.tanggal, m.jam, "CSSD", `${m.jenisTemuan} (${m.akarMasalah})`, 1, m.petugas, `${m.tindakanMasalah} | ${m.rencanaTindakan} | ${m.catatan}`].map(csvEscape).join(","));
+    });
   }
   if(jenisRekapan === "menyeluruh" || jenisRekapan === "reuse"){
     (state.reuseLog || []).forEach(u => {
-      const idText = u.identitas?.alat ? `${u.identitas.alat} (${u.identitas.unit || u.ruang || "-"})` : u.ruang;
-      const poinText = Array.isArray(u.ringkasan7Poin) && u.ringkasan7Poin.length
-        ? u.ringkasan7Poin.map(p => `${p.judul}: ${p.pilihan}${p.catatan ? ` [${p.catatan}]` : ""}`).join(" | ")
-        : (Array.isArray(u.daftarAlat) ? u.daftarAlat.map(a => `${a.alat}:${a.jumlah}`).join("; ") : "");
-      lines.push(["Monitoring CSSD", u.tanggal, u.jam, idText, u.statusKartu || u.kondisi, poinText, u.petugas, u.catatan || ""].map(csvEscape).join(","));
+      const idText = u.identitas?.alat ? `${u.identitas.alat}${u.identitas.unit ? ` (${u.identitas.unit})` : ""}${u.identitas.reuse ? ` · ${u.identitas.reuse}` : ""}${u.identitas.mesinLot ? ` · ${u.identitas.mesinLot}` : ""}` : (u.ruang || "CSSD");
+      const detailText = Array.isArray(u.ringkasan7Poin) && u.ringkasan7Poin.length ? u.ringkasan7Poin.map(p => `${p.judul}: ${p.pilihan}${p.catatan ? ` [${p.catatan}]` : ""}`).join(" | ") : (Array.isArray(u.daftarAlat) && u.daftarAlat.length ? u.daftarAlat.map(a => `${a.alat} (${a.jumlah})`).join("; ") : (u.kondisi || "-"));
+      lines.push(["Monitoring CSSD", u.tanggal, u.jam, idText, `${u.statusKartu || u.kondisi || "Aman"} - ${detailText}`, 1, u.petugas, u.catatan || ""].map(csvEscape).join(","));
     });
   }
 
@@ -4034,22 +4043,123 @@ document.getElementById("btnExportCsvRekap").onclick = function(){
 
 /* ===== REFRESH SEMUA TAMPILAN ===== */
 function refreshAllViews(){
-  renderPermintaanCssd();
-  renderPenerimaanAlatKotor();
+  const pendingCount = (state.permintaan || []).filter(p => {
+    const s = String(p.status || "");
+    return !s.includes("Terkonfirmasi") && !s.includes("Disetujui Sebagian") && !s.includes("Stok Tidak Tersedia");
+  }).length;
+  const kotorCount = (state.permintaan || []).filter(p => {
+    if(p.sudahKembali) return false;
+    const s = String(p.status || "");
+    const sudahDikonfirmasi = s.includes("Terkonfirmasi") || s.includes("Disetujui Sebagian") || s.includes("Stok Tidak Tersedia");
+    if(!sudahDikonfirmasi) return false;
+    return (p.items || []).reduce((sum, it) => sum + Number(it.jumlahDikonfirmasi ?? it.jumlahDiminta ?? 0), 0) > 0;
+  }).length;
+
+  const b1 = document.getElementById("badgePermintaanCssd");
+  if(b1) b1.textContent = pendingCount;
+  const b2 = document.getElementById("badgeKotorCssd");
+  if(b2) b2.textContent = kotorCount;
+
   if(currentSession?.type === "ruangan"){
-    renderStatusRuangan();
+    const activeCount = (state.permintaan || []).filter(req => {
+      if(req.unit !== currentSession.unit) return false;
+      const adaSelisihAktif = getAlertAktifRuangan(req.unit).some(alert => alert.reqIdRef === req.id);
+      return !req.sudahKembali || adaSelisihAktif;
+    }).length;
+    const br = document.getElementById("badgeCountRuangan");
+    if(br) br.textContent = activeCount;
     renderPeringatanRuangan(currentSession.unit);
+    if(document.getElementById("panelR_Status")?.style.display === "block") renderStatusRuangan();
   }
+  if(document.getElementById("isiPermintaanCssd")?.style.display === "block") renderPermintaanCssd();
+  if(document.getElementById("isiPenerimaan")?.style.display === "block") renderPenerimaanAlatKotor();
 }
 
-/* ===== SIMPAN KE FIRESTORE (SUHU, MUTU, MONITORING CSSD) ===== */
-function setDefaultDateTime(dateId, timeId){
-  const now = new Date();
-  const dEl = document.getElementById(dateId);
-  const tEl = document.getElementById(timeId);
-  if(dEl && !dEl.value) dEl.value = todayISO();
-  if(tEl && !tEl.value) tEl.value = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+/* ===== AKUN & LOGIN CSSD ===== */
+const daftarAkun = [
+  { username: "handri", password: "CSSD-01", nama: "Handri", role: "admin" },
+  { username: "dudung", password: "CSSD-02", nama: "Dudung", role: "admin" },
+  { username: "helmi",  password: "CSSD-03", nama: "Helmi",  role: "admin" },
+  { username: "wahyu",  password: "CSSD-04", nama: "Wahyu",  role: "pelaksana" },
+  { username: "nanan",  password: "CSSD-05", nama: "Nanan",  role: "pelaksana" },
+  { username: "dedi",   password: "CSSD-06", nama: "Dedi",   role: "pelaksana" },
+  { username: "difto",  password: "CSSD-07", nama: "Difto",  role: "pelaksana" },
+  { username: "deva",   password: "CSSD-08", nama: "Deva",   role: "pelaksana" },
+  { username: "enden",  password: "CSSD-09", nama: "Enden",  role: "pelaksana" },
+  { username: "dwi",    password: "CSSD-10", nama: "Dwi",    role: "pelaksana" },
+  { username: "yana",   password: "CSSD-11", nama: "Yana",   role: "pelaksana" }
+];
+
+const form = document.getElementById("form");
+const userInput = document.getElementById("user");
+const passInput = document.getElementById("pass");
+const showBtn = document.getElementById("show");
+const msg = document.getElementById("msg");
+const loginSection = document.getElementById("login");
+const dashboardSection = document.getElementById("dashboard");
+const homeWelcome = document.getElementById("homeWelcome");
+const pjLaporan = document.getElementById("pjLaporan");
+const homeLogoutBtn = document.getElementById("homeLogoutBtn");
+
+showBtn.onclick = () => {
+  const isPass = passInput.type === "password";
+  passInput.type = isPass ? "text" : "password";
+  showBtn.textContent = isPass ? "Sembunyi" : "Lihat";
+};
+
+function bukaDashboardCssd(akun){
+  penggunaAktif = akun;
+  petugasMonitoringCustom = "";
+  currentSession = { type: "cssd", username: akun.username, nama: akun.nama, role: akun.role };
+  writeSession("cssd_session", JSON.stringify(currentSession));
+  perbaruiJamTanggalRealtime();
+  loginSection.style.display = "none";
+  document.getElementById("workspaceRuangan").style.display = "none";
+  dashboardSection.style.display = "block";
+  tutupSemuaSubmenuKeBeranda();
+  homeWelcome.textContent = `Selamat Datang, ${akun.nama} 👋`;
+  pjLaporan.value = akun.nama;
+  refreshAllViews();
 }
+
+function cekSesiCssdSaatMuat(){
+  const saved = readSession("cssd_session");
+  if(!saved) return false;
+  try{
+    const parsed = JSON.parse(saved);
+    if(parsed?.type === "cssd" && parsed.username){
+      const akunCocok = daftarAkun.find(a => a.username === parsed.username);
+      if(akunCocok){ bukaDashboardCssd(akunCocok); return true; }
+    }
+  }catch(e){}
+  return false;
+}
+
+form.onsubmit = (e) => {
+  e.preventDefault();
+  const u = userInput.value.trim().toLowerCase();
+  const p = passInput.value.trim();
+  const akun = daftarAkun.find(a => a.username === u && a.password === p);
+
+  if(!akun){
+    msg.textContent = "Username atau kata sandi salah.";
+    return;
+  }
+  msg.textContent = "";
+  form.reset();
+  bukaDashboardCssd(akun);
+};
+
+homeLogoutBtn.onclick = () => {
+  removeSession("cssd_session");
+  currentSession = null;
+  penggunaAktif = null;
+  petugasMonitoringCustom = "";
+  tutupSemuaSubmenuKeBeranda();
+  dashboardSection.style.display = "none";
+  loginSection.style.display = "flex";
+  msg.textContent = "";
+};
 
 document.getElementById("homePermintaanCssd").onclick = () => {
   bukaSubmenuDariBeranda("isiPermintaanCssd");
@@ -4071,72 +4181,19 @@ document.getElementById("tutupProsesCssd").onclick = tutupSemuaSubmenuKeBeranda;
 
 document.getElementById("homeSuhu").onclick = () => {
   bukaSubmenuDariBeranda("isiSuhu");
-  setDefaultDateTime("tanggalSuhu", "jamSuhu");
+  document.getElementById("tanggalSuhu").value = todayISO();
+  document.getElementById("jamSuhu").value = new Date().toTimeString().slice(0, 5);
   document.getElementById("petugasSuhu").value = getNamaPetugasCssdAktif();
 };
 document.getElementById("tutupSuhu").onclick = tutupSemuaSubmenuKeBeranda;
 
-document.getElementById("simpanSuhu").onclick = async function(){
-  const payload = {
-    tanggal: document.getElementById("tanggalSuhu").value,
-    jam: document.getElementById("jamSuhu").value,
-    petugas: document.getElementById("petugasSuhu").value || getNamaPetugasCssdAktif(),
-    area: document.getElementById("areaSuhu").value,
-    suhu: document.getElementById("nilaiSuhu").value,
-    kelembaban: document.getElementById("kelembabanSuhu").value,
-    catatan: document.getElementById("catatanSuhu").value.trim(),
-    createdAt: serverTimestamp()
-  };
-  if(!payload.tanggal || !payload.jam || !payload.area || !payload.suhu || !payload.kelembaban){
-    document.getElementById("pesanSuhu").textContent = "Lengkapi tanggal, jam, area, suhu, dan kelembaban.";
-    return;
-  }
-  if(!firebaseAuth.currentUser){
-    try { await signInAnonymously(firebaseAuth); } catch (_) {}
-  }
-  try{
-    await addDoc(collection(firebaseDb, "monitoringLingkungan"), payload);
-    document.getElementById("pesanSuhu").textContent = "✓ Tersimpan ke Firestore & masuk ke Laporan & Rekap.";
-    document.getElementById("catatanSuhu").value = "";
-  }catch(e){
-    document.getElementById("pesanSuhu").textContent = "✗ Gagal simpan ke Firestore.";
-  }
-};
-
 document.getElementById("homeMutu").onclick = () => {
   bukaSubmenuDariBeranda("isiMutu");
-  setDefaultDateTime("tanggalMutu", "jamMutu");
+  document.getElementById("tanggalMutu").value = todayISO();
+  document.getElementById("jamMutu").value = new Date().toTimeString().slice(0, 5);
   document.getElementById("petugasMutu").value = getNamaPetugasCssdAktif();
 };
 document.getElementById("tutupMutu").onclick = tutupSemuaSubmenuKeBeranda;
-
-document.getElementById("simpanMutu").onclick = async function(){
-  const payload = {
-    tanggal: document.getElementById("tanggalMutu").value,
-    jam: document.getElementById("jamMutu").value,
-    petugas: document.getElementById("petugasMutu").value || getNamaPetugasCssdAktif(),
-    jenisTemuan: document.getElementById("jenisTemuanMutu").value,
-    akarMasalah: document.getElementById("akarMasalahMutu").value,
-    tindakanMasalah: document.getElementById("tindakanMasalahMutu").value,
-    rencanaTindakan: document.getElementById("rencanaTindakanMutu").value,
-    catatan: document.getElementById("catatanMutu").value.trim(),
-    createdAt: serverTimestamp()
-  };
-  if(!payload.tanggal || !payload.jam || !payload.jenisTemuan || !payload.akarMasalah || !payload.tindakanMasalah || !payload.rencanaTindakan){
-    document.getElementById("pesanMutu").textContent = "Lengkapi semua field mutu & tindak lanjut.";
-    return;
-  }
-  if(!firebaseAuth.currentUser){
-    try { await signInAnonymously(firebaseAuth); } catch (_) {}
-  }
-  try{
-    await addDoc(collection(firebaseDb, "mutuTindakLanjut"), payload);
-    document.getElementById("pesanMutu").textContent = "✓ Tersimpan ke Firestore & masuk ke Laporan & Rekap.";
-    document.getElementById("catatanMutu").value = "";
-  }catch(e){
-    document.getElementById("pesanMutu").textContent = "✗ Gagal simpan ke Firestore.";
-  }
-};
 
 document.getElementById("homeReuse").onclick = () => {
   bukaSubmenuDariBeranda("isiReuse");
@@ -4145,79 +4202,9 @@ document.getElementById("homeReuse").onclick = () => {
 };
 document.getElementById("tutupReuse").onclick = tutupSemuaSubmenuKeBeranda;
 
-document.getElementById("simpanReuse").onclick = async function(){
-  evaluasiMonitoringCssd();
-  const now = new Date();
-  const tglStr = todayISO();
-  const jamStr = nowJamWib();
-  const jamSingkat = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-  const petugas = getNamaPetugasCssdAktif();
-
-  const identitas = {
-    alat: (document.getElementById("monIdAlat")?.value || "").trim(),
-    unit: (document.getElementById("monIdUnit")?.value || "").trim(),
-    reuse: (document.getElementById("monIdReuse")?.value || "").trim(),
-    mesinLot: (document.getElementById("monIdMesinLot")?.value || "").trim()
-  };
-
-  const judulPoin = {
-    1: "Penerimaan & Dekontaminasi",
-    2: "Pengemasan & Kelayakan Alat",
-    3: "Proses Sterilisasi",
-    4: "Reuse Alat Medis",
-    5: "Masa Berlaku & Distribusi",
-    6: "Peralatan & Kalibrasi",
-    7: "Logistik & Bahan Operasional"
-  };
-
-  const ringkasan7Poin = [];
-  const catatanGabungan = [];
-
-  for(let step = 1; step <= 7; step++){
-    const selects = [...document.querySelectorAll(`.mon-cssd-select[data-mon-step="${step}"]`)];
-    const labels = selects.map(s => s.options[s.selectedIndex]?.getAttribute("data-label") || s.options[s.selectedIndex]?.text || "").filter(Boolean);
-    const noteEl = document.getElementById(`monNote-${step}`);
-    let note = (noteEl?.value || "").trim();
-    if(step === 5){
-      const expVal = (document.getElementById("monExpDate")?.value || "").trim();
-      if(expVal) note = `Exp: ${expVal}${note ? ` · ${note}` : ""}`;
-    }
-    ringkasan7Poin.push({ step, judul: judulPoin[step], pilihan: labels.join(" / "), catatan: note });
-    if(note) catatanGabungan.push(`${judulPoin[step]}: ${note}`);
-  }
-
-  const statusKartu = document.getElementById("monOverallBadge")?.textContent || "Aman / Berjalan";
-
-  const payload = {
-    tanggal: tglStr,
-    jam: jamStr,
-    petugas,
-    identitas,
-    ringkasan7Poin,
-    statusKartu,
-    ruang: identitas.unit || "-",
-    kondisi: statusKartu,
-    catatan: catatanGabungan.join(" | "),
-    createdAt: serverTimestamp()
-  };
-
-  if(!firebaseAuth.currentUser){
-    try { await signInAnonymously(firebaseAuth); } catch (_) {}
-  }
-
-  try{
-    await addDoc(collection(firebaseDb, "monitoringReuse"), payload);
-    const labelItem = identitas.alat ? `${identitas.alat} (${identitas.unit || "-"})` : "Kartu Monitoring";
-    tambahRiwayatMonitoringLokal(`${jamSingkat} · ${labelItem} · ${statusKartu} · ${petugas}`);
-    document.getElementById("pesanReuse").textContent = "✓ Progress monitoring tersimpan ke Firestore & masuk ke Laporan & Rekap.";
-  }catch(e){
-    document.getElementById("pesanReuse").textContent = "✗ Gagal simpan ke Firestore.";
-  }
-};
-
 document.getElementById("homeMaster").onclick = () => {
   bukaSubmenuDariBeranda("isiMaster");
-  pilihKategoriInventarisCssd(kategoriInventarisAktif || "OKA");
+  pilihKategoriInventarisCssd(kategoriInventarisAktif);
 };
 document.getElementById("tutupMaster").onclick = tutupSemuaSubmenuKeBeranda;
 
@@ -4229,93 +4216,149 @@ document.getElementById("tutupKartuQr").onclick = tutupSemuaSubmenuKeBeranda;
 
 document.getElementById("homeLaporan").onclick = () => {
   bukaSubmenuDariBeranda("isiLaporan");
-  document.getElementById("pjLaporan").value = getNamaPetugasCssdAktif();
   renderRekapTerpadu();
 };
 document.getElementById("tutupLaporan").onclick = tutupSemuaSubmenuKeBeranda;
 
-/* ===== LOGIN AKUN INTERNAL CSSD ===== */
-const USERS = [
-   { username: "handri", password: "CSSD-01", nama: "Handri", role: "admin" },
-  { username: "dudung", password: "CSSD-02", nama: "Dudung", role: "admin" },
-  { username: "helmi",  password: "CSSD-03", nama: "Helmi",  role: "admin" },
-  { username: "wahyu",  password: "CSSD-04", nama: "Wahyu",  role: "pelaksana" },
-  { username: "nanan",  password: "CSSD-05", nama: "Nanan",  role: "pelaksana" },
-  { username: "dedi",   password: "CSSD-06", nama: "Dedi",   role: "pelaksana" },
-  { username: "difto",  password: "CSSD-07", nama: "Difto",  role: "pelaksana" },
-  { username: "deva",   password: "CSSD-08", nama: "Deva",   role: "pelaksana" },
-  { username: "enden",  password: "CSSD-09", nama: "Enden",  role: "pelaksana" },
-  { username: "dwi",    password: "CSSD-10", nama: "Dwi",    role: "pelaksana" },
-  { username: "yana",   password: "CSSD-11", nama: "Yana",   role: "pelaksana" } 
-];
+/* ===== SIMPAN SUHU, MUTU & MONITORING CSSD KE FIRESTORE ===== */
+document.getElementById("simpanSuhu").onclick = async () => {
+  const area = document.getElementById("areaSuhu").value;
+  const suhu = document.getElementById("nilaiSuhu").value;
+  const kelembaban = document.getElementById("kelembabanSuhu").value;
+  const catatan = document.getElementById("catatanSuhu").value.trim();
+  const petugas = document.getElementById("petugasSuhu").value || getNamaPetugasCssdAktif();
+  const tanggal = document.getElementById("tanggalSuhu").value || todayISO();
+  const jam = document.getElementById("jamSuhu").value || new Date().toTimeString().slice(0, 5);
+  const pesanEl = document.getElementById("pesanSuhu");
 
-const form = document.getElementById("form");
-const userInput = document.getElementById("user");
-const passInput = document.getElementById("pass");
-const msg = document.getElementById("msg");
-const loginSection = document.getElementById("login");
-const dashboardSection = document.getElementById("dashboard");
-const welcomeText = document.getElementById("homeWelcome");
-const showBtn = document.getElementById("show");
-const logoutBtn = document.getElementById("homeLogoutBtn");
-
-showBtn.onclick = () => {
-  const isPass = passInput.type === "password";
-  passInput.type = isPass ? "text" : "password";
-  showBtn.textContent = isPass ? "Sembunyi" : "Lihat";
-};
-
-function bukaDashboardCssd(akun){
-  penggunaAktif = akun;
-  petugasMonitoringCustom = "";
-  currentSession = { type: "cssd", user: akun.user, nama: akun.nama };
-  writeSession("cssd_session", JSON.stringify(currentSession));
-  loginSection.style.display = "none";
-  document.getElementById("workspaceRuangan").style.display = "none";
-  dashboardSection.style.display = "block";
-  welcomeText.textContent = `Selamat Datang, ${akun.nama} 👋`;
-  tutupSemuaSubmenuKeBeranda();
-  attachRealtimeListeners();
-  refreshAllViews();
-}
-
-form.onsubmit = (e) => {
-  e.preventDefault();
-  const u = userInput.value.trim().toLowerCase();
-  const p = passInput.value;
-  const found = USERS.find(item => item.user === u && item.pass === p);
-  if(!found){
-    msg.textContent = "Username atau kata sandi salah.";
+  if(!area || !suhu || !kelembaban){
+    pesanEl.textContent = "Lengkapi area, suhu, dan kelembaban.";
     return;
   }
-  msg.textContent = "";
-  bukaDashboardCssd(found);
-};
 
-logoutBtn.onclick = () => {
-  removeSession("cssd_session");
-  currentSession = null;
-  penggunaAktif = null;
-  petugasMonitoringCustom = "";
-  dashboardSection.style.display = "none";
-  loginSection.style.display = "flex";
-  form.reset();
-};
-
-/* ===== AUTO-RESTORE SESI AKTIF / QR SAAT MUAT ===== */
-attachRealtimeListeners();
-if(!cekAutoLoginQrSaatMuat()){
-  const saved = readSession("cssd_session");
-  if(saved){
-    try{
-      const parsed = JSON.parse(saved);
-      if(parsed?.type === "cssd" && parsed.user){
-        const found = USERS.find(x => x.user === parsed.user) || { user: parsed.user, nama: parsed.nama || parsed.user };
-        bukaDashboardCssd(found);
-      }
-    }catch(_){}
+  try{
+    if(!firebaseAuth.currentUser){
+      try { await signInAnonymously(firebaseAuth); } catch (_) {}
+    }
+    await addDoc(collection(firebaseDb, "monitoringLingkungan"), {
+      tanggal, jam, petugas, area, suhu, kelembaban, catatan, createdAt: serverTimestamp()
+    });
+    pesanEl.textContent = "✓ Monitoring suhu & kelembaban tersimpan di Firestore (tampil di Laporan & Rekap).";
+    document.getElementById("catatanSuhu").value = "";
+  }catch(e){
+    console.error("Gagal simpan suhu ke Firestore:", e);
+    pesanEl.textContent = "✗ Gagal menyimpan ke Firestore.";
   }
+};
+
+document.getElementById("simpanMutu").onclick = async () => {
+  const jenisTemuan = document.getElementById("jenisTemuanMutu").value;
+  const akarMasalah = document.getElementById("akarMasalahMutu").value;
+  const tindakanMasalah = document.getElementById("tindakanMasalahMutu").value;
+  const rencanaTindakan = document.getElementById("rencanaTindakanMutu").value;
+  const catatan = document.getElementById("catatanMutu").value.trim();
+  const petugas = document.getElementById("petugasMutu").value || getNamaPetugasCssdAktif();
+  const tanggal = document.getElementById("tanggalMutu").value || todayISO();
+  const jam = document.getElementById("jamMutu").value || new Date().toTimeString().slice(0, 5);
+  const pesanEl = document.getElementById("pesanMutu");
+
+  if(!jenisTemuan || !akarMasalah || !tindakanMasalah || !rencanaTindakan){
+    pesanEl.textContent = "Lengkapi jenis temuan, akar masalah, tindakan masalah, dan rencana tindakan.";
+    return;
+  }
+
+  try{
+    if(!firebaseAuth.currentUser){
+      try { await signInAnonymously(firebaseAuth); } catch (_) {}
+    }
+    await addDoc(collection(firebaseDb, "mutuTindakLanjut"), {
+      tanggal, jam, petugas, jenisTemuan, akarMasalah, tindakanMasalah, rencanaTindakan, catatan, createdAt: serverTimestamp()
+    });
+    pesanEl.textContent = "✓ Catatan mutu & tindak lanjut tersimpan di Firestore (tampil di Laporan & Rekap).";
+    document.getElementById("catatanMutu").value = "";
+  }catch(e){
+    console.error("Gagal simpan mutu ke Firestore:", e);
+    pesanEl.textContent = "✗ Gagal menyimpan ke Firestore.";
+  }
+};
+
+document.getElementById("simpanReuse").onclick = async () => {
+  initHeaderMonitoringCssd();
+  evaluasiMonitoringCssd();
+
+  const pesanEl = document.getElementById("pesanReuse");
+  const petugas = getNamaPetugasCssdAktif();
+  const tanggal = todayISO();
+  const jam = nowJamWib();
+
+  const identitas = {
+    alat: (document.getElementById("monIdAlat")?.value || "").trim(),
+    unit: (document.getElementById("monIdUnit")?.value || "").trim(),
+    reuse: (document.getElementById("monIdReuse")?.value || "").trim(),
+    mesinLot: (document.getElementById("monIdMesinLot")?.value || "").trim()
+  };
+
+  const judulPoin = [
+    "1. Penerimaan & Dekontaminasi",
+    "2. Pengemasan & Kelayakan Alat",
+    "3. Proses Sterilisasi",
+    "4. Reuse Alat Medis",
+    "5. Masa Berlaku & Distribusi",
+    "6. Peralatan, Pemeliharaan & Kalibrasi",
+    "7. Logistik & Bahan Operasional"
+  ];
+
+  const ringkasan7Poin = [];
+  for(let step = 1; step <= 7; step++){
+    const sels = [...document.querySelectorAll(`.mon-cssd-select[data-mon-step="${step}"]`)];
+    const labels = sels.map(s => s.selectedOptions[0]?.dataset.label || s.selectedOptions[0]?.textContent || "").filter(Boolean);
+    const noteEl = document.getElementById(`monNote-${step}`);
+    const expEl = step === 5 ? (document.getElementById("monExpDate")?.value || "") : "";
+    const catatanParts = [];
+    if(expEl) catatanParts.push(`Exp: ${expEl}`);
+    if(noteEl && noteEl.value.trim()) catatanParts.push(noteEl.value.trim());
+
+    ringkasan7Poin.push({
+      poin: step,
+      judul: judulPoin[step - 1],
+      pilihan: labels.join(", "),
+      catatan: catatanParts.join(" · ")
+    });
+  }
+
+  const statusKartu = document.getElementById("monOverallBadge")?.textContent?.trim() || "Aman / Berjalan";
+  const ringkasSingkat = ringkasan7Poin.map(p => `${p.poin}: ${p.pilihan}`).join(" | ");
+  const labelAlat = identitas.alat || "Kartu Monitoring CSSD";
+
+  try{
+    if(!firebaseAuth.currentUser){
+      try { await signInAnonymously(firebaseAuth); } catch (_) {}
+    }
+    await addDoc(collection(firebaseDb, "monitoringReuse"), {
+      tanggal,
+      jam,
+      petugas,
+      identitas,
+      ringkasan7Poin,
+      statusKartu,
+      ruang: identitas.unit || "CSSD",
+      kondisi: `${statusKartu} — ${labelAlat}`,
+      catatan: ringkasSingkat,
+      createdAt: serverTimestamp()
+    });
+    tambahRiwayatMonitoringLokal(`${tanggal} · ${jam} — ${petugas} (${labelAlat} · ${statusKartu})`);
+    pesanEl.textContent = "✓ Progress Monitoring CSSD tersimpan di Firestore (tampil di Laporan & Rekap).";
+  }catch(e){
+    console.error("Gagal simpan monitoring CSSD ke Firestore:", e);
+    pesanEl.textContent = "✗ Gagal menyimpan ke Firestore.";
+  }
+};
+
+/* ===== INISIALISASI SAAT MUAT ===== */
+if(!cekAutoLoginQrSaatMuat()){
+  cekSesiCssdSaatMuat();
 }
 </script>
+
 </body>
 </html>
