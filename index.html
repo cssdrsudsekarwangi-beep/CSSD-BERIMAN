@@ -139,6 +139,16 @@ input{
 .btn-ui-outline{background:#f0fdfa;color:#115e59;border:1px solid #0f766e;}
 .btn-ui-sm{padding:6px 10px;font-size:12px;}
 
+/* Tombol Konfirmasi lebih besar & rata tengah */
+.btn-konfirmasi-besar{
+  width:100%;
+  padding:12px 16px;
+  border-radius:12px;
+  font-size:15px;
+  font-weight:800;
+  text-align:center;
+}
+
 .subcard-ui{
   background:#ffffff;
   border:1px solid #e1ede8;
@@ -508,6 +518,26 @@ input{
   font-size:15px;
   font-weight:800;
   text-align:center;
+}
+
+.permintaan-penerima-box{
+  margin-top:12px;
+}
+.permintaan-penerima-box label{
+  display:block;
+  margin:0 0 5px;
+  font-size:12px;
+  font-weight:700;
+  color:#334155;
+}
+.permintaan-penerima-box input{
+  width:100%;
+  padding:10px 12px;
+  border:1px solid #cbd5e1;
+  border-radius:10px;
+  background:#f8fbfa;
+  color:#0f172a;
+  font-size:14px;
 }
 
 .req-box{
@@ -1274,7 +1304,7 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
       <label for="jenisTemuanMutu">Jenis Temuan Mutu</label>
       <select id="jenisTemuanMutu">
         <option value="">Pilih jenis temuan mutu</option>
-                <optgroup label="1. Titik Penggunaan & Serah Terima">
+        <optgroup label="1. Titik Penggunaan & Serah Terima">
           <option value="Pre-cleaning terlewat / darah-jaringan mengering">Pre-cleaning terlewat / darah-jaringan mengering</option>
           <option value="Benda tajam tidak dipisah ke sharps container">Benda tajam tidak dipisah ke sharps container</option>
           <option value="Pengiriman terlambat / jalur atau wadah tidak sesuai">Pengiriman terlambat / jalur atau wadah tidak sesuai</option>
@@ -1312,9 +1342,8 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
           <option value="Alat/mesin bermasalah / belum terkalibrasi / lewat jadwal rawat">Alat/mesin bermasalah / belum terkalibrasi / lewat jadwal rawat</option>
           <option value="Ketidakpatuhan APD, hand hygiene, atau pajanan-kecelakaan kerja">Ketidakpatuhan APD, hand hygiene, atau pajanan-kecelakaan kerja</option>
           <option value="Temuan audit internal / penyimpangan indikator mutu / TAT terlewat">Temuan audit internal / penyimpangan indikator mutu / TAT terlewat</option>
-              <option value="Temuan lainnya">Temuan lainnya</option>
+          <option value="Temuan lainnya">Temuan lainnya</option>
         </optgroup>
-
       </select>
       <label for="akarMasalahMutu">Akar Masalah</label>
       <select id="akarMasalahMutu">
@@ -1922,12 +1951,11 @@ const SET_AMPRAHAN_INTRUMEN_CSSD = [
     { nama: "Klem Bengkok", jumlah: 2 }, { nama: "Kom", jumlah: 2 }
   ]},
   { id: "SET_CVC", nama: "SET CVC", komponen: [
-    { nama: "Bak Intrument Besar + Tutup", jumlah: 1 }, { nama: "Scalpel", jumlah: 1 },
-    { nama: "Pinser Anatomis", jumlah: 1 }, { nama: "Pinset Sirurgis", jumlah: 1 },
-    { nama: "Needle Holder", jumlah: 1 }, { nama: "Gunting Jaringan", jumlah: 1 },
-    { nama: "Gunting Benang", jumlah: 1 }, { nama: "Klem Lurus", jumlah: 2 },
-    { nama: "Klem Bengkok", jumlah: 2 }, { nama: "Kocher", jumlah: 1 },
-    { nama: "Bowel", jumlah: 1 }, { nama: "Duklamp", jumlah: 2 }
+    { nama: "Bak Intrument Besar + Tutup", jumlah: 1 }, { nama: "Pinser Anatomis", jumlah: 1 },
+    { nama: "Pinset Sirurgis", jumlah: 1 }, { nama: "Needle Holder", jumlah: 1 },
+    { nama: "Gunting Jaringan", jumlah: 1 }, { nama: "Gunting Benang", jumlah: 1 },
+    { nama: "Klem Lurus", jumlah: 2 }, { nama: "Klem Bengkok", jumlah: 2 },
+    { nama: "Kocher", jumlah: 1 }, { nama: "Bowel", jumlah: 1 }, { nama: "Duklamp", jumlah: 2 }
   ]},
   { id: "SET_PARTUS", nama: "SET PARTUS", komponen: [
     { nama: "Bak Instrumen Sedang + Tutup", jumlah: 1 }, { nama: "Pinset anatomis", jumlah: 1 },
@@ -2198,6 +2226,7 @@ function attachRealtimeListeners(){
         unit: data.unit || "",
         prioritas: data.prioritas || "Prioritas",
         pemohon: data.pemohon || "-",
+        petugasPenerima: data.petugasPenerima || "",
         catatan: data.catatan || "",
         items: Array.isArray(data.items) ? data.items : [],
         status: data.status || "Menunggu Konfirmasi",
@@ -2225,6 +2254,7 @@ function attachRealtimeListeners(){
         reqIdRef: data.reqIdRef || "",
         reqJamRef: data.reqJamRef || "",
         pemohonRef: data.pemohonRef || "-",
+        petugasPenerimaRef: data.petugasPenerimaRef || "",
         namaAlat: data.namaAlat || "SET INSTRUMEN",
         ringkasanAlat: data.ringkasanAlat || "",
         jumlahKembali: Number(data.jumlahKembali || 0),
@@ -2466,6 +2496,7 @@ window.submitPermintaanRuangan = async function(e){
     unit: currentSession.unit,
     prioritas: "Prioritas",
     pemohon: document.getElementById("reqPemohonInput").value.trim(),
+    petugasPenerima: "",
     catatan: document.getElementById("reqCatatanInput").value.trim(),
     items,
     status: "Menunggu Konfirmasi",
@@ -2596,6 +2627,7 @@ window.renderStatusRuangan = function(){
         </div>
         <div class="req-top"><strong>Permintaan Alat Steril</strong><span class="pill-ui ${statusClass}">${statusLabel}</span></div>
         <div class="muted-ui">Petugas Pemohon: <strong>${req.pemohon || "-"}</strong></div>
+        ${req.petugasPenerima ? `<div class="muted-ui">Petugas Penerima: <strong>${req.petugasPenerima}</strong></div>` : ""}
         <div style="margin-top:10px;">${daftarAlat}</div>
         ${sudahDiproses ? `<div style="margin-top:10px;color:#0f766e;font-size:12px;">Dikonfirmasi: <strong>${req.petugasKonfirmasi || "-"}</strong> • <span class="tabular-nums">${req.waktuKonfirmasi || "-"}</span></div>` : ""}
         ${selisihHtml}
@@ -2661,8 +2693,12 @@ window.renderPermintaanCssd = function(){
         ${req.catatan ? `<div class="muted-ui" style="margin-top:4px;">Catatan: ${req.catatan}</div>` : ""}
         ${alertHtml}
         <div style="margin-top:10px;">${daftarAlatHtml}</div>
-        <div style="margin-top:10px;display:flex;justify-content:flex-end;">
-          <button type="button" class="btn-ui btn-ui-primary btn-ui-sm" onclick="konfirmasiPermintaanOtomatis('${req.id}')">Konfirmasi</button>
+        <div class="permintaan-penerima-box">
+          <label for="penerima_${req.id}">Petugas Penerima (Opsional)</label>
+          <input type="text" id="penerima_${req.id}" value="${req.petugasPenerima || ""}" placeholder="Ketik nama petugas penerima di ruangan...">
+        </div>
+        <div style="margin-top:12px;">
+          <button type="button" class="btn-ui btn-ui-primary btn-konfirmasi-besar" onclick="konfirmasiPermintaanOtomatis('${req.id}')">Konfirmasi</button>
         </div>
       </div>
     `;
@@ -2687,6 +2723,7 @@ window.konfirmasiPermintaanOtomatis = async function(reqId){
     return { ...item, jumlahDiminta, jumlahDikonfirmasi: jumlahDisetujui };
   });
 
+  const petugasPenerima = (document.getElementById(`penerima_${reqId}`)?.value || "").trim();
   const statusBaru = seluruhStokKosong ? "Stok Tidak Tersedia" : (adaKekurangan ? "Disetujui Sebagian" : "Terkonfirmasi 🔥👍🏽");
   const sudahKembaliBaru = seluruhStokKosong ? true : Boolean(req.sudahKembali);
   const petugasKonfirmasi = getNamaPetugasCssdAktif();
@@ -2696,6 +2733,7 @@ window.konfirmasiPermintaanOtomatis = async function(reqId){
     try{
       await updateDoc(doc(firebaseDb, "permintaan_ruangan", req.docId), {
         items: updatedItems,
+        petugasPenerima,
         status: statusBaru,
         petugasKonfirmasi,
         waktuKonfirmasi,
@@ -2744,7 +2782,7 @@ window.renderPenerimaanAlatKotor = function(){
           <div><span class="pill-ui pill-rutin">${req.unit}</span><strong style="margin-left:6px;">${ringkasanAlat}</strong></div>
           <span class="tabular-nums muted-ui">${req.tanggal} • ${req.jam}${hariInfo}</span>
         </div>
-        <div class="muted-ui">Petugas Peminjam: <strong>${req.pemohon || "-"}</strong></div>
+        <div class="muted-ui">Petugas Peminjam: <strong>${req.pemohon || "-"}</strong>${req.petugasPenerima ? ` • Penerima: <strong>${req.petugasPenerima}</strong>` : ""}</div>
         <div class="grid-2-ui" style="margin-top:10px;gap:8px;">
           <input type="text" id="selisih_${req.id}" placeholder="Selisih / komponen kurang (opsional)" style="padding:8px 10px;font-size:13px;" />
           <input type="text" id="catatanRet_${req.id}" placeholder="Catatan penerimaan (opsional)" style="padding:8px 10px;font-size:13px;" />
@@ -2777,6 +2815,7 @@ window.konfirmasiPenerimaanAlatKotor = async function(reqId){
     reqIdRef: req.id,
     reqJamRef: req.jam,
     pemohonRef: req.pemohon || "-",
+    petugasPenerimaRef: req.petugasPenerima || "",
     namaAlat: itemsAktif[0]?.namaAlat || "SET INSTRUMEN",
     ringkasanAlat,
     jumlahKembali: totalSet,
@@ -3412,11 +3451,11 @@ function renderRekapTerpadu(){
 
   const permintaanOnlyHtml = reqs.length ? reqs.map(r => {
     const ringkas = (r.items || []).map(i => `${i.namaAlat} (${Number(i.jumlahDikonfirmasi ?? i.jumlahDiminta ?? 0)})`).join(", ");
-    return `<div class="rekap-kassa-row"><div><strong>${r.unit || "-"}</strong> • <span class="tabular-nums">${r.tanggal || "-"} (${r.jam || "-"})</span> • Pemohon: <strong>${r.pemohon || "-"}</strong><div class="muted-ui" style="margin-top:2px;">Set/Alat: <strong>${ringkas || "-"}</strong> • Status: <strong>${r.status || "-"}</strong>${r.catatan ? ` • Catatan: ${r.catatan}` : ""}</div></div></div>`;
+    return `<div class="rekap-kassa-row"><div><strong>${r.unit || "-"}</strong> • <span class="tabular-nums">${r.tanggal || "-"} (${r.jam || "-"})</span> • Pemohon: <strong>${r.pemohon || "-"}</strong>${r.petugasPenerima ? ` • Penerima: <strong>${r.petugasPenerima}</strong>` : ""}<div class="muted-ui" style="margin-top:2px;">Set/Alat: <strong>${ringkas || "-"}</strong> • Status: <strong>${r.status || "-"}</strong>${r.catatan ? ` • Catatan: ${r.catatan}` : ""}</div></div></div>`;
   }).join("") : `<div class="rekap-kassa-box">Belum ada data Permintaan Ruangan pada periode ${periode}.</div>`;
 
   const penerimaanOnlyHtml = kotors.length ? kotors.map(k => `
-    <div class="rekap-kassa-row"><div><strong>${k.unit || "-"}</strong> • <span class="tabular-nums">${k.tanggal || "-"} (${k.jam || "-"})</span> • Petugas: <strong>${k.petugasCssd || "-"}</strong><div class="muted-ui" style="margin-top:2px;">Alat/Set: <strong>${k.ringkasanAlat || k.namaAlat || "-"}</strong> (${k.jumlahKembali || 0}) • ${k.selisih ? `<strong style="color:#b45309;">Selisih: ${k.selisih}</strong>` : "Sesuai"}${k.catatan ? ` • Catatan: ${k.catatan}` : ""}</div></div></div>
+    <div class="rekap-kassa-row"><div><strong>${k.unit || "-"}</strong> • <span class="tabular-nums">${k.tanggal || "-"} (${k.jam || "-"})</span> • Petugas: <strong>${k.petugasCssd || "-"}</strong>${k.petugasPenerimaRef ? ` • Penerima: <strong>${k.petugasPenerimaRef}</strong>` : ""}<div class="muted-ui" style="margin-top:2px;">Alat/Set: <strong>${k.ringkasanAlat || k.namaAlat || "-"}</strong> (${k.jumlahKembali || 0}) • ${k.selisih ? `<strong style="color:#b45309;">Selisih: ${k.selisih}</strong>` : "Sesuai"}${k.catatan ? ` • Catatan: ${k.catatan}` : ""}</div></div></div>
   `).join("") : `<div class="rekap-kassa-box">Belum ada data Penerimaan Alat Kotor pada periode ${periode}.</div>`;
 
   const sterilHtml = procs.length ? procs.map(p => {
@@ -3506,10 +3545,12 @@ document.getElementById("btnExportCsvRekap").onclick = function(){
 
   if(jenisRekapan === "menyeluruh" || jenisRekapan === "permintaan"){
     (state.permintaan || []).forEach(r => {
+      const infoPenerima = r.petugasPenerima ? `Penerima: ${r.petugasPenerima}` : "";
+      const gabungCatatan = [infoPenerima, r.catatan || ""].filter(Boolean).join(" | ");
       lines.push(["Permintaan Ruangan", r.tanggal, r.jam, r.unit,
         (r.items || []).map(i => `${i.namaAlat} (${Number(i.jumlahDikonfirmasi ?? i.jumlahDiminta ?? 0)})`).join("; "),
         (r.items || []).reduce((a, b) => a + Number(b.jumlahDikonfirmasi ?? b.jumlahDiminta ?? 0), 0),
-        r.petugasKonfirmasi || r.pemohon || "", r.catatan || ""].map(csvEscape).join(","));
+        r.petugasKonfirmasi || r.pemohon || "", gabungCatatan].map(csvEscape).join(","));
     });
   }
   if(jenisRekapan === "menyeluruh" || jenisRekapan === "penerimaan"){
