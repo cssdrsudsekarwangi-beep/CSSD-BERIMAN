@@ -326,6 +326,140 @@ input{
   border-style:solid;
 }
 
+/* ===== 7 KATEGORI DROPDOWN + TOMBOL JUMLAH PROSES STERILISASI ===== */
+.kat-steril-stack{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+.kat-steril-row{
+  background:#ffffff;
+  border:1px solid #cfe2da;
+  border-radius:12px;
+  padding:10px 12px;
+  display:grid;
+  grid-template-columns:150px minmax(0,1fr) auto;
+  gap:10px;
+  align-items:center;
+}
+.kat-steril-label{
+  font-size:13px;
+  font-weight:800;
+  color:#1e4d42;
+}
+.kat-steril-select{
+  width:100%;
+  height:40px;
+  padding:8px 10px;
+  border:1px solid #c9dfd6;
+  border-radius:10px;
+  background:#f8fbfa;
+  color:#17201d;
+  font-size:13px;
+  font-weight:600;
+}
+.kat-steril-controls{
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.btn-qty-step{
+  width:36px;
+  height:36px;
+  border-radius:9px;
+  border:1px solid #b8d6ca;
+  background:#f0f9f5;
+  color:#115e59;
+  font-size:16px;
+  font-weight:800;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+}
+.btn-qty-step:hover{
+  background:#dcf0e8;
+}
+.input-qty-kat{
+  width:54px !important;
+  height:36px;
+  padding:4px 6px !important;
+  border:1px solid #b8d6ca !important;
+  border-radius:9px !important;
+  background:#ffffff !important;
+  color:#17201d !important;
+  font-size:14px !important;
+  font-weight:800 !important;
+  text-align:center;
+}
+.btn-tambah-kat{
+  height:36px;
+  padding:0 12px;
+  border-radius:9px;
+  border:0;
+  background:#0f766e;
+  color:#ffffff;
+  font-size:12px;
+  font-weight:800;
+  cursor:pointer;
+  white-space:nowrap;
+  flex-shrink:0;
+}
+.btn-tambah-kat:hover{
+  background:#115e59;
+}
+
+.steril-selected-box{
+  margin-top:12px;
+  background:#ffffff;
+  border:1px solid #cfe2da;
+  border-radius:12px;
+  padding:12px;
+}
+.steril-selected-head{
+  font-size:12px;
+  font-weight:800;
+  color:#1e4d42;
+  margin-bottom:8px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+.steril-selected-item{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:8px 10px;
+  border:1px solid #e3efe9;
+  border-radius:10px;
+  background:#f8fbfa;
+  margin-bottom:6px;
+  font-size:13px;
+}
+.steril-selected-item:last-child{margin-bottom:0;}
+
+.master-add-box{
+  margin-top:12px;
+  background:#f0f9f5;
+  border:1px dashed #0f766e;
+  border-radius:12px;
+  padding:12px;
+}
+.master-add-title{
+  font-size:12px;
+  font-weight:800;
+  color:#115e59;
+  margin-bottom:8px;
+}
+.master-add-grid{
+  display:grid;
+  grid-template-columns:160px minmax(0,1fr) auto;
+  gap:8px;
+  align-items:center;
+}
+
 /* ===== NAMA RUANGAN BESAR DI KARTU PERMINTAAN ===== */
 .permintaan-room-head{
   margin:-13px -13px 12px;
@@ -866,6 +1000,16 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
   padding:10px 12px;margin-bottom:12px;font-size:12px;color:#2b4c6b;font-weight:700;
 }
 
+@media (max-width:640px){
+  .kat-steril-row{
+    grid-template-columns:1fr;
+    gap:8px;
+  }
+  .master-add-grid{
+    grid-template-columns:1fr;
+  }
+}
+
 @media (max-width:480px){
   .dashboard{padding:10px;}
   .panel{padding:14px;border-radius:18px;}
@@ -1164,11 +1308,11 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
     </div>
 
     <!-- ========================================================= -->
-    <!-- SUB-MENU #3 CSSD: PROSES STERILISASI ALAT                  -->
+    <!-- SUB-MENU #3 CSSD: PROSES STERILISASI ALAT (7 KATEGORI)     -->
     <!-- ========================================================= -->
     <div id="isiProsesCssd" style="display:none;">
       <h3>⚙️ Proses CSSD — Sterilisasi Alat</h3>
-      <p class="muted-ui" style="text-align:center;margin:0 0 12px;">Pencatatan siklus sterilisasi alat &amp; set. Tersimpan langsung ke Laporan &amp; Rekap.</p>
+      <p class="muted-ui" style="text-align:center;margin:0 0 12px;">Pencatatan siklus sterilisasi per kategori + jumlah. Tersimpan langsung ke Laporan &amp; Rekap.</p>
 
       <div class="subcard-ui">
         <form id="formProsesSterilisasi" onsubmit="submitProsesSterilisasi(event)">
@@ -1178,13 +1322,37 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
           </div>
 
           <div class="field-ui">
-            <label>Set Instrumen / Alat &amp; Jumlah (Satu Siklus)</label>
+            <label>Pilih Alat / Set per Kategori + Jumlah</label>
             <div class="req-items-shell">
-              <div id="sterilItemsContainer" class="req-items-list"></div>
-              <button type="button" class="btn-add-row-full" onclick="tambahBarisSterilisasi()">
-                <span>+</span>
-                <span>Tambah Set &amp; Jumlah</span>
-              </button>
+              <div id="katSterilRowsContainer" class="kat-steril-stack"></div>
+
+              <div class="steril-selected-box">
+                <div class="steril-selected-head">
+                  <span>Daftar Item Terpilih dalam Siklus</span>
+                  <span id="badgeTotalItemSteril" class="pill-ui pill-ok tabular-nums">0 Item</span>
+                </div>
+                <div id="sterilSelectedList">
+                  <div class="muted-ui">Belum ada item ditambahkan. Pilih alat/set pada salah satu kategori di atas lalu klik <strong>+ Tambah</strong>.</div>
+                </div>
+              </div>
+
+              <div class="master-add-box">
+                <div class="master-add-title">☁️ Tambah Alat / Set Baru (Otomatis Sinkron Semua HP via Firestore)</div>
+                <div class="master-add-grid">
+                  <select id="newMasterKategoriSelect" class="kat-steril-select">
+                    <option value="Kassa">1. Kassa</option>
+                    <option value="Linen">2. Linen</option>
+                    <option value="Instrumen OKA">3. Instrumen OKA</option>
+                    <option value="Instrumen Ruangan">4. Instrumen Ruangan</option>
+                    <option value="REUSE">5. REUSE</option>
+                    <option value="Poli">6. Poli</option>
+                    <option value="Lainnya" selected>7. Lainnya</option>
+                  </select>
+                  <input type="text" id="newMasterNamaInput" placeholder="Nama alat / set baru..." style="height:40px;padding:8px 10px;border-radius:10px;border:1px solid #c9dfd6;background:#fff;">
+                  <button type="button" class="btn-ui btn-ui-primary" style="height:40px;" onclick="handleTambahMasterDariForm()">+ Simpan Master</button>
+                </div>
+                <div id="pesanMasterKatalog" style="margin-top:6px;font-size:12px;font-weight:700;color:#115e59;"></div>
+              </div>
             </div>
           </div>
 
@@ -1433,7 +1601,7 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js";
-import { getFirestore, collection, addDoc, getDocs, doc, updateDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+import { getFirestore, collection, addDoc, getDocs, doc, setDoc, updateDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBj2mYrTvHzVgVacGRUmchDjSa1H9-3OAw",
@@ -1448,6 +1616,7 @@ const firebaseApp = initializeApp(firebaseConfig);
 const firebaseAuth = getAuth(firebaseApp);
 const firebaseDb = getFirestore(firebaseApp);
 
+/* ===== KATALOG MODE RUANGAN (TETAP SEPERTI SEMULA) ===== */
 const SET_AMPRAHAN_INTRUMEN_CSSD = [
   { id: "SET_GV", nama: "SET GV", komponen: [
     { nama: "Bak Instrumen Sedang + Tutup", jumlah: 1 },
@@ -1578,6 +1747,149 @@ function getOptionsAlatSetHtml(){
   `;
 }
 
+/* ===== 7 KATEGORI PROSES STERILISASI + MASTER FIRESTORE ===== */
+const KATEGORI_STERILISASI_ORDER = [
+  { key: "Kassa", label: "1. Kassa" },
+  { key: "Linen", label: "2. Linen" },
+  { key: "Instrumen OKA", label: "3. Instrumen OKA" },
+  { key: "Instrumen Ruangan", label: "4. Instrumen Ruangan" },
+  { key: "REUSE", label: "5. REUSE" },
+  { key: "Poli", label: "6. Poli" },
+  { key: "Lainnya", label: "7. Lainnya" }
+];
+
+const KATEGORI_STERILISASI_DEFAULT = {
+  "Kassa": [
+    "KASSA 5 CM",
+    "KASSA 7,5 CM",
+    "BIGKASSA",
+    "TAMPON"
+  ],
+  "Linen": [
+    "SET LINEN OPRASI",
+    "SET LINEN MATA",
+    "SET LINEN CATHLAB",
+    "DUK BOLONG KECIL SATUAN",
+    "JAS KOAN SATUAN",
+    "JAS CATHLAB SATUAN"
+  ],
+  "Instrumen OKA": [
+    "SET BEDAH MIKRO",
+    "SET BEDAH MINOR",
+    "SET BEDAH ANAK",
+    "SET BEDAH UMUM",
+    "SET BEDAH LAPARATOMY",
+    "SET BEDAH APENDIKTOMY",
+    "SET BEDAH MAYOR SNNT",
+    "SET BEDAH LAPARASKOPIK",
+    "SET BEDAH UROLOGI MINOR",
+    "SET BEDAH UROLOGI BESAR",
+    "SET BEDAH SARAF MINOR",
+    "SET BEDAH SARAF BESAR",
+    "SET ORTOPEDI MIKRO",
+    "SET ORTOPEDI MINOR",
+    "SET ORTOPEDI BESAR",
+    "SET THT TONSIL",
+    "SET THT SINUS",
+    "SET THT FESS",
+    "SET OBGIN SC",
+    "SET OBGIN LAPARATOMY",
+    "SET OBGIN HISTERECTOMY",
+    "SET POST PARTUM",
+    "SET TRACKHEOSTOMY",
+    "SET BIOPSI OKA",
+    "SET WSD OKA",
+    "SET LABIOPLASTY",
+    "SET ALAT MATA",
+    "ALAT SATUAN LAPARASKOPIK",
+    "ALAT SATUAN ENDO UROLOGI",
+    "ALAT SATUAN BEDAH SARAF",
+    "ALAT SATUAN OKA LAINNYA"
+  ],
+  "Instrumen Ruangan": [
+    "SET GV",
+    "SET HECTING",
+    "SET ORAL",
+    "SET WSD",
+    "SET CVC",
+    "SET PARTUS",
+    "SET KURET",
+    "SET LAMINARIA",
+    "BENGKOK SATUAN",
+    "KOM SATUAN",
+    "ALAT SATUAN PONEK",
+    "ALAT SATUAN RUANGAN LAINNYA"
+  ],
+  "REUSE": [
+    "PEN CAUTER",
+    "GUIDE WIRE",
+    "CUTTINGLOOP",
+    "URETER CATETER",
+    "DIALIZER",
+    "LMA SUPRAIME",
+    "LMA FASTEK",
+    "LMA BIASA",
+    "ETT NON KINGKING",
+    "HAND PRESURE",
+    "SIRKUIT VENTILATOR",
+    "SIRKUIT CPAP",
+    "NASAL TUBING",
+    "NASAL PRONG",
+    "SET VENTILATOR",
+    "SET CPAP",
+    "AMUBAG",
+    "MANDREIN",
+    "SELANG SUCTION",
+    "ALAT REUSE LAINNYA"
+  ],
+  "Poli": [
+    "ALAT SATUAN POLI EDELWEIS",
+    "ALAT SATUAN POLI OBGIN",
+    "ALAT SATUAN POLI BEDAH",
+    "ALAT SATUAN POLI UROLOGI",
+    "ALAT SATUAN POLI GIGI UMUM",
+    "ALAT SATUAN POLI GIGI SP",
+    "ALAT SATUAN POLI THT",
+    "ALAT SATUAN POLI BEDAH SARAF",
+    "ALAT SATUAN POLI VASKULER",
+    "ALAT SATUAN POLI ORTOPEDI"
+  ],
+  "Lainnya": []
+};
+
+const MASTER_KATALOG_DOC = doc(firebaseDb, "master_alat_set", "katalog_sterilisasi_7kat");
+
+function cloneDefaultKatalog(){
+  return JSON.parse(JSON.stringify(KATEGORI_STERILISASI_DEFAULT));
+}
+
+function gabungKatalogSterilisasi(remoteData = {}){
+  const hasil = cloneDefaultKatalog();
+  Object.keys(hasil).forEach((kat) => {
+    const gabungan = [
+      ...(hasil[kat] || []),
+      ...(Array.isArray(remoteData?.[kat]) ? remoteData[kat] : [])
+    ];
+    const unik = [];
+    const seen = new Set();
+    gabungan.forEach((nama) => {
+      const bersih = String(nama || "").trim();
+      if(!bersih) return;
+      const kunci = bersih.toLowerCase();
+      if(!seen.has(kunci)){
+        seen.add(kunci);
+        unik.push(bersih);
+      }
+    });
+    hasil[kat] = unik;
+  });
+  return hasil;
+}
+
+window.katalogSterilisasi = gabungKatalogSterilisasi({});
+window.itemSterilisasiTerpilih = [];
+let masterKatalogListenerAttached = false;
+
 const UNIT_QR_LIST = [
   { unit: "CUT MUTIA", token: "CSSD-CUTMUTIA-4821" },
   { unit: "CND", token: "CSSD-CND-5934" },
@@ -1614,6 +1926,7 @@ const UNIT_QR_LIST = [
 ];
 
 const STORAGE_KEY = "cssd_beriman_state_v6";
+const KATALOG_CACHE_KEY = "cssd_beriman_katalog_7kat_v1";
 
 function localDateISO(d = new Date()){
   const y = d.getFullYear();
@@ -1653,12 +1966,21 @@ function loadState() {
   state.suhuLog = Array.isArray(state.suhuLog) ? state.suhuLog : [];
   state.mutuLog = Array.isArray(state.mutuLog) ? state.mutuLog : [];
   state.reuseLog = Array.isArray(state.reuseLog) ? state.reuseLog : [];
+
+  try {
+    const rawKat = localStorage.getItem(KATALOG_CACHE_KEY);
+    if (rawKat) {
+      window.katalogSterilisasi = gabungKatalogSterilisasi(JSON.parse(rawKat));
+    }
+  } catch (_) {}
+
   saveState();
 }
 
 function saveState() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(KATALOG_CACHE_KEY, JSON.stringify(window.katalogSterilisasi));
   } catch (e) {}
 }
 
@@ -1763,9 +2085,28 @@ loadState();
 isiSemuaDropdown32Unit();
 
 /* ===== AUTH ANONYMOUS + REALTIME FIRESTORE ===== */
+function startMasterKatalogListener(){
+  if(masterKatalogListenerAttached) return;
+  masterKatalogListenerAttached = true;
+
+  onSnapshot(MASTER_KATALOG_DOC, (snap) => {
+    if(snap.exists()){
+      window.katalogSterilisasi = gabungKatalogSterilisasi(snap.data());
+    } else {
+      window.katalogSterilisasi = cloneDefaultKatalog();
+    }
+    saveState();
+    renderBaris7KategoriSterilisasi(true);
+  }, (err) => {
+    console.warn("Listener master_alat_set error:", err);
+  });
+}
+
 function attachRealtimeListeners(){
   if(listenersAttached) return;
   listenersAttached = true;
+
+  startMasterKatalogListener();
 
   try{
     const qPermintaan = query(collection(firebaseDb, "permintaan_ruangan"), orderBy("createdAtMs", "desc"));
@@ -2460,42 +2801,218 @@ window.konfirmasiPenerimaanAlatKotor = async function(reqId){
   }
 };
 
-/* ===== MENU #3 CSSD: PROSES STERILISASI ALAT (MULTI-SET -> LAPORAN & REKAP) ===== */
-window.tambahBarisSterilisasi = function(){
-  const container = document.getElementById("sterilItemsContainer");
+/* ===== MENU #3 CSSD: PROSES STERILISASI (7 KATEGORI + JUMLAH + MASTER FIRESTORE) ===== */
+function slugKategori(kat){
+  return kat.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+}
+
+function renderBaris7KategoriSterilisasi(preserveSelections = true){
+  const container = document.getElementById("katSterilRowsContainer");
   if(!container) return;
-  const row = document.createElement("div");
-  row.className = "item-row-ui";
-  row.innerHTML = `
-    <select class="steril-alat" required>
-      ${getOptionsAlatSetHtml()}
-    </select>
-    <input type="number" class="steril-qty tabular-nums" min="1" value="1" required />
-    <button type="button" class="btn-remove-row" title="Hapus baris" onclick="this.parentElement.remove()">✕</button>
-  `;
-  container.appendChild(row);
+
+  const prevState = {};
+  if(preserveSelections){
+    KATEGORI_STERILISASI_ORDER.forEach(({ key }) => {
+      const slug = slugKategori(key);
+      const selEl = document.getElementById(`katSel_${slug}`);
+      const qtyEl = document.getElementById(`katQty_${slug}`);
+      prevState[key] = {
+        val: selEl ? selEl.value : "",
+        qty: qtyEl ? Math.max(1, Number(qtyEl.value || 1)) : 1
+      };
+    });
+  }
+
+  container.innerHTML = KATEGORI_STERILISASI_ORDER.map(({ key, label }) => {
+    const slug = slugKategori(key);
+    const items = window.katalogSterilisasi?.[key] || [];
+    const saved = prevState[key] || { val: "", qty: 1 };
+    const optionsHtml =
+      `<option value="">-- Pilih ${key} --</option>` +
+      items.map(nama => `<option value="${nama.replace(/"/g, "&quot;")}">${nama}</option>`).join("");
+
+    return `
+      <div class="kat-steril-row">
+        <div class="kat-steril-label">${label}</div>
+        <select id="katSel_${slug}" class="kat-steril-select">${optionsHtml}</select>
+        <div class="kat-steril-controls">
+          <button type="button" class="btn-qty-step" title="Kurangi jumlah" onclick="ubahJumlahKategori('${slug}', -1)">−</button>
+          <input type="number" id="katQty_${slug}" class="input-qty-kat tabular-nums" min="1" value="${saved.qty}">
+          <button type="button" class="btn-qty-step" title="Tambah jumlah" onclick="ubahJumlahKategori('${slug}', 1)">+</button>
+          <button type="button" class="btn-tambah-kat" onclick="tambahItemDariKategori('${key}', '${slug}')">+ Tambah</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  if(preserveSelections){
+    KATEGORI_STERILISASI_ORDER.forEach(({ key }) => {
+      const slug = slugKategori(key);
+      const selEl = document.getElementById(`katSel_${slug}`);
+      if(selEl && prevState[key]?.val){
+        const exists = [...selEl.options].some(o => o.value === prevState[key].val);
+        if(exists) selEl.value = prevState[key].val;
+      }
+    });
+  }
+
+  renderDaftarItemSterilisasiTerpilih();
+}
+
+window.ubahJumlahKategori = function(slug, delta){
+  const qtyEl = document.getElementById(`katQty_${slug}`);
+  if(!qtyEl) return;
+  const current = Math.max(1, Number(qtyEl.value || 1));
+  qtyEl.value = Math.max(1, current + delta);
+};
+
+window.tambahItemDariKategori = function(kategori, slug){
+  const selEl = document.getElementById(`katSel_${slug}`);
+  const qtyEl = document.getElementById(`katQty_${slug}`);
+  const namaAlat = (selEl?.value || "").trim();
+  const jumlah = Math.max(1, Number(qtyEl?.value || 1));
+
+  if(!namaAlat){
+    return alert(`Pilih alat / set pada kategori ${kategori} terlebih dahulu.`);
+  }
+
+  const existing = window.itemSterilisasiTerpilih.find(
+    x => x.kategori === kategori && x.namaAlat === namaAlat
+  );
+  if(existing){
+    existing.jumlah += jumlah;
+  } else {
+    window.itemSterilisasiTerpilih.push({
+      kategori,
+      namaAlat,
+      jumlah
+    });
+  }
+
+  if(selEl) selEl.value = "";
+  if(qtyEl) qtyEl.value = "1";
+  renderDaftarItemSterilisasiTerpilih();
+};
+
+window.ubahJumlahTerpilih = function(index, delta){
+  const item = window.itemSterilisasiTerpilih[index];
+  if(!item) return;
+  const nextQty = Number(item.jumlah || 1) + delta;
+  if(nextQty <= 0){
+    window.itemSterilisasiTerpilih.splice(index, 1);
+  } else {
+    item.jumlah = nextQty;
+  }
+  renderDaftarItemSterilisasiTerpilih();
+};
+
+window.hapusItemTerpilih = function(index){
+  window.itemSterilisasiTerpilih.splice(index, 1);
+  renderDaftarItemSterilisasiTerpilih();
+};
+
+function renderDaftarItemSterilisasiTerpilih(){
+  const listEl = document.getElementById("sterilSelectedList");
+  const badgeEl = document.getElementById("badgeTotalItemSteril");
+  const list = window.itemSterilisasiTerpilih || [];
+
+  const totalQty = list.reduce((sum, it) => sum + Number(it.jumlah || 0), 0);
+  if(badgeEl) badgeEl.textContent = `${totalQty} Item`;
+
+  if(!listEl) return;
+  if(!list.length){
+    listEl.innerHTML = `<div class="muted-ui">Belum ada item ditambahkan. Pilih alat/set pada salah satu kategori di atas lalu klik <strong>+ Tambah</strong>.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = list.map((it, idx) => `
+    <div class="steril-selected-item">
+      <div>
+        <span class="pill-ui pill-rutin" style="margin-right:6px;">${it.kategori}</span>
+        <strong>${it.namaAlat}</strong>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button type="button" class="btn-qty-step" style="width:28px;height:28px;font-size:14px;" onclick="ubahJumlahTerpilih(${idx}, -1)">−</button>
+        <strong class="tabular-nums" style="min-width:24px;text-align:center;">${it.jumlah}</strong>
+        <button type="button" class="btn-qty-step" style="width:28px;height:28px;font-size:14px;" onclick="ubahJumlahTerpilih(${idx}, 1)">+</button>
+        <button type="button" class="btn-remove-row" style="width:28px;height:28px;font-size:12px;" onclick="hapusItemTerpilih(${idx})">✕</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+window.tambahItemMasterSterilisasi = async function(kategori, namaAlat){
+  const kat = String(kategori || "").trim();
+  const nama = String(namaAlat || "").trim().toUpperCase();
+  if(!window.katalogSterilisasi[kat] || !nama) return false;
+
+  const listSekarang = window.katalogSterilisasi[kat] || [];
+  if(!listSekarang.some((x) => x.toLowerCase() === nama.toLowerCase())){
+    window.katalogSterilisasi[kat] = [...listSekarang, nama];
+  }
+  saveState();
+  renderBaris7KategoriSterilisasi(true);
+
+  try{
+    if(!firebaseAuth.currentUser){
+      try { await signInAnonymously(firebaseAuth); } catch (_) {}
+    }
+    await setDoc(MASTER_KATALOG_DOC, {
+      ...window.katalogSterilisasi,
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+    return true;
+  }catch(err){
+    console.error("Gagal simpan item master ke Firestore:", err);
+    return false;
+  }
+};
+
+window.handleTambahMasterDariForm = async function(){
+  const katEl = document.getElementById("newMasterKategoriSelect");
+  const namaEl = document.getElementById("newMasterNamaInput");
+  const pesanEl = document.getElementById("pesanMasterKatalog");
+
+  const kategori = katEl?.value || "Lainnya";
+  const namaAlat = (namaEl?.value || "").trim().toUpperCase();
+
+  if(!namaAlat){
+    if(pesanEl) pesanEl.textContent = "Masukkan nama alat / set baru terlebih dahulu.";
+    return;
+  }
+
+  const ok = await window.tambahItemMasterSterilisasi(kategori, namaAlat);
+  if(namaEl) namaEl.value = "";
+  if(pesanEl){
+    pesanEl.textContent = ok
+      ? `✓ "${namaAlat}" ditambahkan ke kategori ${kategori} & tersinkron ke Firestore.`
+      : `✓ "${namaAlat}" ditambahkan ke daftar lokal (cek koneksi Firestore jika belum tersinkron).`;
+  }
 };
 
 function initFormSterilisasi(){
-  const container = document.getElementById("sterilItemsContainer");
-  if(container && container.children.length === 0){
-    tambahBarisSterilisasi();
-  }
   perbaruiJamTanggalRealtime();
   const petugasEl = document.getElementById("labelPetugasProses");
   if(petugasEl) petugasEl.textContent = getNamaPetugasCssdAktif();
+  renderBaris7KategoriSterilisasi(true);
 }
 
-window.submitProsesSterilisasi = function(e){
+window.submitProsesSterilisasi = async function(e){
   e.preventDefault();
-  const rows = [...document.querySelectorAll("#sterilItemsContainer .item-row-ui")];
-  const items = rows.map(r => ({
-    namaAlat: r.querySelector(".steril-alat")?.value || "",
-    jumlah: Number(r.querySelector(".steril-qty")?.value || 0)
-  })).filter(i => i.namaAlat && i.jumlah > 0);
+  const items = (window.itemSterilisasiTerpilih || [])
+    .map(i => ({
+      kategori: i.kategori || "Lainnya",
+      namaAlat: i.namaAlat,
+      jumlah: Number(i.jumlah || 0)
+    }))
+    .filter(i => i.namaAlat && i.jumlah > 0);
 
   if(!items.length){
-    return alert("Pilih minimal 1 set instrumen / alat beserta jumlahnya.");
+    return alert("Tambahkan minimal 1 alat / set beserta jumlahnya dari salah satu kategori.");
+  }
+
+  if(!firebaseAuth.currentUser){
+    try { await signInAnonymously(firebaseAuth); } catch (_) {}
   }
 
   const jenisSterilisasi = document.getElementById("jenisSterilisasiSelect").value;
@@ -2503,21 +3020,38 @@ window.submitProsesSterilisasi = function(e){
   const petugas = getNamaPetugasCssdAktif();
   const tanggal = todayISO();
   const jam = nowJamWib();
+  const nowMs = Date.now();
 
-  state.prosesCssd.unshift({
-    id: "STR-" + String(Date.now()).slice(-5),
+  const newProc = {
+    id: "STR-" + nowMs + "-" + Math.random().toString(36).slice(2, 5),
+    docId: "",
     tanggal,
     jam,
     petugasCssd: petugas,
     items,
     jenisSterilisasi,
-    catatan
-  });
+    catatan,
+    createdAtMs: nowMs
+  };
+
+  state.prosesCssd.unshift(newProc);
   saveState();
 
+  try{
+    const docRef = await addDoc(collection(firebaseDb, "proses_cssd"), {
+      ...newProc,
+      createdAt: serverTimestamp()
+    });
+    const target = state.prosesCssd.find(x => x.id === newProc.id);
+    if(target) target.docId = docRef.id;
+    saveState();
+  }catch(err){
+    console.error("Gagal simpan proses_cssd ke Firestore:", err);
+  }
+
+  window.itemSterilisasiTerpilih = [];
+  renderDaftarItemSterilisasiTerpilih();
   document.getElementById("sterilCatatanInput").value = "";
-  document.getElementById("sterilItemsContainer").innerHTML = "";
-  tambahBarisSterilisasi();
 
   const pesanEl = document.getElementById("pesanProsesCssd");
   if(pesanEl){
@@ -3167,7 +3701,7 @@ document.getElementById("btnTampilkanRekap").onclick = async function(){
   const sterilHtml = procs.length
     ? procs.map(p => {
         const daftarSet = Array.isArray(p.items) && p.items.length
-          ? p.items.map(it => `${it.namaAlat} (${it.jumlah})`).join(", ")
+          ? p.items.map(it => `${it.kategori ? `[${it.kategori}] ` : ""}${it.namaAlat} (${it.jumlah})`).join(", ")
           : (p.verifikasi || "-");
         return `
           <div class="rekap-kassa-row">
@@ -3403,7 +3937,7 @@ document.getElementById("btnExportCsvRekap").onclick = function(){
   if(jenisRekapan === "menyeluruh" || jenisRekapan === "proses"){
     (state.prosesCssd || []).forEach(p => {
       const ringkas = Array.isArray(p.items) && p.items.length
-        ? `${p.jenisSterilisasi || ""}: ` + p.items.map(i => `${i.namaAlat} (${i.jumlah})`).join("; ")
+        ? `${p.jenisSterilisasi || ""}: ` + p.items.map(i => `${i.kategori ? `[${i.kategori}] ` : ""}${i.namaAlat} (${i.jumlah})`).join("; ")
         : (p.verifikasi || "");
       const jml = Array.isArray(p.items) && p.items.length
         ? p.items.reduce((a, b) => a + Number(b.jumlah || 0), 0)
