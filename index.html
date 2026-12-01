@@ -2897,6 +2897,27 @@ function bukaWorkspaceRuangan(foundUnit){
   refreshAllViews();
 }
 
+function bukaDashboardCssd(akun){
+  penggunaAktif = akun;
+  currentSession = {
+    type: "cssd",
+    user: akun.username,
+    nama: akun.nama,
+    role: akun.role
+  };
+  writeSession("cssd_session", JSON.stringify(currentSession));
+
+  document.getElementById("login").style.display = "none";
+  document.getElementById("workspaceRuangan").style.display = "none";
+  document.getElementById("dashboard").style.display = "block";
+  tutupSemuaSubmenuKeBeranda();
+
+  document.getElementById("homeWelcome").textContent = "Selamat Datang, " + akun.nama + " 👋🏻";
+  document.getElementById("pjLaporan").value = akun.nama;
+  perbaruiJamTanggalRealtime();
+  attachRealtimeListeners();
+  refreshAllViews();
+}
 function cekAutoLoginQrSaatMuat(){
   try {
     const qrToken = (new URLSearchParams(window.location.search).get("qr") || "").trim();
@@ -2905,6 +2926,7 @@ function cekAutoLoginQrSaatMuat(){
       if(found){ bukaWorkspaceRuangan(found); return true; }
     }
   } catch (_) {}
+
   const saved = readSession("cssd_session");
   if(saved){
     try{
@@ -2914,11 +2936,19 @@ function cekAutoLoginQrSaatMuat(){
         bukaWorkspaceRuangan(found);
         return true;
       }
+      if(parsed?.type === "cssd" && parsed.user){
+        const akunCocok = daftarAkun.find(a => a.username.toLowerCase() === String(parsed.user).toLowerCase());
+        if(akunCocok){
+          bukaDashboardCssd(akunCocok);
+          return true;
+        }
+      }
     }catch(e){}
   }
   return false;
 }
 
+  
 document.getElementById("btnKeluarRuangan").onclick = function(){
   removeSession("cssd_session");
   currentSession = null;
@@ -4320,32 +4350,24 @@ document.getElementById("form").onsubmit = function(e){
   }
 
   msgEl.textContent = "";
-  penggunaAktif = ketemu;
-  currentSession = { type: "cssd", user: ketemu.username, nama: ketemu.nama, role: ketemu.role };
-  writeSession("cssd_session", JSON.stringify(currentSession));
-
-  document.getElementById("login").style.display = "none";
-  document.getElementById("workspaceRuangan").style.display = "none";
-  document.getElementById("dashboard").style.display = "block";
-  tutupSemuaSubmenuKeBeranda();
-
-  document.getElementById("homeWelcome").textContent = "Selamat Datang, " + ketemu.nama + " 👋🏻";
-  document.getElementById("pjLaporan").value = ketemu.nama;
-  perbaruiJamTanggalRealtime();
-  attachRealtimeListeners();
-  refreshAllViews();
+bukaDashboardCssd(ketemu);
 };
-
 
 document.getElementById("homeLogoutBtn").onclick = function(){
-  removeSession("cssd_session");
-  currentSession = null;
-  penggunaAktif = null;
-  document.getElementById("form").reset();
-  document.getElementById("msg").textContent = "";
-  document.getElementById("dashboard").style.display = "none";
-  document.getElementById("login").style.display = "flex";
+removeSession("cssd_session");
+currentSession = null;
+penggunaAktif = null;
+try {
+  if(history.state?.submenu){
+    history.replaceState(null, "", location.href);
+  }
+} catch (_) {}
+document.getElementById("form").reset();
+document.getElementById("msg").textContent = "";
+document.getElementById("dashboard").style.display = "none";
+document.getElementById("login").style.display = "flex";
 };
+
 
 /* Menu Utama CSSD */
 document.getElementById("homePermintaanCssd").onclick = function(){
