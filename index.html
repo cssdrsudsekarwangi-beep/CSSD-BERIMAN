@@ -3505,7 +3505,7 @@ window.renderPenerimaanAlatKotor = function(){
       if(!sudahDikonfirmasi) return false;
       return getItemAlatSetKembali(p).length > 0;
     })
-    .sort((a, b) => (a.createdAtMs || 0) - (a.createdAtMs || 0));
+    .sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
 
   const badgeMenu = document.getElementById("badgeKotorCssd");
   if(badgeMenu) badgeMenu.textContent = belumKembaliList.length;
@@ -4305,13 +4305,10 @@ function renderDiagramTerpilih(jenisDiagram, labelPeriode, data, jenisRekapan = 
 
     return `
       <div class="rekap-chart-card">
-        <div class="rekap-chart-title">🏆 Diagram Ringkasan &amp; Peringkat (${labelPeriode})</div>
+        <div class="rekap-chart-title">🏆 Diagram Ringkasan &amp; Peringkat Ruangan (${labelPeriode})</div>
         ${rankedRooms.map((item, idx) => `
           <div class="rekap-bar-row">
-            <div class="rekap-bar-meta">
-              <span>#${idx + 1} ${item.rm}</span>
-              <span class="tabular-nums">${jenisRekapan === "menyeluruh" ? `Keluar: ${item.outQ} • Kotor: ${item.inQ} (Total ${item.total})` : `${item.total}`}</span>
-            </div>
+            <div class="rekap-bar-meta"><span>#${idx + 1} ${item.rm}</span><span class="tabular-nums">${item.total}</span></div>
             <div class="rekap-bar-track"><div class="rekap-bar-fill-alt" style="width:${Math.round((item.total / maxRank) * 100)}%"></div></div>
           </div>
         `).join("")}
@@ -4320,14 +4317,58 @@ function renderDiagramTerpilih(jenisDiagram, labelPeriode, data, jenisRekapan = 
   }
 
   if(jenisRekapan === "bhp_kassa"){
-    const maxBhpBar = Math.max(1, ...KASSA_LIST.map(nm => bhpKassaRows.filter(x => x.namaBhp === nm).reduce((s, x) => s + Number(x.jumlahKeluar || 0), 0)));
+    const bhpBars = KASSA_LIST.map(nm => ({
+      nm,
+      qty: bhpKassaRows.filter(x => x.namaBhp === nm).reduce((s, x) => s + Number(x.jumlahKeluar || 0), 0)
+    }));
+    const maxBhpBar = Math.max(1, ...bhpBars.map(x => x.qty));
     return `
       <div class="rekap-chart-card">
-        <div class="rekap-chart-title">📊 Diagram Batang Penggunaan BHP Kassa (${labelPeriode}) • Total: ${totalBhpKassa}</div>
-        ${KASSA_LIST.map(nm => {
-          const q = bhpKassaRows.filter(x => x.namaBhp === nm).reduce((s, x) => s + Number(x.jumlahKeluar || 0), 0);
-          return `<div class="rekap-bar-row"><div class="rekap-bar-meta"><span>${nm}</span><span class="tabular-nums">${q}</span></div><div class="rekap-bar-track"><div class="rekap-bar-fill" style="width:${Math.round((q / maxBhpBar) * 100)}%"></div></div></div>`;
-        }).join("")}
+        <div class="rekap-chart-title">📊 Diagram Batang Penggunaan BHP Kassa (${labelPeriode})</div>
+        ${bhpBars.map(b => `
+          <div class="rekap-bar-row">
+            <div class="rekap-bar-meta"><span>${b.nm}</span><span class="tabular-nums">${b.qty}</span></div>
+            <div class="rekap-bar-track"><div class="rekap-bar-fill" style="width:${Math.round((b.qty / maxBhpBar) * 100)}%"></div></div>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  }
+
+  if(jenisRekapan === "proses"){
+    const maxP = Math.max(1, tinggiCount, rendahCount);
+    return `
+      <div class="rekap-chart-card">
+        <div class="rekap-chart-title">📊 Diagram Batang Jenis Sterilisasi (${labelPeriode})</div>
+        <div class="rekap-bar-row">
+          <div class="rekap-bar-meta"><span>Suhu Tinggi</span><span class="tabular-nums">${tinggiCount} siklus</span></div>
+          <div class="rekap-bar-track"><div class="rekap-bar-fill" style="width:${Math.round((tinggiCount / maxP) * 100)}%"></div></div>
+        </div>
+        <div class="rekap-bar-row">
+          <div class="rekap-bar-meta"><span>Suhu Rendah</span><span class="tabular-nums">${rendahCount} siklus</span></div>
+          <div class="rekap-bar-track"><div class="rekap-bar-fill-alt" style="width:${Math.round((rendahCount / maxP) * 100)}%"></div></div>
+        </div>
+      </div>
+    `;
+  }
+
+  if(jenisRekapan === "suhu" || jenisRekapan === "mutu" || jenisRekapan === "reuse"){
+    const maxM = Math.max(1, suhu.length, mutu.length, reuse.length);
+    return `
+      <div class="rekap-chart-card">
+        <div class="rekap-chart-title">📊 Diagram Batang Monitoring (${labelPeriode})</div>
+        <div class="rekap-bar-row">
+          <div class="rekap-bar-meta"><span>Suhu &amp; Kelembaban</span><span class="tabular-nums">${suhu.length}</span></div>
+          <div class="rekap-bar-track"><div class="rekap-bar-fill" style="width:${Math.round((suhu.length / maxM) * 100)}%"></div></div>
+        </div>
+        <div class="rekap-bar-row">
+          <div class="rekap-bar-meta"><span>Mutu &amp; Tindak Lanjut</span><span class="tabular-nums">${mutu.length}</span></div>
+          <div class="rekap-bar-track"><div class="rekap-bar-fill-alt" style="width:${Math.round((mutu.length / maxM) * 100)}%"></div></div>
+        </div>
+        <div class="rekap-bar-row">
+          <div class="rekap-bar-meta"><span>Monitoring CSSD</span><span class="tabular-nums">${reuse.length}</span></div>
+          <div class="rekap-bar-track"><div class="rekap-bar-fill" style="width:${Math.round((reuse.length / maxM) * 100)}%"></div></div>
+        </div>
       </div>
     `;
   }
@@ -4340,546 +4381,560 @@ function renderDiagramTerpilih(jenisDiagram, labelPeriode, data, jenisRekapan = 
 
   return `
     <div class="rekap-chart-card">
-      <div class="rekap-chart-title">📊 Diagram Batang (${labelPeriode})</div>
+      <div class="rekap-chart-title">📊 Diagram Batang per Ruangan (${labelPeriode})</div>
       ${rooms.map(rm => {
         const outQ = reqs.filter(r => r.unit === rm).reduce((s, r) => s + (r.items || []).reduce((a, b) => a + Number(b.jumlahDikonfirmasi ?? b.jumlahDiminta ?? 0), 0), 0);
         const inQ = kotors.filter(k => k.unit === rm).reduce((s, k) => s + Number(k.jumlahKembali || 0), 0);
-        const val = jenisRekapan === "permintaan" ? outQ : jenisRekapan === "penerimaan" ? inQ : (outQ + inQ);
-        const labelVal = jenisRekapan === "permintaan" ? `${outQ} keluar` : jenisRekapan === "penerimaan" ? `${inQ} masuk` : `Keluar: ${outQ} • Masuk: ${inQ}`;
-        return `<div class="rekap-bar-row"><div class="rekap-bar-meta"><span>${rm}</span><span class="tabular-nums">${labelVal}</span></div><div class="rekap-bar-track"><div class="rekap-bar-fill" style="width:${Math.round((val / maxRoom) * 100)}%"></div></div></div>`;
+        const val = jenisRekapan === "permintaan" ? outQ : jenisRekapan === "penerimaan" ? inQ : Math.max(outQ, inQ);
+        const labelRight = jenisRekapan === "permintaan" ? `${outQ} keluar` : jenisRekapan === "penerimaan" ? `${inQ} masuk` : `${outQ} keluar / ${inQ} masuk`;
+        return `
+          <div class="rekap-bar-row">
+            <div class="rekap-bar-meta"><span>${rm}</span><span class="tabular-nums">${labelRight}</span></div>
+            <div class="rekap-bar-track"><div class="rekap-bar-fill" style="width:${Math.round((val / maxRoom) * 100)}%"></div></div>
+          </div>
+        `;
       }).join("")}
     </div>
   `;
 }
 
 function getFilteredRekapData(ym){
-  const reqs = state.permintaan.filter(r => String(r.tanggal || "").startsWith(ym));
-  const kotors = state.pengembalian.filter(k => String(k.tanggal || "").startsWith(ym));
-  const procs = state.prosesCssd.filter(p => String(p.tanggal || "").startsWith(ym));
-  const suhu = state.suhuLog.filter(s => String(s.tanggal || "").startsWith(ym));
-  const mutu = state.mutuLog.filter(m => String(m.tanggal || "").startsWith(ym));
-  const reuse = state.reuseLog.filter(r => String(r.tanggal || "").startsWith(ym));
-  const bhpKassaRows = getRekapBhpKassaRows(reqs);
+  const byMonth = (item) => String(item.tanggal || "").startsWith(ym);
+  const reqs = state.permintaan.filter(byMonth);
+  const kotors = state.pengembalian.filter(byMonth);
+  const procs = state.prosesCssd.filter(byMonth);
+  const suhu = state.suhuLog.filter(byMonth);
+  const mutu = state.mutuLog.filter(byMonth);
+  const reuse = state.reuseLog.filter(byMonth);
 
-  const rooms = [...new Set([...reqs.map(r => r.unit), ...kotors.map(k => k.unit)])].filter(Boolean);
+  const bhpKassaRows = getRekapBhpKassaRows(reqs);
+  const totalBhpKassa = bhpKassaRows.reduce((s, x) => s + Number(x.jumlahKeluar || 0), 0);
+
+  const rooms = [...new Set([
+    ...reqs.map(r => r.unit),
+    ...kotors.map(k => k.unit)
+  ])].filter(Boolean);
+
   const totalKeluar = reqs.reduce((s, r) => s + (r.items || []).reduce((a, b) => a + Number(b.jumlahDikonfirmasi ?? b.jumlahDiminta ?? 0), 0), 0);
   const totalKembali = kotors.reduce((s, k) => s + Number(k.jumlahKembali || 0), 0);
-  return { reqs, kotors, procs, suhu, mutu, reuse, bhpKassaRows, rooms, totalKeluar, totalKembali };
+
+  return { reqs, kotors, procs, suhu, mutu, reuse, bhpKassaRows, totalBhpKassa, rooms, totalKeluar, totalKembali };
 }
 
 window.renderRekapTerpadu = function(){
-  const ym = document.getElementById("periodeLaporan")?.value || getBulanBerjalanYm();
+  const selPeriode = document.getElementById("periodeLaporan");
+  if(selPeriode && (!selPeriode.value || !selPeriode.value.startsWith(getTahunBerjalan() + "-"))){
+    isiDropdownPeriodeBulanTahunBerjalan(selPeriode.value);
+  }
+  const ym = selPeriode?.value || getBulanBerjalanYm();
   const labelPeriode = getLabelBulanTerpilih(ym);
+  const pj = document.getElementById("pjLaporan")?.value || getNamaPetugasCssdAktif();
   const jenisRekapan = document.getElementById("jenisRekapanSelect")?.value || "menyeluruh";
   const jenisDiagram = document.getElementById("jenisDiagramRekap")?.value || "batang";
-  const pj = document.getElementById("pjLaporan")?.value || getNamaPetugasCssdAktif();
-  const data = getFilteredRekapData(ym);
-  const { reqs, kotors, procs, suhu, mutu, reuse, bhpKassaRows, totalKeluar, totalKembali } = data;
-
   const box = document.getElementById("hasilLaporan");
   if(!box) return;
-  box.dataset.shown = "1";
 
-  const chartHtml = renderDiagramTerpilih(jenisDiagram, labelPeriode, data, jenisRekapan);
+  const data = getFilteredRekapData(ym);
+  const { reqs, kotors, procs, suhu, mutu, reuse, rooms, totalKeluar, totalKembali, bhpKassaRows, totalBhpKassa } = data;
+  const diagramHtml = renderDiagramTerpilih(jenisDiagram, labelPeriode, data, jenisRekapan);
 
-  const kpiHtml = jenisRekapan === "bhp_kassa"
+  const kpiHtml = jenisRekapan === "permintaan"
     ? `<div class="rekap-kpi-grid">
-        <div class="rekap-kpi"><span>Total BHP Kassa Keluar</span><strong class="tabular-nums">${bhpKassaRows.reduce((s, x) => s + Number(x.jumlahKeluar || 0), 0)}</strong><small>Periode ${labelPeriode}</small></div>
-        <div class="rekap-kpi"><span>Jenis Item BHP</span><strong class="tabular-nums">${KASSA_LIST.length}</strong><small>Kassa &amp; Duk Bolong</small></div>
-        <div class="rekap-kpi"><span>Transaksi BHP</span><strong class="tabular-nums">${bhpKassaRows.length}</strong><small>Permintaan / Set Oral</small></div>
-        <div class="rekap-kpi"><span>Penanggung Jawab</span><strong>${pj}</strong><small>CSSD Beriman</small></div>
+        <div class="rekap-kpi"><span>PERMINTAAN MASUK</span><strong class="tabular-nums">${reqs.length}</strong><small>Bulan ${labelPeriode}</small></div>
+        <div class="rekap-kpi"><span>ITEM / SET KELUAR</span><strong class="tabular-nums">${totalKeluar}</strong><small>Total unit/set</small></div>
+        <div class="rekap-kpi"><span>RUANGAN PEMOHON</span><strong class="tabular-nums">${rooms.length}</strong><small>Unit/poli aktif</small></div>
+        <div class="rekap-kpi"><span>BHP KASSA TERPAKAI</span><strong class="tabular-nums">${totalBhpKassa}</strong><small>Termasuk Set Oral</small></div>
       </div>`
-    : jenisRekapan === "permintaan"
+    : jenisRekapan === "bhp_kassa"
     ? `<div class="rekap-kpi-grid">
-        <div class="rekap-kpi"><span>Total Permintaan</span><strong class="tabular-nums">${reqs.length}</strong><small>Periode ${labelPeriode}</small></div>
-        <div class="rekap-kpi"><span>Total Alat / Set Keluar</span><strong class="tabular-nums">${totalKeluar}</strong><small>Terdistribusi</small></div>
-        <div class="rekap-kpi"><span>Ruangan Pemohon</span><strong class="tabular-nums">${[...new Set(reqs.map(r => r.unit))].length}</strong><small>Unit / Poli</small></div>
-        <div class="rekap-kpi"><span>Penanggung Jawab</span><strong>${pj}</strong><small>CSSD Beriman</small></div>
+        <div class="rekap-kpi"><span>TOTAL BHP KASSA</span><strong class="tabular-nums">${totalBhpKassa}</strong><small>Bulan ${labelPeriode}</small></div>
+        <div class="rekap-kpi"><span>TRANSAKSI BHP</span><strong class="tabular-nums">${bhpKassaRows.length}</strong><small>Baris pengeluaran</small></div>
+        <div class="rekap-kpi"><span>KASSA 5 CM</span><strong class="tabular-nums">${bhpKassaRows.filter(x => x.namaBhp === "Kassa 5 cm").reduce((s, x) => s + Number(x.jumlahKeluar || 0), 0)}</strong><small>Langsung + Set Oral</small></div>
+        <div class="rekap-kpi"><span>KASSA 7,5 / BIG / TAMPON / DUK</span><strong class="tabular-nums">${bhpKassaRows.filter(x => x.namaBhp !== "Kassa 5 cm").reduce((s, x) => s + Number(x.jumlahKeluar || 0), 0)}</strong><small>4 jenis lainnya</small></div>
       </div>`
     : jenisRekapan === "penerimaan"
     ? `<div class="rekap-kpi-grid">
-        <div class="rekap-kpi"><span>Total Penerimaan</span><strong class="tabular-nums">${kotors.length}</strong><small>Periode ${labelPeriode}</small></div>
-        <div class="rekap-kpi"><span>Alat / Set Kotor Masuk</span><strong class="tabular-nums">${totalKembali}</strong><small>Kembali ke CSSD</small></div>
-        <div class="rekap-kpi"><span>Catatan Selisih</span><strong class="tabular-nums">${kotors.filter(k => k.selisih).length}</strong><small>Ada selisih/kurang</small></div>
-        <div class="rekap-kpi"><span>Penanggung Jawab</span><strong>${pj}</strong><small>CSSD Beriman</small></div>
+        <div class="rekap-kpi"><span>ALAT KOTOR DITERIMA</span><strong class="tabular-nums">${kotors.length}</strong><small>Transaksi kembali</small></div>
+        <div class="rekap-kpi"><span>JUMLAH KEMBALI</span><strong class="tabular-nums">${totalKembali}</strong><small>Total unit/set</small></div>
+        <div class="rekap-kpi"><span>SELISIH TERCATAT</span><strong class="tabular-nums">${kotors.filter(k => k.selisih).length}</strong><small>Ada catatan selisih</small></div>
+        <div class="rekap-kpi"><span>RUANGAN KEMBALI</span><strong class="tabular-nums">${[...new Set(kotors.map(k => k.unit))].filter(Boolean).length}</strong><small>Unit/poli</small></div>
       </div>`
     : jenisRekapan === "proses"
     ? `<div class="rekap-kpi-grid">
-        <div class="rekap-kpi"><span>Total Siklus Steril</span><strong class="tabular-nums">${procs.length}</strong><small>Periode ${labelPeriode}</small></div>
-        <div class="rekap-kpi"><span>Suhu Tinggi</span><strong class="tabular-nums">${procs.filter(p => p.jenisSterilisasi === "Suhu Tinggi").length}</strong><small>Siklus</small></div>
-        <div class="rekap-kpi"><span>Suhu Rendah</span><strong class="tabular-nums">${procs.filter(p => p.jenisSterilisasi === "Suhu Rendah").length}</strong><small>Siklus</small></div>
-        <div class="rekap-kpi"><span>Penanggung Jawab</span><strong>${pj}</strong><small>CSSD Beriman</small></div>
+        <div class="rekap-kpi"><span>SIKLUS STERILISASI</span><strong class="tabular-nums">${procs.length}</strong><small>Bulan ${labelPeriode}</small></div>
+        <div class="rekap-kpi"><span>SUHU TINGGI</span><strong class="tabular-nums">${procs.filter(p => p.jenisSterilisasi === "Suhu Tinggi").length}</strong><small>Siklus</small></div>
+        <div class="rekap-kpi"><span>SUHU RENDAH</span><strong class="tabular-nums">${procs.filter(p => p.jenisSterilisasi === "Suhu Rendah").length}</strong><small>Siklus</small></div>
+        <div class="rekap-kpi"><span>TOTAL ITEM STERIL</span><strong class="tabular-nums">${procs.reduce((s, p) => s + (p.items || []).reduce((a, b) => a + Number(b.jumlah || 0), 0), 0)}</strong><small>Set / alat</small></div>
       </div>`
-    : (jenisRekapan === "suhu" || jenisRekapan === "mutu" || jenisRekapan === "reuse")
+    : jenisRekapan === "suhu"
     ? `<div class="rekap-kpi-grid">
-        <div class="rekap-kpi"><span>Suhu &amp; Kelembaban</span><strong class="tabular-nums">${suhu.length}</strong><small>Catatan</small></div>
-        <div class="rekap-kpi"><span>Mutu &amp; Tindak Lanjut</span><strong class="tabular-nums">${mutu.length}</strong><small>Catatan</small></div>
-        <div class="rekap-kpi"><span>Monitoring CSSD</span><strong class="tabular-nums">${reuse.length}</strong><small>Catatan</small></div>
-        <div class="rekap-kpi"><span>Penanggung Jawab</span><strong>${pj}</strong><small>Periode ${labelPeriode}</small></div>
+        <div class="rekap-kpi"><span>CATATAN SUHU</span><strong class="tabular-nums">${suhu.length}</strong><small>Bulan ${labelPeriode}</small></div>
+        <div class="rekap-kpi"><span>DEKONTAMINASI</span><strong class="tabular-nums">${suhu.filter(x => x.area === "DEKONTAMINASI").length}</strong><small>Log</small></div>
+        <div class="rekap-kpi"><span>PACKING</span><strong class="tabular-nums">${suhu.filter(x => x.area === "PACKING").length}</strong><small>Log</small></div>
+        <div class="rekap-kpi"><span>PENYIMPANAN</span><strong class="tabular-nums">${suhu.filter(x => x.area === "PENYIMPANAN ALAT STERIL").length}</strong><small>Log</small></div>
+      </div>`
+    : jenisRekapan === "mutu"
+    ? `<div class="rekap-kpi-grid">
+        <div class="rekap-kpi"><span>TEMUAN MUTU</span><strong class="tabular-nums">${mutu.length}</strong><small>Bulan ${labelPeriode}</small></div>
+        <div class="rekap-kpi"><span>AKAR MASALAH</span><strong class="tabular-nums">${new Set(mutu.map(x => x.akarMasalah).filter(Boolean)).size}</strong><small>Kategori</small></div>
+        <div class="rekap-kpi"><span>TINDAKAN</span><strong class="tabular-nums">${mutu.filter(x => x.tindakanMasalah).length}</strong><small>Tercatat</small></div>
+        <div class="rekap-kpi"><span>RENCANA TINDAKAN</span><strong class="tabular-nums">${mutu.filter(x => x.rencanaTindakan).length}</strong><small>Tercatat</small></div>
+      </div>`
+    : jenisRekapan === "reuse"
+    ? `<div class="rekap-kpi-grid">
+        <div class="rekap-kpi"><span>LOG MONITORING</span><strong class="tabular-nums">${reuse.length}</strong><small>Bulan ${labelPeriode}</small></div>
+        <div class="rekap-kpi"><span>AMAN / BERJALAN</span><strong class="tabular-nums">${reuse.filter(x => String(x.statusKartu || x.kondisi || "").includes("Aman")).length}</strong><small>Status kartu</small></div>
+        <div class="rekap-kpi"><span>PERLU PERHATIAN</span><strong class="tabular-nums">${reuse.filter(x => String(x.statusKartu || x.kondisi || "").includes("Perhatian")).length}</strong><small>Status kartu</small></div>
+        <div class="rekap-kpi"><span>KRITIS</span><strong class="tabular-nums">${reuse.filter(x => String(x.statusKartu || x.kondisi || "").includes("Kritis")).length}</strong><small>Status kartu</small></div>
       </div>`
     : `<div class="rekap-kpi-grid">
-        <div class="rekap-kpi"><span>Alat / Set Keluar</span><strong class="tabular-nums">${totalKeluar}</strong><small>${reqs.length} permintaan</small></div>
-        <div class="rekap-kpi"><span>Alat Kotor Masuk</span><strong class="tabular-nums">${totalKembali}</strong><small>${kotors.length} penerimaan</small></div>
-        <div class="rekap-kpi"><span>Proses Sterilisasi</span><strong class="tabular-nums">${procs.length}</strong><small>Siklus tercatat</small></div>
-        <div class="rekap-kpi"><span>Monitoring &amp; Mutu</span><strong class="tabular-nums">${suhu.length + mutu.length + reuse.length}</strong><small>Suhu ${suhu.length} • Mutu ${mutu.length} • Mon ${reuse.length}</small></div>
+        <div class="rekap-kpi"><span>PERMINTAAN</span><strong class="tabular-nums">${reqs.length}</strong><small>Keluar: ${totalKeluar} item</small></div>
+        <div class="rekap-kpi"><span>ALAT KOTOR</span><strong class="tabular-nums">${kotors.length}</strong><small>Kembali: ${totalKembali} item</small></div>
+        <div class="rekap-kpi"><span>PROSES STERIL</span><strong class="tabular-nums">${procs.length}</strong><small>Siklus sterilisasi</small></div>
+        <div class="rekap-kpi"><span>MONITORING</span><strong class="tabular-nums">${suhu.length + mutu.length + reuse.length}</strong><small>Suhu, Mutu &amp; CSSD</small></div>
       </div>`;
 
-  const bhpKassaSectionHtml = (jenisRekapan === "bhp_kassa" || jenisRekapan === "menyeluruh")
-    ? `<div class="rekap-chart-card">
-        <div class="rekap-chart-title"><span>🧻 Rekapan Penggunaan BHP Kassa (${labelPeriode})</span><span class="rekap-item-badge tabular-nums">${bhpKassaRows.reduce((s, x) => s + Number(x.jumlahKeluar || 0), 0)} keluar</span></div>
-        <div class="rekap-kassa-box">
-          ${KASSA_LIST.map(nm => {
-            const q = bhpKassaRows.filter(x => x.namaBhp === nm).reduce((s, x) => s + Number(x.jumlahKeluar || 0), 0);
-            return `<div class="rekap-kassa-row"><span><strong>${nm}</strong></span><span class="tabular-nums"><strong>${q}</strong> keluar</span></div>`;
-          }).join("")}
-        </div>
-        ${bhpKassaRows.length
-          ? bhpKassaRows.map(x => `<div class="rekap-kassa-row"><span><span class="pill-ui pill-rutin">${x.unit}</span> <strong>${x.namaBhp}</strong> (${x.sumberLabel || x.namaBhp}) • <span class="muted-ui">${x.tanggal} ${x.jam}</span></span><strong class="tabular-nums">${x.jumlahKeluar}</strong></div>`).join("")
-          : `<div class="muted-ui" style="margin-top:8px;">Belum ada pengeluaran BHP Kassa pada bulan ${labelPeriode}.</div>`}
-      </div>`
-    : "";
+  let rincianHtml = "";
 
-  const permintaanSectionHtml = (jenisRekapan === "permintaan" || jenisRekapan === "menyeluruh")
-    ? `<div class="rekap-chart-card">
-        <div class="rekap-chart-title"><span>📥 Rekapan Permintaan Ruangan (${labelPeriode})</span><span class="rekap-item-badge tabular-nums">${reqs.length} data</span></div>
+  if(jenisRekapan === "permintaan" || jenisRekapan === "menyeluruh"){
+    rincianHtml += `
+      <div class="rekap-chart-card">
+        <div class="rekap-chart-title"><span>📥 Rincian Permintaan Ruangan (${labelPeriode})</span><span class="rekap-item-badge">${reqs.length} data</span></div>
         ${reqs.length ? reqs.map(r => {
-          const itemsStr = (r.items || []).map(i => `${i.namaAlat} (${Number(i.jumlahDikonfirmasi ?? i.jumlahDiminta ?? 0)})`).join(", ");
-          return `<div class="rekap-kassa-row"><div><span class="pill-ui pill-rutin">${r.unit}</span> <strong>${itemsStr || "-"}</strong><div class="muted-ui">${r.tanggal} ${r.jam} • Pemohon: ${r.pemohon || "-"}${r.petugasPenerima ? ` • Penerima: ${r.petugasPenerima}` : ""}${r.petugasKonfirmasi ? ` • Konfirmasi CSSD: ${r.petugasKonfirmasi}` : ""}</div></div><span class="pill-ui pill-ok">${r.status || "Terkonfirmasi"}</span></div>`;
-        }).join("") : `<div class="muted-ui">Belum ada data permintaan ruangan pada bulan ${labelPeriode}.</div>`}
-      </div>`
-    : "";
+          const daftar = (r.items || []).map(i => `${i.namaAlat} (diminta ${i.jumlahDiminta}, disetujui ${i.jumlahDikonfirmasi ?? i.jumlahDiminta})`).join(", ");
+          const penerimaInfo = r.petugasPenerima ? ` • Penerima: <strong>${r.petugasPenerima}</strong>` : "";
+          const konfirmInfo = r.petugasKonfirmasi ? ` • Konfirmasi CSSD: <strong>${r.petugasKonfirmasi}</strong>` : "";
+          return `<div class="rekap-kassa-row"><div><strong>${r.unit}</strong> • ${daftar}<br><small class="muted-ui">Pemohon: ${r.pemohon || "-"}${penerimaInfo}${konfirmInfo}</small></div><span class="tabular-nums">${r.tanggal} • ${r.jam || "-"}</span></div>`;
+        }).join("") : `<div class="muted-ui">Belum ada data permintaan pada bulan ${labelPeriode}.</div>`}
+      </div>
+    `;
+  }
 
-  const penerimaanSectionHtml = (jenisRekapan === "penerimaan" || jenisRekapan === "menyeluruh")
-    ? `<div class="rekap-chart-card">
-        <div class="rekap-chart-title"><span>🧺 Rekapan Penerimaan Alat Kotor (${labelPeriode})</span><span class="rekap-item-badge tabular-nums">${kotors.length} data</span></div>
-        ${kotors.length ? kotors.map(k => `<div class="rekap-kassa-row"><div><span class="pill-ui pill-rutin">${k.unit}</span> <strong>${k.ringkasanAlat || k.namaAlat}</strong> (${k.jumlahKembali} set/alat)<div class="muted-ui">${k.tanggal} ${k.jam} • Peminjam: ${k.pemohonRef || "-"} • Pengirim: ${k.petugasPengirim || "-"} • Penerima CSSD: ${k.petugasCssd || "-"}${k.selisih ? ` • Selisih: ${k.selisih}` : ""}</div></div><span class="pill-ui ${k.selisih ? "pill-wait" : "pill-ok"}">${k.selisih ? "Ada Selisih" : "Kembali"}</span></div>`).join("") : `<div class="muted-ui">Belum ada data penerimaan alat kotor pada bulan ${labelPeriode}.</div>`}
-      </div>`
-    : "";
+  if(jenisRekapan === "bhp_kassa" || jenisRekapan === "menyeluruh"){
+    rincianHtml += `
+      <div class="rekap-chart-card">
+        <div class="rekap-chart-title"><span>🩹 Rincian Penggunaan BHP Kassa (${labelPeriode})</span><span class="rekap-item-badge">Total: ${totalBhpKassa}</span></div>
+        ${bhpKassaRows.length ? bhpKassaRows.map(x => `
+          <div class="rekap-kassa-row">
+            <div><strong>${x.namaBhp}</strong> (${x.sumberLabel}) — <strong>${x.unit}</strong><br><small class="muted-ui">Pemohon: ${x.pemohon} • Penerima: ${x.petugasPenerima} • Status: ${x.status}</small></div>
+            <span class="tabular-nums"><strong>${x.jumlahKeluar}</strong> (${x.tanggal})</span>
+          </div>
+        `).join("") : `<div class="muted-ui">Belum ada pengeluaran BHP Kassa pada bulan ${labelPeriode}.</div>`}
+      </div>
+    `;
+  }
 
-  const prosesSectionHtml = (jenisRekapan === "proses" || jenisRekapan === "menyeluruh")
-    ? `<div class="rekap-chart-card">
-        <div class="rekap-chart-title"><span>⚙️ Rekapan Proses CSSD (${labelPeriode})</span><span class="rekap-item-badge tabular-nums">${procs.length} siklus</span></div>
+  if(jenisRekapan === "penerimaan" || jenisRekapan === "menyeluruh"){
+    rincianHtml += `
+      <div class="rekap-chart-card">
+        <div class="rekap-chart-title"><span>🧺 Rincian Penerimaan Alat Kotor (${labelPeriode})</span><span class="rekap-item-badge">${kotors.length} data</span></div>
+        ${kotors.length ? kotors.map(k => {
+          const alatTampil = k.ringkasanAlat || `${k.namaAlat} (${k.jumlahKembali})`;
+          return `<div class="rekap-kassa-row"><div><strong>${k.unit}</strong> • ${alatTampil}${k.selisih ? ` • <span style="color:#b45309;font-weight:700;">Selisih: ${k.selisih}</span>` : ""}<br><small class="muted-ui">Pengirim: ${k.petugasPengirim || "-"} • CSSD: ${k.petugasCssd || "-"}</small></div><span class="tabular-nums">${k.tanggal} • ${k.jam || "-"}</span></div>`;
+        }).join("") : `<div class="muted-ui">Belum ada data alat kotor kembali pada bulan ${labelPeriode}.</div>`}
+      </div>
+    `;
+  }
+
+  if(jenisRekapan === "proses" || jenisRekapan === "menyeluruh"){
+    rincianHtml += `
+      <div class="rekap-chart-card">
+        <div class="rekap-chart-title"><span>⚙️ Rincian Proses CSSD (${labelPeriode})</span><span class="rekap-item-badge">${procs.length} siklus</span></div>
         ${procs.length ? procs.map(p => {
-          const itemStr = (p.items || []).map(it => `${it.namaAlat} (${it.jumlah})`).join(", ");
-          return `<div class="rekap-kassa-row"><div><strong>${p.jenisSterilisasi}</strong> • ${itemStr || "-"}<div class="muted-ui">${p.tanggal} ${p.jam} • Petugas: ${p.petugasCssd}${p.catatan ? ` • Catatan: ${p.catatan}` : ""}</div></div><span class="pill-ui pill-ok">Selesai</span></div>`;
-        }).join("") : `<div class="muted-ui">Belum ada data proses sterilisasi pada bulan ${labelPeriode}.</div>`}
-      </div>`
-    : "";
+          const listStr = (p.items || []).map(i => `${i.namaAlat} (${i.jumlah})`).join(", ");
+          return `<div class="rekap-kassa-row"><div><strong>${p.jenisSterilisasi || "-"}</strong> • ${listStr || "-"}<br><small class="muted-ui">Petugas: ${p.petugasCssd || "-"}${p.catatan ? ` • Catatan: ${p.catatan}` : ""}</small></div><span class="tabular-nums">${p.tanggal} • ${p.jam || "-"}</span></div>`;
+        }).join("") : `<div class="muted-ui">Belum ada siklus sterilisasi pada bulan ${labelPeriode}.</div>`}
+      </div>
+    `;
+  }
 
-  const suhuSectionHtml = (jenisRekapan === "suhu" || jenisRekapan === "menyeluruh")
-    ? `<div class="rekap-chart-card">
-        <div class="rekap-chart-title"><span>🌡️ Rekapan Suhu &amp; Kelembaban (${labelPeriode})</span><span class="rekap-item-badge tabular-nums">${suhu.length} data</span></div>
-        ${suhu.length ? suhu.map(s => `<div class="rekap-kassa-row"><div><strong>${s.area}</strong> • Suhu: <strong>${s.suhu}</strong> • Kelembaban: <strong>${s.kelembaban}</strong><div class="muted-ui">${s.tanggal} ${s.jam} • Petugas: ${s.petugas}${s.catatan ? ` • ${s.catatan}` : ""}</div></div><span class="pill-ui pill-ok">Tercatat</span></div>`).join("") : `<div class="muted-ui">Belum ada data suhu &amp; kelembaban pada bulan ${labelPeriode}.</div>`}
-      </div>`
-    : "";
+  if(jenisRekapan === "suhu" || jenisRekapan === "menyeluruh"){
+    rincianHtml += `
+      <div class="rekap-chart-card">
+        <div class="rekap-chart-title"><span>🌡️ Rincian Suhu &amp; Kelembaban (${labelPeriode})</span><span class="rekap-item-badge">${suhu.length} data</span></div>
+        ${suhu.length ? suhu.map(s => `
+          <div class="rekap-kassa-row"><div><strong>${s.area}</strong> • Suhu: <strong>${s.suhu}</strong> • Kelembaban: <strong>${s.kelembaban}</strong>${s.catatan ? ` • ${s.catatan}` : ""}<br><small class="muted-ui">Petugas: ${s.petugas || "-"}</small></div><span class="tabular-nums">${s.tanggal} • ${s.jam || "-"}</span></div>
+        `).join("") : `<div class="muted-ui">Belum ada data suhu &amp; kelembaban pada bulan ${labelPeriode}.</div>`}
+      </div>
+    `;
+  }
 
-  const mutuSectionHtml = (jenisRekapan === "mutu" || jenisRekapan === "menyeluruh")
-    ? `<div class="rekap-chart-card">
-        <div class="rekap-chart-title"><span>⚠️ Rekapan Mutu &amp; Tindak Lanjut (${labelPeriode})</span><span class="rekap-item-badge tabular-nums">${mutu.length} data</span></div>
-        ${mutu.length ? mutu.map(m => `<div class="rekap-kassa-row"><div><strong>${m.jenisTemuan}</strong><div class="muted-ui">${m.tanggal} ${m.jam} • Akar: ${m.akarMasalah} • Tindakan: ${m.tindakanMasalah} • Rencana: ${m.rencanaTindakan} • Petugas: ${m.petugas}${m.catatan ? ` • ${m.catatan}` : ""}</div></div><span class="pill-ui pill-wait">Tindak Lanjut</span></div>`).join("") : `<div class="muted-ui">Belum ada data mutu &amp; tindak lanjut pada bulan ${labelPeriode}.</div>`}
-      </div>`
-    : "";
+  if(jenisRekapan === "mutu" || jenisRekapan === "menyeluruh"){
+    rincianHtml += `
+      <div class="rekap-chart-card">
+        <div class="rekap-chart-title"><span>⚠️ Rincian Mutu &amp; Tindak Lanjut (${labelPeriode})</span><span class="rekap-item-badge">${mutu.length} data</span></div>
+        ${mutu.length ? mutu.map(m => `
+          <div class="rekap-kassa-row"><div><strong>${m.jenisTemuan}</strong> • Akar: ${m.akarMasalah} • Tindakan: ${m.tindakanMasalah} • Rencana: ${m.rencanaTindakan}${m.catatan ? ` • ${m.catatan}` : ""}<br><small class="muted-ui">Pelapor: ${m.petugas || "-"}</small></div><span class="tabular-nums">${m.tanggal} • ${m.jam || "-"}</span></div>
+        `).join("") : `<div class="muted-ui">Belum ada data mutu pada bulan ${labelPeriode}.</div>`}
+      </div>
+    `;
+  }
 
-  const reuseSectionHtml = (jenisRekapan === "reuse" || jenisRekapan === "menyeluruh")
-    ? `<div class="rekap-chart-card">
-        <div class="rekap-chart-title"><span>📋 Rekapan Monitoring CSSD (${labelPeriode})</span><span class="rekap-item-badge tabular-nums">${reuse.length} data</span></div>
+  if(jenisRekapan === "reuse" || jenisRekapan === "menyeluruh"){
+    rincianHtml += `
+      <div class="rekap-chart-card">
+        <div class="rekap-chart-title"><span>📋 Rincian Monitoring CSSD (${labelPeriode})</span><span class="rekap-item-badge">${reuse.length} data</span></div>
         ${reuse.length ? reuse.map(r => {
-          if(Array.isArray(r.ringkasan7Poin) && r.ringkasan7Poin.length){
-            const idInfo = r.identitas || {};
-            const headerLabel = [idInfo.namaAlat, idInfo.ruangan].filter(Boolean).join(" • ") || "Kartu Monitoring CSSD";
-            const poinText = r.ringkasan7Poin.map(p => `${p.judul}: ${p.detail}`).join(" | ");
-            return `<div class="rekap-kassa-row"><div><strong>${headerLabel}</strong><div class="muted-ui">${poinText}</div><div class="muted-ui">${r.tanggal} ${r.jam} • Petugas: ${r.petugas}${r.catatan ? ` • Catatan: ${r.catatan}` : ""}</div></div><span class="pill-ui pill-ok">${r.statusKartu || "Tercatat"}</span></div>`;
-          }
-          const alatStr = (r.daftarAlat || []).map(a => `${a.namaAlat} (${a.jumlah}, ${a.siklus})`).join(", ") || "-";
-          return `<div class="rekap-kassa-row"><div><strong>${r.ruang}</strong> • ${alatStr}<div class="muted-ui">${r.tanggal} ${r.jam} • Kondisi: ${r.kondisi} • Petugas: ${r.petugas}${r.catatan ? ` • ${r.catatan}` : ""}</div></div><span class="pill-ui pill-ok">Tercatat</span></div>`;
+          const idInfo = r.identitas
+            ? `${r.identitas.namaAlat || "-"} (${r.identitas.ruangan || "-"})`
+            : `${(r.daftarAlat || []).join(", ") || "-"} (${r.ruang || "-"})`;
+          const poinStr = (r.ringkasan7Poin || []).length
+            ? `<br><small class="muted-ui">Poin: ${r.ringkasan7Poin.map(p => `${p.judul}: ${p.detail.join(" | ")}`).join(" • ")}</small>`
+            : "";
+          const noteStr = r.catatan ? `<br><small class="muted-ui">Catatan: ${r.catatan}</small>` : "";
+          return `<div class="rekap-kassa-row"><div><strong>${idInfo}</strong> • Status: <strong>${r.statusKartu || r.kondisi || "-"}</strong>${poinStr}${noteStr}<br><small class="muted-ui">Petugas: ${r.petugas || "-"}</small></div><span class="tabular-nums">${r.tanggal} • ${r.jam || "-"}</span></div>`;
         }).join("") : `<div class="muted-ui">Belum ada data monitoring CSSD pada bulan ${labelPeriode}.</div>`}
-      </div>`
-    : "";
+      </div>
+    `;
+  }
 
+  box.dataset.shown = "1";
   box.innerHTML = `
-    <div class="rekap-chart-card" style="background:#fffaf4;">
-      <div style="font-size:15px;font-weight:800;color:#805a37;">REKAPAN BULANAN CSSD SEKARWANGI BERIMAN</div>
-      <div class="muted-ui" style="margin-top:4px;">Periode: <strong>${labelPeriode}</strong> • Penanggung Jawab: <strong>${pj}</strong> • Dicetak: <span class="tabular-nums">${todayISO()} ${nowJamWib()}</span></div>
+    <div class="rekap-chart-card" style="margin-top:0;">
+      <div class="rekap-chart-title">
+        <span>📋 Periode: <strong>${labelPeriode}</strong> • PJ: <strong>${pj}</strong></span>
+        <span class="rekap-item-badge">Sumber: Firestore</span>
+      </div>
     </div>
     ${kpiHtml}
-    ${chartHtml}
-    ${bhpKassaSectionHtml}
-    ${permintaanSectionHtml}
-    ${penerimaanSectionHtml}
-    ${prosesSectionHtml}
-    ${suhuSectionHtml}
-    ${mutuSectionHtml}
-    ${reuseSectionHtml}
+    ${diagramHtml}
+    ${rincianHtml}
   `;
 };
 
-document.getElementById("btnTampilkanRekap").onclick = renderRekapTerpadu;
-document.getElementById("btnCetakRekap").onclick = function(){
-  if(!isRekapSudahDitampilkan()) renderRekapTerpadu();
-  window.print();
-};
-document.getElementById("btnExportCsvRekap").onclick = function(){
-  const ym = document.getElementById("periodeLaporan")?.value || getBulanBerjalanYm();
+/* ===== EXPORT CSV IKUT BULAN YANG DIPILIH DI DROPDOWN PERIODE ===== */
+window.exportCsvRekapBulanan = function(){
+  const selPeriode = document.getElementById("periodeLaporan");
+  if(selPeriode && (!selPeriode.value || !selPeriode.value.startsWith(getTahunBerjalan() + "-"))){
+    isiDropdownPeriodeBulanTahunBerjalan(selPeriode.value);
+  }
+  const ym = selPeriode?.value || getBulanBerjalanYm();
   const labelPeriode = getLabelBulanTerpilih(ym);
-  const jenisRekapan = document.getElementById("jenisRekapanSelect")?.value || "menyeluruh";
-  const pj = document.getElementById("pjLaporan")?.value || getNamaPetugasCssdAktif();
   const { reqs, kotors, procs, suhu, mutu, reuse, bhpKassaRows } = getFilteredRekapData(ym);
+  const lines = ["Kategori,Tanggal,Jam,Unit/Area,Detail,Petugas/Keterangan"];
+  const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
 
-  const lines = [["Kategori", "Tanggal", "Jam", "Ruangan / Area", "Rincian", "Jumlah / Nilai", "Petugas / PJ", "Status / Catatan"]];
-  const pushRow = (arr) => lines.push(arr.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`));
+  reqs.forEach(r => {
+    const itemsStr = (r.items || []).map(i => `${i.namaAlat} (diminta ${i.jumlahDiminta}, disetujui ${i.jumlahDikonfirmasi ?? i.jumlahDiminta})`).join("; ");
+    lines.push(["Permintaan", r.tanggal, r.jam, r.unit, itemsStr, `Pemohon: ${r.pemohon}; Penerima: ${r.petugasPenerima || "-"}; CSSD: ${r.petugasKonfirmasi || "-"}`].map(esc).join(","));
+  });
+  bhpKassaRows.forEach(b => {
+    lines.push(["BHP Kassa", b.tanggal, b.jam, b.unit, `${b.namaBhp} (${b.jumlahKeluar}) - ${b.sumberLabel}`, `Pemohon: ${b.pemohon}; Penerima: ${b.petugasPenerima}; Status: ${b.status}`].map(esc).join(","));
+  });
+  kotors.forEach(k => {
+    lines.push(["Penerimaan Kotor", k.tanggal, k.jam, k.unit, `${k.ringkasanAlat || k.namaAlat} (${k.jumlahKembali})`, `Pengirim: ${k.petugasPengirim || "-"}; Selisih: ${k.selisih || "-"}; CSSD: ${k.petugasCssd || "-"}`].map(esc).join(","));
+  });
+  procs.forEach(p => {
+    lines.push(["Proses Sterilisasi", p.tanggal, p.jam, p.jenisSterilisasi, (p.items || []).map(i => `${i.namaAlat} (${i.jumlah})`).join("; "), `Petugas: ${p.petugasCssd || "-"}; Catatan: ${p.catatan || "-"}`].map(esc).join(","));
+  });
+  suhu.forEach(s => {
+    lines.push(["Suhu & Kelembaban", s.tanggal, s.jam, s.area, `Suhu ${s.suhu}, Kelembaban ${s.kelembaban}`, `Petugas: ${s.petugas || "-"}; ${s.catatan || ""}`].map(esc).join(","));
+  });
+  mutu.forEach(m => {
+    lines.push(["Mutu & Tindak Lanjut", m.tanggal, m.jam, m.jenisTemuan, `Akar: ${m.akarMasalah}; Tindakan: ${m.tindakanMasalah}; Rencana: ${m.rencanaTindakan}`, `Pelapor: ${m.petugas || "-"}; ${m.catatan || ""}`].map(esc).join(","));
+  });
+  reuse.forEach(r => {
+    const idStr = r.identitas ? `${r.identitas.namaAlat || "-"} (${r.identitas.ruangan || "-"})` : `${(r.daftarAlat || []).join("; ")} (${r.ruang || "-"})`;
+    const poinStr = (r.ringkasan7Poin || []).map(p => `${p.judul}: ${p.detail.join(" / ")}`).join("; ");
+    lines.push(["Monitoring CSSD", r.tanggal, r.jam, idStr, `Status: ${r.statusKartu || r.kondisi || "-"} | ${poinStr}`, `Petugas: ${r.petugas || "-"}; Catatan: ${r.catatan || "-"}`].map(esc).join(","));
+  });
 
-  if(jenisRekapan === "permintaan" || jenisRekapan === "menyeluruh"){
-    reqs.forEach(r => {
-      const rincian = (r.items || []).map(i => `${i.namaAlat} (minta:${i.jumlahDiminta}, setuju:${i.jumlahDikonfirmasi ?? i.jumlahDiminta})`).join("; ");
-      const total = (r.items || []).reduce((s, i) => s + Number(i.jumlahDikonfirmasi ?? i.jumlahDiminta ?? 0), 0);
-      pushRow(["Permintaan Ruangan", r.tanggal, r.jam, r.unit, rincian, total, `Pemohon:${r.pemohon};Penerima:${r.petugasPenerima || "-"};CSSD:${r.petugasKonfirmasi || pj}`, `${r.status || "-"} ${r.catatan || ""}`]);
-    });
-  }
-  if(jenisRekapan === "bhp_kassa" || jenisRekapan === "menyeluruh"){
-    bhpKassaRows.forEach(x => {
-      pushRow(["BHP Kassa", x.tanggal, x.jam, x.unit, `${x.namaBhp} (${x.sumberLabel || x.namaBhp})`, x.jumlahKeluar, `Pemohon:${x.pemohon};Penerima:${x.petugasPenerima};CSSD:${x.petugasKonfirmasi || pj}`, x.status]);
-    });
-  }
-  if(jenisRekapan === "penerimaan" || jenisRekapan === "menyeluruh"){
-    kotors.forEach(k => {
-      pushRow(["Penerimaan Alat Kotor", k.tanggal, k.jam, k.unit, k.ringkasanAlat || k.namaAlat, k.jumlahKembali, `Peminjam:${k.pemohonRef || "-"};Pengirim:${k.petugasPengirim || "-"};CSSD:${k.petugasCssd || pj}`, k.selisih ? `Selisih: ${k.selisih}` : "Kembali"]);
-    });
-  }
-  if(jenisRekapan === "proses" || jenisRekapan === "menyeluruh"){
-    procs.forEach(p => {
-      const rincian = (p.items || []).map(i => `${i.namaAlat} (${i.jumlah})`).join("; ");
-      const total = (p.items || []).reduce((s, i) => s + Number(i.jumlah || 0), 0);
-      pushRow(["Proses CSSD", p.tanggal, p.jam, "CSSD", `${p.jenisSterilisasi}: ${rincian}`, total, p.petugasCssd, p.catatan || "-"]);
-    });
-  }
-  if(jenisRekapan === "suhu" || jenisRekapan === "menyeluruh"){
-    suhu.forEach(s => pushRow(["Suhu & Kelembaban", s.tanggal, s.jam, s.area, `Suhu ${s.suhu}, Kelembaban ${s.kelembaban}`, s.suhu, s.petugas, s.catatan || "-"]));
-  }
-  if(jenisRekapan === "mutu" || jenisRekapan === "menyeluruh"){
-    mutu.forEach(m => pushRow(["Mutu & Tindak Lanjut", m.tanggal, m.jam, "CSSD", `${m.jenisTemuan} | Akar:${m.akarMasalah} | Tindakan:${m.tindakanMasalah} | Rencana:${m.rencanaTindakan}`, 1, m.petugas, m.catatan || "-"]));
-  }
-  if(jenisRekapan === "reuse" || jenisRekapan === "menyeluruh"){
-    reuse.forEach(r => {
-      if(Array.isArray(r.ringkasan7Poin) && r.ringkasan7Poin.length){
-        const idInfo = r.identitas || {};
-        const rincian = [idInfo.namaAlat, idInfo.ruangan, ...r.ringkasan7Poin.map(p => `${p.judul}:${p.detail}`)].filter(Boolean).join(" | ");
-        pushRow(["Monitoring CSSD", r.tanggal, r.jam, idInfo.ruangan || "CSSD", rincian, r.ringkasan7Poin.length, r.petugas, `${r.statusKartu || "Tercatat"} ${r.catatan || ""}`]);
-      }else{
-        const rincian = (r.daftarAlat || []).map(a => `${a.namaAlat} (${a.jumlah}, ${a.siklus})`).join("; ");
-        pushRow(["Monitoring CSSD", r.tanggal, r.jam, r.ruang, rincian, (r.daftarAlat || []).length, r.petugas, `${r.kondisi} ${r.catatan || ""}`]);
-      }
-    });
-  }
-
-  const csvContent = "\uFEFF" + lines.map(e => e.join(",")).join("\n");
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
-  const safePeriodSlug = labelPeriode.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
   a.href = url;
-  a.download = `rekap_cssd_${jenisRekapan}_${safePeriodSlug || ym}.csv`;
-  document.body.appendChild(a);
+  a.download = `rekap-cssd-${labelPeriode.toLowerCase().replace(/\s+/g, "-")}.csv`;
   a.click();
-  document.body.removeChild(a);
   URL.revokeObjectURL(url);
 };
 
-/* ===== REFRESH SEMUA TAMPILAN ===== */
+document.getElementById("btnTampilkanRekap").onclick = () => window.renderRekapTerpadu();
+document.getElementById("btnCetakRekap").onclick = () => {
+  if(!isRekapSudahDitampilkan()) window.renderRekapTerpadu();
+  window.print();
+};
+document.getElementById("btnExportCsvRekap").onclick = () => window.exportCsvRekapBulanan();
+
 function refreshAllViews(){
-  renderPermintaanCssd();
-  renderPenerimaanAlatKotor();
   if(currentSession?.type === "ruangan"){
     renderStatusRuangan();
     renderPeringatanRuangan(currentSession.unit);
   }
+  renderPermintaanCssd();
+  renderPenerimaanAlatKotor();
 }
 
-/* ===== EVENT TOMBOL MENU CSSD ===== */
-document.getElementById("homePermintaanCssd").onclick = function(){
-  renderPermintaanCssd();
-  bukaSubmenuDariBeranda("isiPermintaanCssd");
-};
-document.getElementById("tutupPermintaanCssd").onclick = tutupSemuaSubmenuKeBeranda;
+/* ===== EVENT MENU CSSD ===== */
+document.getElementById("homePermintaanCssd").onclick = () => { bukaSubmenuDariBeranda("isiPermintaanCssd"); renderPermintaanCssd(); };
+document.getElementById("tutupPermintaanCssd").onclick = () => tutupSemuaSubmenuKeBeranda();
 
-document.getElementById("homePenerimaan").onclick = function(){
-  renderPenerimaanAlatKotor();
-  bukaSubmenuDariBeranda("isiPenerimaan");
-};
-document.getElementById("tutupPenerimaan").onclick = tutupSemuaSubmenuKeBeranda;
+document.getElementById("homePenerimaan").onclick = () => { bukaSubmenuDariBeranda("isiPenerimaan"); renderPenerimaanAlatKotor(); };
+document.getElementById("tutupPenerimaan").onclick = () => tutupSemuaSubmenuKeBeranda();
 
-document.getElementById("homeProsesCssd").onclick = function(){
-  initFormSterilisasi();
-  bukaSubmenuDariBeranda("isiProsesCssd");
-};
-document.getElementById("tutupProsesCssd").onclick = tutupSemuaSubmenuKeBeranda;
+document.getElementById("homeProsesCssd").onclick = () => { bukaSubmenuDariBeranda("isiProsesCssd"); initFormSterilisasi(); };
+document.getElementById("tutupProsesCssd").onclick = () => tutupSemuaSubmenuKeBeranda();
 
-document.getElementById("homeSuhu").onclick = function(){
-  const petugas = getNamaPetugasCssdAktif();
-  document.getElementById("tanggalSuhu").value = todayISO();
-  const jamEl = document.getElementById("jamSuhu");
-  const now = new Date();
-  jamEl.value = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-  document.getElementById("petugasSuhu").value = petugas;
-  document.getElementById("pesanSuhu").textContent = "";
+document.getElementById("homeSuhu").onclick = () => {
   bukaSubmenuDariBeranda("isiSuhu");
+  document.getElementById("tanggalSuhu").value = todayISO();
+  const now = new Date();
+  document.getElementById("jamSuhu").value = now.toTimeString().slice(0, 5);
+  document.getElementById("petugasSuhu").value = getNamaPetugasCssdAktif();
 };
-document.getElementById("tutupSuhu").onclick = tutupSemuaSubmenuKeBeranda;
+document.getElementById("tutupSuhu").onclick = () => tutupSemuaSubmenuKeBeranda();
 
-document.getElementById("simpanSuhu").onclick = async function(){
+document.getElementById("simpanSuhu").onclick = async () => {
   const container = document.getElementById("isiSuhu");
   clearValidationInContainer(container);
-
   const tglEl = document.getElementById("tanggalSuhu");
   const jamEl = document.getElementById("jamSuhu");
   const areaEl = document.getElementById("areaSuhu");
   const suhuEl = document.getElementById("nilaiSuhu");
   const lembabEl = document.getElementById("kelembabanSuhu");
-  const pesan = document.getElementById("pesanSuhu");
 
-  const tanggal = tglEl.value;
-  const jam = jamEl.value;
-  const petugas = getNamaPetugasCssdAktif();
-  const area = areaEl.value;
-  const suhu = suhuEl.value;
-  const kelembaban = lembabEl.value;
-  const catatan = document.getElementById("catatanSuhu").value.trim();
-
-  if(!tanggal){ setFieldValidationError(tglEl, "Harap pilih tanggal."); tglEl.focus(); return; }
-  if(!jam){ setFieldValidationError(jamEl, "Harap pilih jam."); jamEl.focus(); return; }
-  if(!area){ setFieldValidationError(areaEl, "Pilih area / ruangan CSSD terlebih dahulu."); areaEl.focus(); return; }
-  if(!suhu){ setFieldValidationError(suhuEl, "Pilih suhu ruangan terlebih dahulu."); suhuEl.focus(); return; }
-  if(!kelembaban){ setFieldValidationError(lembabEl, "Pilih kelembaban ruangan terlebih dahulu."); lembabEl.focus(); return; }
+  for(const [el, msg] of [
+    [tglEl, "Tanggal wajib diisi."],
+    [jamEl, "Jam wajib diisi."],
+    [areaEl, "Pilih area / ruangan CSSD terlebih dahulu."],
+    [suhuEl, "Pilih suhu ruangan terlebih dahulu."],
+    [lembabEl, "Pilih kelembaban ruangan terlebih dahulu."]
+  ]){
+    if(!el?.value){
+      setFieldValidationError(el, msg);
+      el?.focus();
+      return;
+    }
+  }
 
   if(firebaseAuth && !firebaseAuth.currentUser){
     try { await signInAnonymously(firebaseAuth); } catch (_) {}
   }
 
+  const petugas = getNamaPetugasCssdAktif();
+  const catatan = document.getElementById("catatanSuhu").value.trim();
+  const rec = { tanggal: tglEl.value, jam: jamEl.value, petugas, area: areaEl.value, suhu: suhuEl.value, kelembaban: lembabEl.value, catatan };
   try{
-    if(firebaseDb){
-      await addDoc(collection(firebaseDb, "monitoringLingkungan"), {
-        tanggal, jam, petugas, area, suhu, kelembaban, catatan, createdAt: serverTimestamp()
-      });
-    }
-    areaEl.value = ""; suhuEl.value = ""; lembabEl.value = ""; document.getElementById("catatanSuhu").value = "";
-    pesan.textContent = "✓ Monitoring suhu & kelembaban tersimpan ke Firestore (Laporan & Rekap).";
+    if(firebaseDb) await addDoc(collection(firebaseDb, "monitoringLingkungan"), { ...rec, createdAt: serverTimestamp() });
   }catch(e){
-    console.error("Gagal simpan monitoringLingkungan:", e);
-    setFieldValidationError(lembabEl, "Gagal menyimpan ke Firestore. Periksa koneksi.");
+    console.warn("Simpan suhu Firestore gagal:", e);
+    setFieldValidationError(areaEl, "Gagal menyimpan ke Firestore. Periksa koneksi.");
+    return;
   }
+  areaEl.value = ""; suhuEl.value = ""; lembabEl.value = ""; document.getElementById("catatanSuhu").value = "";
+  document.getElementById("pesanSuhu").textContent = "✓ Monitoring suhu & kelembaban tersimpan di Firestore (tampil di Laporan & Rekap).";
 };
 
-document.getElementById("homeMutu").onclick = function(){
-  const petugas = getNamaPetugasCssdAktif();
+document.getElementById("homeMutu").onclick = () => {
+  bukaSubmenuDariBeranda("isiMutu");
   document.getElementById("tanggalMutu").value = todayISO();
   const now = new Date();
-  document.getElementById("jamMutu").value = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-  document.getElementById("petugasMutu").value = petugas;
-  document.getElementById("pesanMutu").textContent = "";
-  bukaSubmenuDariBeranda("isiMutu");
+  document.getElementById("jamMutu").value = now.toTimeString().slice(0, 5);
+  document.getElementById("petugasMutu").value = getNamaPetugasCssdAktif();
 };
-document.getElementById("tutupMutu").onclick = tutupSemuaSubmenuKeBeranda;
+document.getElementById("tutupMutu").onclick = () => tutupSemuaSubmenuKeBeranda();
 
-document.getElementById("simpanMutu").onclick = async function(){
+document.getElementById("simpanMutu").onclick = async () => {
   const container = document.getElementById("isiMutu");
   clearValidationInContainer(container);
-
   const tglEl = document.getElementById("tanggalMutu");
   const jamEl = document.getElementById("jamMutu");
   const jenisEl = document.getElementById("jenisTemuanMutu");
   const akarEl = document.getElementById("akarMasalahMutu");
-  const tindakanEl = document.getElementById("tindakanMasalahMutu");
+  const tindakEl = document.getElementById("tindakanMasalahMutu");
   const rencanaEl = document.getElementById("rencanaTindakanMutu");
-  const pesan = document.getElementById("pesanMutu");
 
-  const tanggal = tglEl.value;
-  const jam = jamEl.value;
-  const petugas = getNamaPetugasCssdAktif();
-  const jenisTemuan = jenisEl.value;
-  const akarMasalah = akarEl.value;
-  const tindakanMasalah = tindakanEl.value;
-  const rencanaTindakan = rencanaEl.value;
-  const catatan = document.getElementById("catatanMutu").value.trim();
-
-  if(!tanggal){ setFieldValidationError(tglEl, "Harap pilih tanggal."); tglEl.focus(); return; }
-  if(!jam){ setFieldValidationError(jamEl, "Harap pilih jam."); jamEl.focus(); return; }
-  if(!jenisTemuan){ setFieldValidationError(jenisEl, "Pilih jenis temuan mutu terlebih dahulu."); jenisEl.focus(); return; }
-  if(!akarMasalah){ setFieldValidationError(akarEl, "Pilih akar masalah terlebih dahulu."); akarEl.focus(); return; }
-  if(!tindakanMasalah){ setFieldValidationError(tindakanEl, "Pilih tindakan masalah terlebih dahulu."); tindakanEl.focus(); return; }
-  if(!rencanaTindakan){ setFieldValidationError(rencanaEl, "Pilih rencana tindakan terlebih dahulu."); rencanaEl.focus(); return; }
+  for(const [el, msg] of [
+    [tglEl, "Tanggal wajib diisi."],
+    [jamEl, "Jam wajib diisi."],
+    [jenisEl, "Pilih jenis temuan mutu terlebih dahulu."],
+    [akarEl, "Pilih akar masalah terlebih dahulu."],
+    [tindakEl, "Pilih tindakan masalah terlebih dahulu."],
+    [rencanaEl, "Pilih rencana tindakan terlebih dahulu."]
+  ]){
+    if(!el?.value){
+      setFieldValidationError(el, msg);
+      el?.focus();
+      return;
+    }
+  }
 
   if(firebaseAuth && !firebaseAuth.currentUser){
     try { await signInAnonymously(firebaseAuth); } catch (_) {}
   }
 
+  const petugas = getNamaPetugasCssdAktif();
+  const catatan = document.getElementById("catatanMutu").value.trim();
+  const rec = {
+    tanggal: tglEl.value, jam: jamEl.value, petugas,
+    jenisTemuan: jenisEl.value, akarMasalah: akarEl.value,
+    tindakanMasalah: tindakEl.value, rencanaTindakan: rencanaEl.value, catatan
+  };
   try{
-    if(firebaseDb){
-      await addDoc(collection(firebaseDb, "mutuTindakLanjut"), {
-        tanggal, jam, petugas, jenisTemuan, akarMasalah, tindakanMasalah, rencanaTindakan, catatan, createdAt: serverTimestamp()
-      });
-    }
-    jenisEl.value = ""; akarEl.value = ""; tindakanEl.value = ""; rencanaEl.value = ""; document.getElementById("catatanMutu").value = "";
-    pesan.textContent = "✓ Pencatatan mutu & tindak lanjut tersimpan ke Firestore (Laporan & Rekap).";
+    if(firebaseDb) await addDoc(collection(firebaseDb, "mutuTindakLanjut"), { ...rec, createdAt: serverTimestamp() });
   }catch(e){
-    console.error("Gagal simpan mutuTindakLanjut:", e);
-    setFieldValidationError(rencanaEl, "Gagal menyimpan ke Firestore. Periksa koneksi.");
+    console.warn("Simpan mutu Firestore gagal:", e);
+    setFieldValidationError(jenisEl, "Gagal menyimpan ke Firestore. Periksa koneksi.");
+    return;
   }
+  jenisEl.value = ""; akarEl.value = ""; tindakEl.value = ""; rencanaEl.value = ""; document.getElementById("catatanMutu").value = "";
+  document.getElementById("pesanMutu").textContent = "✓ Catatan mutu & tindak lanjut tersimpan di Firestore (tampil di Laporan & Rekap).";
 };
 
-document.getElementById("homeReuse").onclick = function(){
+document.getElementById("homeReuse").onclick = () => {
+  bukaSubmenuDariBeranda("isiReuse");
   initHeaderMonitoringCssd();
   resetFormMonitoringCssd();
   document.getElementById("pesanReuse").textContent = "";
-  bukaSubmenuDariBeranda("isiReuse");
 };
-document.getElementById("tutupReuse").onclick = tutupSemuaSubmenuKeBeranda;
+document.getElementById("tutupReuse").onclick = () => tutupSemuaSubmenuKeBeranda();
 
-document.getElementById("simpanReuse").onclick = async function(){
+document.getElementById("simpanReuse").onclick = async () => {
   const container = document.getElementById("isiReuse");
   clearValidationInContainer(container);
 
-  const pesan = document.getElementById("pesanReuse");
-  const namaAlatId = (document.getElementById("monIdAlat")?.value || "").trim();
-  const ruanganId = (document.getElementById("monIdRuangan")?.value || "").trim();
-  const siklusReuseId = (document.getElementById("monIdReuse")?.value || "").trim();
-  const mesinLotId = (document.getElementById("monIdMesinLot")?.value || "").trim();
+  const alatEl = document.getElementById("monIdAlat");
+  const ruangEl = document.getElementById("monIdRuangan");
+  const reuseSiklus = (document.getElementById("monIdReuse")?.value || "").trim();
+  const mesinLot = (document.getElementById("monIdMesinLot")?.value || "").trim();
   const catatanUmum = (document.getElementById("monCatatanUmum")?.value || "").trim();
-  const expDateVal = (document.getElementById("monExpDate")?.value || "").trim();
+  const expDate = document.getElementById("monExpDate")?.value || "";
 
-  const stepTitles = {
-    1: "1. Penerimaan & Dekontaminasi",
-    2: "2. Pengemasan & Kelayakan Alat",
-    3: "3. Proses Sterilisasi",
-    4: "4. Reuse Alat Medis",
-    5: "5. Masa Berlaku (Expired) & Distribusi",
-    6: "6. Peralatan, Pemeliharaan & Kalibrasi",
-    7: "7. Logistik & Bahan Operasional"
-  };
+  if(!alatEl?.value.trim()){
+    setFieldValidationError(alatEl, "Nama Alat / SUD & Kode Seri wajib diisi.");
+    alatEl?.focus();
+    return;
+  }
+  if(!ruangEl?.value){
+    setFieldValidationError(ruangEl, "Pilih Ruangan terlebih dahulu.");
+    ruangEl?.focus();
+    return;
+  }
 
-  for(let step = 1; step <= 7; step++){
-    const selects = [...document.querySelectorAll(`.mon-cssd-select[data-mon-step="${step}"]`)];
-    for(const sel of selects){
-      if(sel.value === "other"){
-        const otherInput = document.getElementById(`${sel.id}_other`);
-        if(otherInput && !otherInput.value.trim()){
-          const accItem = sel.closest(".mon-acc-item");
-          if(accItem) accItem.classList.add("is-open");
-          setFieldValidationError(otherInput, "Harap isi detail 'Lainnya' sebelum menyimpan.");
-          otherInput.focus();
-          return;
-        }
+  const otherInputs = [...document.querySelectorAll(".mon-other-input.is-show")];
+  for(const inp of otherInputs){
+    if(!inp.value.trim()){
+      const parentAcc = inp.closest(".mon-acc-item");
+      if(parentAcc && !parentAcc.classList.contains("is-open")){
+        parentAcc.classList.add("is-open");
       }
+      setFieldValidationError(inp, "Harap isi detail opsi 'Lainnya' terlebih dahulu.");
+      inp.focus();
+      return;
     }
   }
+
+  const judulPoin = {
+    1: "Penerimaan & Dekontaminasi",
+    2: "Pengemasan & Kelayakan Alat",
+    3: "Proses Sterilisasi",
+    4: "Reuse Alat Medis",
+    5: "Masa Berlaku & Distribusi",
+    6: "Peralatan & Kalibrasi",
+    7: "Logistik & Bahan Operasional"
+  };
 
   const ringkasan7Poin = [];
   for(let step = 1; step <= 7; step++){
     const selects = [...document.querySelectorAll(`.mon-cssd-select[data-mon-step="${step}"]`)];
-    const parts = [];
-    selects.forEach(sel => {
-      if(!sel.value) return;
-      const opt = sel.options[sel.selectedIndex];
-      const lbl = opt?.dataset?.label || opt?.textContent || sel.value;
-      const otherVal = (document.getElementById(`${sel.id}_other`)?.value || "").trim();
-      const valText = sel.value === "other" ? `Lainnya: ${otherVal}` : lbl;
-      const fieldLabel = sel.closest(".field-ui")?.querySelector("label")?.textContent?.trim() || sel.id;
-      parts.push(`${fieldLabel}: ${valText}`);
-    });
-    const extraNote = (document.getElementById(`monNote-${step}`)?.value || "").trim();
-    if(step === 5 && expDateVal) parts.push(`Expired: ${expDateVal}`);
-    if(extraNote) parts.push(`Catatan: ${extraNote}`);
+    const detailStep = [];
 
-    if(parts.length > 0){
-      ringkasan7Poin.push({
-        step,
-        judul: stepTitles[step],
-        detail: parts.join(" • ")
-      });
+    selects.forEach(sel => {
+      const opt = sel.options[sel.selectedIndex];
+      if(!sel.value) return;
+      if(sel.value === "other"){
+        const txt = (document.getElementById(`${sel.id}_other`)?.value || "").trim();
+        detailStep.push(txt ? `Lainnya: ${txt}` : "Lainnya");
+      }else{
+        detailStep.push(opt?.dataset?.label || opt?.textContent?.trim() || sel.value);
+      }
+    });
+
+    const noteStep = (document.getElementById(`monNote-${step}`)?.value || "").trim();
+    if(step === 5 && expDate) detailStep.push(`Exp: ${expDate}`);
+    if(noteStep) detailStep.push(`Catatan: ${noteStep}`);
+
+    if(detailStep.length > 0){
+      ringkasan7Poin.push({ step, judul: judulPoin[step], detail: detailStep });
     }
   }
 
-  const adaIdentitas = Boolean(namaAlatId || ruanganId || siklusReuseId || mesinLotId);
-  if(!adaIdentitas && ringkasan7Poin.length === 0 && !catatanUmum){
-    const alatEl = document.getElementById("monIdAlat");
-    setFieldValidationError(alatEl, "Isi identitas alat/lot atau pilih minimal satu poin monitoring / catatan terlebih dahulu.");
-    alatEl?.focus();
-    return;
-  }
-
-  const overallBadgeText = document.getElementById("monOverallBadge")?.textContent?.trim() || "Tercatat";
+  const overallText = document.getElementById("monOverallBadge")?.textContent?.trim() || "Aman / Berjalan";
   const petugas = getNamaPetugasCssdAktif();
+  const tgl = todayISO();
+  const jam = nowJamWib();
+
+  const identitas = {
+    namaAlat: alatEl.value.trim(),
+    ruangan: ruangEl.value,
+    siklusReuse: reuseSiklus,
+    mesinLot: mesinLot
+  };
+
+  const rec = {
+    tanggal: tgl,
+    jam,
+    petugas,
+    identitas,
+    ringkasan7Poin,
+    statusKartu: overallText,
+    catatan: catatanUmum,
+    daftarAlat: [identitas.namaAlat],
+    ruang: identitas.ruangan,
+    kondisi: overallText
+  };
 
   if(firebaseAuth && !firebaseAuth.currentUser){
     try { await signInAnonymously(firebaseAuth); } catch (_) {}
   }
 
   try{
-    if(firebaseDb){
-      await addDoc(collection(firebaseDb, "monitoringReuse"), {
-        tanggal: todayISO(),
-        jam: nowJamWib(),
-        petugas,
-        identitas: {
-          namaAlat: namaAlatId,
-          ruangan: ruanganId,
-          siklusReuse: siklusReuseId,
-          mesinLot: mesinLotId
-        },
-        ringkasan7Poin,
-        statusKartu: overallBadgeText,
-        catatan: catatanUmum,
-        createdAt: serverTimestamp()
-      });
-    }
-    resetFormMonitoringCssd();
-    pesan.textContent = "✓ Monitoring CSSD tersimpan ke Firestore (Laporan & Rekap).";
+    if(firebaseDb) await addDoc(collection(firebaseDb, "monitoringReuse"), { ...rec, createdAt: serverTimestamp() });
   }catch(e){
-    console.error("Gagal simpan monitoringReuse:", e);
-    setFieldValidationError(document.getElementById("monCatatanUmum") || document.getElementById("monIdAlat"), "Gagal menyimpan ke Firestore. Periksa koneksi.");
+    console.warn("Simpan monitoringReuse Firestore gagal:", e);
+    setFieldValidationError(alatEl, "Gagal menyimpan ke Firestore. Periksa koneksi.");
+    return;
   }
+
+  resetFormMonitoringCssd();
+  document.getElementById("pesanReuse").textContent = "✓ Monitoring CSSD tersimpan di Firestore (tampil di Laporan & Rekap).";
 };
 
-document.getElementById("homeMaster").onclick = function(){
-  document.getElementById("pesanMasterKatalog").textContent = "";
-  pilihKategoriInventarisCssd(kategoriInventarisAktif);
-  bukaSubmenuDariBeranda("isiMaster");
-};
-document.getElementById("tutupMaster").onclick = tutupSemuaSubmenuKeBeranda;
+document.getElementById("homeMaster").onclick = () => { bukaSubmenuDariBeranda("isiMaster"); pilihKategoriInventarisCssd(kategoriInventarisAktif); };
+document.getElementById("tutupMaster").onclick = () => tutupSemuaSubmenuKeBeranda();
 
-document.getElementById("homeKartuQr").onclick = function(){
-  renderKartuQrAdmin();
-  bukaSubmenuDariBeranda("isiKartuQr");
-};
-document.getElementById("tutupKartuQr").onclick = tutupSemuaSubmenuKeBeranda;
+document.getElementById("homeKartuQr").onclick = () => { bukaSubmenuDariBeranda("isiKartuQr"); renderKartuQrAdmin(); };
+document.getElementById("tutupKartuQr").onclick = () => tutupSemuaSubmenuKeBeranda();
 
-document.getElementById("homeLaporan").onclick = function(){
+document.getElementById("homeLaporan").onclick = () => {
+  bukaSubmenuDariBeranda("isiLaporan");
   isiDropdownPeriodeBulanTahunBerjalan();
   sembunyikanHasilRekap();
-  bukaSubmenuDariBeranda("isiLaporan");
 };
-document.getElementById("tutupLaporan").onclick = tutupSemuaSubmenuKeBeranda;
+document.getElementById("tutupLaporan").onclick = () => tutupSemuaSubmenuKeBeranda();
 
-["jenisRekapanSelect", "periodeLaporan", "jenisDiagramRekap"].forEach(id => {
-  const el = document.getElementById(id);
-  if(el){
-    el.addEventListener("change", () => {
-      if(isRekapSudahDitampilkan()) renderRekapTerpadu();
-    });
-  }
-});
+document.getElementById("homeLogoutBtn").onclick = () => {
+  removeSession("cssd_session");
+  currentSession = null;
+  penggunaAktif = null;
+  tutupSemuaSubmenuKeBeranda();
+  document.getElementById("dashboard").style.display = "none";
+  document.getElementById("login").style.display = "flex";
+};
 
 /* ===== LOGIN AKUN PETUGAS CSSD ===== */
 const daftarAkun = [
-  { username: "handri", nama: "Handri", role: "admin" },
-  { username: "helmi", nama: "Helmi", role: "admin" },
-  { username: "dudung", nama: "Dudung", role: "petugas" },
-  { username: "wahyu", nama: "Wahyu", role: "petugas" },
-  { username: "nanan", nama: "Nanan", role: "petugas" },
-  { username: "dedi", nama: "Dedi", role: "petugas" },
-  { username: "difto", nama: "Difto", role: "petugas" },
-  { username: "deva", nama: "Deva", role: "petugas" },
-  { username: "enden", nama: "Enden", role: "petugas" },
-  { username: "dwi", nama: "Dwi", role: "petugas" },
-  { username: "yana", nama: "Yana", role: "petugas" }
+  { username: "handri", password: "CSSD-01", nama: "Handri", role: "admin" },
+  { username: "dudung", password: "CSSD-02", nama: "Dudung", role: "admin" },
+  { username: "helmi",  password: "CSSD-03", nama: "Helmi",  role: "admin" },
+
+  { username: "wahyu",  password: "CSSD-04", nama: "Wahyu",  role: "pelaksana" },
+  { username: "nanan",  password: "CSSD-05", nama: "Nanan",  role: "pelaksana" },
+  { username: "dedi",   password: "CSSD-06", nama: "Dedi",   role: "pelaksana" },
+  { username: "difto",  password: "CSSD-07", nama: "Difto",  role: "pelaksana" },
+  { username: "deva",   password: "CSSD-08", nama: "Deva",   role: "pelaksana" },
+  { username: "enden",  password: "CSSD-09", nama: "Enden",  role: "pelaksana" },
+  { username: "dwi",    password: "CSSD-10", nama: "Dwi",    role: "pelaksana" },
+  { username: "yana",   password: "CSSD-11", nama: "Yana",   role: "pelaksana" }
 ];
 
 const formLogin = document.getElementById("form");
@@ -4902,43 +4957,39 @@ formLogin.onsubmit = function(e){
   msg.textContent = "";
 
   const u = userInput.value.trim().toLowerCase();
-  const p = passInput.value;
+  const p = passInput.value.trim().toLowerCase();
+  const found = daftarAkun.find(a => a.username.toLowerCase() === u);
 
   if(!u){
-    setFieldValidationError(userInput, "Harap masukkan username.");
+    setFieldValidationError(userInput, "Username harus diisi");
+    msg.textContent = "Username harus diisi";
+    userInput.focus();
+    return;
+  }
+  if(!found){
+    setFieldValidationError(userInput, "Username tidak terdaftar");
+    msg.textContent = "Username tidak terdaftar";
     userInput.focus();
     return;
   }
   if(!p){
-    setFieldValidationError(passInput, "Harap masukkan kata sandi.");
+    setFieldValidationError(passInput, "Kata sandi harus diisi");
+    msg.textContent = "Kata sandi harus diisi";
+    passInput.focus();
+    return;
+  }
+  if(found.password.toLowerCase() !== p){
+    setFieldValidationError(passInput, "Kata sandi salah");
+    msg.textContent = "Kata sandi salah";
     passInput.focus();
     return;
   }
 
-  const found = daftarAkun.find(a => a.username.toLowerCase() === u);
-  if(found && p === "123456"){
-    bukaDashboardCssd(found);
-  }else{
-    setFieldValidationError(passInput, "Username atau kata sandi salah.", false);
-    msg.textContent = "Username atau kata sandi salah.";
-  }
+  userInput.value = "";
+  passInput.value = "";
+  bukaDashboardCssd(found);
 };
 
-document.getElementById("homeLogoutBtn").onclick = function(){
-  removeSession("cssd_session");
-  currentSession = null;
-  penggunaAktif = null;
-  tutupSemuaSubmenuKeBeranda();
-  clearValidationInContainer(formLogin);
-  document.getElementById("dashboard").style.display = "none";
-  document.getElementById("login").style.display = "flex";
-  formLogin.reset();
-  passInput.type = "password";
-  showBtn.textContent = "Lihat";
-  msg.textContent = "";
-};
-
-isiDropdownPeriodeBulanTahunBerjalan();
 cekAutoLoginQrSaatMuat();
 </script>
 </body>
