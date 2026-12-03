@@ -4805,17 +4805,18 @@ function refreshAllViews(){
 
 /* ===== AKUN LOGIN CSSD ===== */
 const daftarAkun = [
-  { username: "handri",   nama: "Handri",   role: "admin" },
-  { username: "helmi",    nama: "Helmi",    role: "admin" },
-  { username: "dudung",   nama: "Dudung",   role: "pelaksana" },
-  { username: "wahyu",    nama: "Wahyu",    role: "pelaksana" },
-  { username: "nanan",    nama: "Nanan",    role: "pelaksana" },
-  { username: "dedi",     nama: "Dedi",     role: "pelaksana" },
-  { username: "difto",    nama: "Difto",    role: "pelaksana" },
-  { username: "deva",     nama: "Deva",     role: "pelaksana" },
-  { username: "enden",    nama: "Enden",    role: "pelaksana" },
-  { username: "dwi",      nama: "Dwi",      role: "pelaksana" },
-  { username: "yana",     nama: "Yana",     role: "pelaksana" }
+  { username: "handri", password: "CSSD-01", nama: "Handri", role: "admin" },
+  { username: "dudung", password: "CSSD-28", nama: "Dudung", role: "admin" },
+  { username: "helmi",  password: "CSSD-03", nama: "Helmi",  role: "admin" },
+
+  { username: "wahyu",  password: "CSSD-04", nama: "Wahyu",  role: "pelaksana" },
+  { username: "nanan",  password: "CSSD-05", nama: "Nanan",  role: "pelaksana" },
+  { username: "dedi",   password: "CSSD-06", nama: "Dedi",   role: "pelaksana" },
+  { username: "difto",  password: "CSSD-07", nama: "Difto",  role: "pelaksana" },
+  { username: "deva",   password: "CSSD-08", nama: "Deva",   role: "pelaksana" },
+  { username: "enden",  password: "CSSD-09", nama: "Enden",  role: "pelaksana" },
+  { username: "dwi",    password: "CSSD-10", nama: "Dwi",    role: "pelaksana" },
+  { username: "yana",   password: "CSSD-11", nama: "Yana",   role: "pelaksana" }
 ];
 
 const form = document.getElementById("form");
@@ -4835,16 +4836,31 @@ show.onclick = () => {
 form.onsubmit = async (e) => {
   e.preventDefault();
   msg.textContent = "";
+
   const u = user.value.trim().toLowerCase();
   const p = pass.value.trim();
-  if(!u || !p){ msg.textContent = "Harap isi username dan kata sandi."; return; }
-  const akunCocok = daftarAkun.find(a => a.username.toLowerCase() === u);
-  if(!akunCocok || p !== "cssdberiman2026"){ msg.textContent = "Username atau kata sandi salah."; return; }
-  if(firebaseAuth && !firebaseAuth.currentUser){
-    try { await signInAnonymously(firebaseAuth); } catch (_) {}
+
+  if (!u || !p) {
+    msg.textContent = "Harap isi username dan password.";
+    return;
   }
+
+  const akunCocok = daftarAkun.find((a) => a.username.toLowerCase() === u);
+
+  if (!akunCocok || akunCocok.password !== p) {
+    msg.textContent = "Username atau password salah.";
+    return;
+  }
+
+  if (firebaseAuth && !firebaseAuth.currentUser) {
+    try {
+      await signInAnonymously(firebaseAuth);
+    } catch (_) {}
+  }
+
   bukaDashboardCssd(akunCocok);
 };
+
 
 document.getElementById("homeLogoutBtn").onclick = () => {
   removeSession("cssd_session");
