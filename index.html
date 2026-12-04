@@ -2928,6 +2928,9 @@ const state = {
   mutuLog: [],
   reuseLog: []
 };
+if (typeof window !== "undefined") {
+  window.state = state;
+}
 
 let currentSession = null;
 let penggunaAktif = null;
@@ -5734,11 +5737,15 @@ function renderLaporanRekap() {
   const host = getRekapHostContainer();
   if (!host) return;
   ensureRekapSectionsSkeleton(host);
+  host.dataset.shown = "1";
 
   const selectedJenis = getSelectedJenisRekapan();
   const ym = getSelectedRekapMonth();
   const autoCssd = getLoggedInCssdName();
-  const safeState = typeof state !== "undefined" && state ? state : {};
+  const safeState =
+    (typeof window !== "undefined" && window.state) ||
+    (typeof state !== "undefined" && state) ||
+    {};
 
   const sectionIds = {
     menyeluruh: "beriman-rekap-menyeluruh",
@@ -5773,24 +5780,30 @@ function renderLaporanRekap() {
   const kotorOkaBulan = (safeState.kotorOka || safeState.kotorOKA || []).filter((r) =>
     isSameMonth(getRecordDateStr(r), ym)
   );
-  const prosesBulan = (safeState.proses || safeState.sterilisasi || []).filter((r) =>
+  const prosesBulan = (safeState.prosesCssd || safeState.proses || safeState.sterilisasi || []).filter((r) =>
     isSameMonth(getRecordDateStr(r), ym)
   );
-  const suhuBulan = (safeState.suhu || safeState.suhuKelembaban || []).filter((r) =>
+  const suhuBulan = (safeState.suhuLog || safeState.suhu || safeState.suhuKelembaban || []).filter((r) =>
     isSameMonth(getRecordDateStr(r), ym)
   );
-  const mutuBulan = (safeState.mutu || safeState.laporanMutu || []).filter((r) =>
+  const mutuBulan = (safeState.mutuLog || safeState.mutu || safeState.laporanMutu || []).filter((r) =>
     isSameMonth(getRecordDateStr(r), ym)
   );
-  const monBulan = (safeState.monitoring || safeState.monitoringCssd || []).filter((r) =>
+  const monBulan = (safeState.reuseLog || safeState.monitoring || safeState.monitoringCssd || []).filter((r) =>
     isSameMonth(getRecordDateStr(r), ym)
   );
-  const linenBulan = (safeState.linen || safeState.linenLoundry || safeState.penerimaanLinen || []).filter((r) =>
-    isSameMonth(getRecordDateStr(r), ym)
-  );
+  const linenBulan = (
+    safeState.linenLaundry ||
+    safeState.linen ||
+    safeState.linenLoundry ||
+    safeState.penerimaanLinen ||
+    []
+  ).filter((r) => isSameMonth(getRecordDateStr(r), ym));
+
   const kassaList = computeKassaUsageBulanan(ym);
   const totalKassaLembar = kassaList.reduce((acc, k) => acc + k.totalLembar, 0);
 
+  
   // 1. REKAPAN MENYELURUH
   const menyeluruhEl = document.getElementById("beriman-rekap-menyeluruh");
   const cardsMenyeluruh = [
