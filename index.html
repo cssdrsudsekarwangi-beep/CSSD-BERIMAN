@@ -5342,10 +5342,62 @@ function setRekapChartType(sectionKey, chartType) {
   renderLaporanRekap();
 }
 
+function normalizePeriodeToYm(val) {
+  const raw = String(val || "").trim();
+  if (!raw) return new Date().toISOString().slice(0, 7);
+  if (/^\d{4}-\d{2}$/.test(raw)) return raw;
+
+  const yearMatch = raw.match(/\b(20\d{2})\b/);
+  const year = yearMatch ? yearMatch[1] : String(new Date().getFullYear());
+
+  const monthMap = {
+    januari: "01",
+    jan: "01",
+    februari: "02",
+    feb: "02",
+    maret: "03",
+    mar: "03",
+    april: "04",
+    apr: "04",
+    mei: "05",
+    may: "05",
+    juni: "06",
+    jun: "06",
+    juli: "07",
+    jul: "07",
+    agustus: "08",
+    agu: "08",
+    aug: "08",
+    september: "09",
+    sep: "09",
+    oktober: "10",
+    okt: "10",
+    oct: "10",
+    november: "11",
+    nov: "11",
+    desember: "12",
+    des: "12",
+    dec: "12"
+  };
+
+  const lower = raw.toLowerCase();
+  for (const [k, mm] of Object.entries(monthMap)) {
+    if (lower.includes(k)) return `${year}-${mm}`;
+  }
+  return new Date().toISOString().slice(0, 7);
+}
+
 function isSameMonth(dateStr, ym) {
   if (!ym) return true;
   if (!dateStr) return false;
-  return String(dateStr).startsWith(ym);
+  const s = String(dateStr).trim();
+  if (s.startsWith(ym)) return true;
+  const d = new Date(s);
+  if (!Number.isNaN(d.getTime())) {
+    const isoYm = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    return isoYm === ym;
+  }
+  return false;
 }
 
 function escapeHtmlRekap(val) {
@@ -5359,24 +5411,15 @@ function escapeHtmlRekap(val) {
 
 function getLoggedInCssdName() {
   try {
+    const pjInput = document.getElementById("pjLaporan");
+    if (pjInput && pjInput.value && pjInput.value.trim()) {
+      return pjInput.value.trim();
+    }
     if (typeof currentUser !== "undefined" && currentUser) {
       return currentUser.nama || currentUser.name || currentUser.username || "Petugas CSSD";
     }
     if (typeof state !== "undefined" && state?.currentUser) {
       return state.currentUser.nama || state.currentUser.name || state.currentUser.username || "Petugas CSSD";
-    }
-    const keys = ["cssd_beriman_user", "cssdUser", "loggedInUser", "userLogin"];
-    for (const k of keys) {
-      const raw = localStorage.getItem(k) || sessionStorage.getItem(k);
-      if (!raw) continue;
-      try {
-        const parsed = JSON.parse(raw);
-        if (parsed && (parsed.nama || parsed.name || parsed.username)) {
-          return parsed.nama || parsed.name || parsed.username;
-        }
-      } catch (_) {
-        if (raw.trim()) return raw.trim();
-      }
     }
   } catch (_) {}
   return "Petugas CSSD";
@@ -5410,13 +5453,6 @@ function getRecordDateStr(entry) {
   );
 }
 
-function getAllUnitNamesForRekap() {
-  if (typeof UNIT_QR_LIST !== "undefined" && Array.isArray(UNIT_QR_LIST)) {
-    return UNIT_QR_LIST.map((u) => u.unit).filter(Boolean);
-  }
-  return ["NAS 1", "NAS 2", "NAS 3", "PICU", "NICU", "IGD", "POLI", "BEDAH UMUM"];
-}
-
 function extractItemsArray(record) {
   const raw = record?.items || record?.detailItems || record?.daftarItem || record?.rincian || [];
   if (Array.isArray(raw)) {
@@ -5435,17 +5471,8 @@ function extractItemsArray(record) {
   return [];
 }
 
-function sumRecordQty(record) {
-  const items = extractItemsArray(record);
-  if (items.length > 0) {
-    return items.reduce((acc, it) => acc + it.jumlah, 0);
-  }
-  return Number(record?.totalItem ?? record?.jumlah ?? record?.qty ?? 0) || 0;
-}
-
 function getKassaMultiplierFromItemName(itemName) {
   const s = String(itemName || "").toLowerCase();
-  // Pengali bawaan set ke Kassa 5 cm: Set GV (10), Set Oral (10), Set Partus (10), Set Kuret (10)
   if (/\bset\s*gv\b/.test(s)) return { target: "Kassa 5 cm", qtyPerUnit: 10 };
   if (/\bset\s*oral\b/.test(s)) return { target: "Kassa 5 cm", qtyPerUnit: 10 };
   if (/\bset\s*partus\b/.test(s)) return { target: "Kassa 5 cm", qtyPerUnit: 10 };
@@ -5481,13 +5508,9 @@ function computeKassaUsageBulanan(ym) {
     const room = r.ruangan || r.unit || r.asalRuangan || "Ruangan";
     extractItemsArray(r).forEach((it) => {
       const directKassa = classifyKassaType(it.nama);
-      if (directKassa) {
-        addUsage(directKassa, room, it.jumlah);
-      }
+      if (directKassa) addUsage(directKassa, room, it.jumlah);
       const mult = getKassaMultiplierFromItemName(it.nama);
-      if (mult) {
-        addUsage(mult.target, room, it.jumlah * mult.qtyPerUnit);
-      }
+      if (mult) addUsage(mult.target, room, it.jumlah * mult.qtyPerUnit);
     });
   });
 
@@ -5499,16 +5522,13 @@ function computeKassaUsageBulanan(ym) {
     extractItemsArray(r).forEach((it) => {
       const directKassa = classifyKassaType(it.nama);
       if (directKassa) {
-        // Parstok OKA kassa 5cm / 7.5cm jika input satuan pak/set dikalikan 10 lembar bila belum dalam lembar
         const isPakOrSet = /pak|pack|set|ikat|bungkus/i.test(it.nama);
         const factor =
           (directKassa === "Kassa 5 cm" || directKassa === "Kassa 7,5 cm") && isPakOrSet ? 10 : 1;
         addUsage(directKassa, room, it.jumlah * factor);
       }
       const mult = getKassaMultiplierFromItemName(it.nama);
-      if (mult) {
-        addUsage(mult.target, room, it.jumlah * mult.qtyPerUnit);
-      }
+      if (mult) addUsage(mult.target, room, it.jumlah * mult.qtyPerUnit);
     });
   });
 
@@ -5603,17 +5623,7 @@ function mountChartOrRanking(sectionKey, canvasId, rankingId, labels, values, ch
   if (!canvasEl || typeof Chart === "undefined") return;
   canvasEl.style.display = "block";
 
-  const palette = [
-    "#0f766e",
-    "#0284c7",
-    "#2563eb",
-    "#7c3aed",
-    "#db2777",
-    "#ea580c",
-    "#ca8a04",
-    "#16a34a"
-  ];
-
+  const palette = ["#0f766e", "#0284c7", "#2563eb", "#7c3aed", "#db2777", "#ea580c", "#ca8a04", "#16a34a"];
   const ctx = canvasEl.getContext("2d");
   const isDoughnut = chartType === "doughnut";
   rekapActiveChartInstances[sectionKey] = new Chart(ctx, {
@@ -5638,33 +5648,44 @@ function mountChartOrRanking(sectionKey, canvasId, rankingId, labels, values, ch
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: {
-        legend: { display: isDoughnut, position: "bottom" }
-      },
-      scales: isDoughnut
-        ? {}
-        : {
-            y: { beginAtZero: true, ticks: { precision: 0 } }
-          }
+      plugins: { legend: { display: isDoughnut, position: "bottom" } },
+      scales: isDoughnut ? {} : { y: { beginAtZero: true, ticks: { precision: 0 } } }
     }
   });
 }
 
 function getSelectedRekapMonth() {
   const el =
+    document.getElementById("periodeLaporan") ||
     document.getElementById("rekapBulanFilter") ||
-    document.getElementById("filterBulanRekap") ||
-    document.querySelector('input[type="month"][id*="rekap" i], select[id*="bulan" i][id*="rekap" i]');
-  if (el && el.value) return el.value;
-  return new Date().toISOString().slice(0, 7);
+    document.getElementById("filterBulanRekap");
+  return normalizePeriodeToYm(el && el.value ? el.value : "");
+}
+
+function getSelectedJenisRekapan() {
+  const el = document.getElementById("jenisRekapanSelect");
+  return el && el.value ? el.value : "menyeluruh";
+}
+
+function syncChartTypeFromSelect() {
+  const sel = document.getElementById("jenisDiagramRekap");
+  if (!sel || !sel.value) return;
+  const v = sel.value.toLowerCase();
+  let mapped = "bar";
+  if (v === "bulat" || v === "doughnut") mapped = "doughnut";
+  else if (v === "garis" || v === "line") mapped = "line";
+  else if (v === "ringkasan" || v === "ranking" || v === "peringkat") mapped = "ranking";
+  Object.keys(rekapChartTypeState).forEach((k) => {
+    rekapChartTypeState[k] = mapped;
+  });
 }
 
 function getRekapHostContainer() {
   return (
+    document.getElementById("hasilLaporan") ||
+    document.getElementById("hasilRekapLaporan") ||
     document.getElementById("laporanRekapContainer") ||
     document.getElementById("rekapContent") ||
-    document.getElementById("tab-laporan") ||
-    document.getElementById("section-laporan") ||
     null
   );
 }
@@ -5674,23 +5695,22 @@ function ensureRekapSectionsSkeleton(host) {
   if (host.dataset.berimanRekapReady === "1") return;
   host.dataset.berimanRekapReady = "1";
   host.innerHTML = `
-    <div id="beriman-rekap-menyeluruh" class="rekap-block" style="margin-bottom:16px;"></div>
-    <div id="beriman-rekap-permintaan" class="rekap-block" style="margin-bottom:16px;"></div>
-    <div id="beriman-rekap-pengembalian" class="rekap-block" style="margin-bottom:16px;"></div>
-    <div id="beriman-rekap-kassa" class="rekap-block" style="margin-bottom:16px;"></div>
-    <div id="beriman-rekap-oka" class="rekap-block" style="margin-bottom:16px;"></div>
-    <div id="beriman-rekap-proses" class="rekap-block" style="margin-bottom:16px;"></div>
-    <div id="beriman-rekap-suhu" class="rekap-block" style="margin-bottom:16px;"></div>
-    <div id="beriman-rekap-mutu" class="rekap-block" style="margin-bottom:16px;"></div>
-    <div id="beriman-rekap-monitoring" class="rekap-block" style="margin-bottom:16px;"></div>
-    <div id="beriman-rekap-linen" class="rekap-block" style="margin-bottom:24px;"></div>
+    <div id="beriman-rekap-menyeluruh" class="rekap-block" style="margin-bottom:14px;"></div>
+    <div id="beriman-rekap-permintaan" class="rekap-block" style="margin-bottom:14px;"></div>
+    <div id="beriman-rekap-pengembalian" class="rekap-block" style="margin-bottom:14px;"></div>
+    <div id="beriman-rekap-kassa" class="rekap-block" style="margin-bottom:14px;"></div>
+    <div id="beriman-rekap-oka" class="rekap-block" style="margin-bottom:14px;"></div>
+    <div id="beriman-rekap-proses" class="rekap-block" style="margin-bottom:14px;"></div>
+    <div id="beriman-rekap-suhu" class="rekap-block" style="margin-bottom:14px;"></div>
+    <div id="beriman-rekap-mutu" class="rekap-block" style="margin-bottom:14px;"></div>
+    <div id="beriman-rekap-monitoring" class="rekap-block" style="margin-bottom:14px;"></div>
+    <div id="beriman-rekap-linen" class="rekap-block" style="margin-bottom:20px;"></div>
   `;
 }
 
 function toggleMutuStatusRekap(idOrIndex) {
   const list = state.mutu || state.laporanMutu || [];
-  const target =
-    list.find((x) => String(x.id) === String(idOrIndex)) || list[Number(idOrIndex)];
+  const target = list.find((x) => String(x.id) === String(idOrIndex)) || list[Number(idOrIndex)];
   if (!target) return;
   const curr = String(target.status || "").toLowerCase();
   target.status = curr === "selesai" ? "Proses" : "Selesai";
@@ -5700,8 +5720,7 @@ function toggleMutuStatusRekap(idOrIndex) {
 
 function toggleMonitoringStatusRekap(idOrIndex) {
   const list = state.monitoring || state.monitoringCssd || [];
-  const target =
-    list.find((x) => String(x.id) === String(idOrIndex)) || list[Number(idOrIndex)];
+  const target = list.find((x) => String(x.id) === String(idOrIndex)) || list[Number(idOrIndex)];
   if (!target) return;
   const curr = String(target.statusTindakLanjut || target.status || "").toLowerCase();
   const nextStatus = curr === "selesai" ? "Belum Selesai" : "Selesai";
@@ -5716,36 +5735,63 @@ function renderLaporanRekap() {
   if (!host) return;
   ensureRekapSectionsSkeleton(host);
 
+  const selectedJenis = getSelectedJenisRekapan();
   const ym = getSelectedRekapMonth();
   const autoCssd = getLoggedInCssdName();
+  const safeState = typeof state !== "undefined" && state ? state : {};
 
-  const reqBulan = (state.permintaan || []).filter((r) => isSameMonth(getRecordDateStr(r), ym));
-  const retBulan = (state.pengembalian || []).filter((r) => isSameMonth(getRecordDateStr(r), ym));
-  const parstokBulan = (state.parstokOka || state.parstokOKA || []).filter((r) =>
+  const sectionIds = {
+    menyeluruh: "beriman-rekap-menyeluruh",
+    permintaan: "beriman-rekap-permintaan",
+    pengembalian: "beriman-rekap-pengembalian",
+    bhp_kassa: "beriman-rekap-kassa",
+    oka: "beriman-rekap-oka",
+    proses: "beriman-rekap-proses",
+    suhu: "beriman-rekap-suhu",
+    mutu: "beriman-rekap-mutu",
+    monitoring: "beriman-rekap-monitoring",
+    linen_laundry: "beriman-rekap-linen"
+  };
+
+  Object.entries(sectionIds).forEach(([key, domId]) => {
+    const el = document.getElementById(domId);
+    if (!el) return;
+    if (selectedJenis === "all" || selectedJenis === "semua") {
+      el.style.display = "block";
+    } else if (selectedJenis === "menyeluruh") {
+      el.style.display = key === "menyeluruh" ? "block" : "none";
+    } else {
+      el.style.display = key === selectedJenis ? "block" : "none";
+    }
+  });
+
+  const reqBulan = (safeState.permintaan || []).filter((r) => isSameMonth(getRecordDateStr(r), ym));
+  const retBulan = (safeState.pengembalian || []).filter((r) => isSameMonth(getRecordDateStr(r), ym));
+  const parstokBulan = (safeState.parstokOka || safeState.parstokOKA || []).filter((r) =>
     isSameMonth(getRecordDateStr(r), ym)
   );
-  const kotorOkaBulan = (state.kotorOka || state.kotorOKA || []).filter((r) =>
+  const kotorOkaBulan = (safeState.kotorOka || safeState.kotorOKA || []).filter((r) =>
     isSameMonth(getRecordDateStr(r), ym)
   );
-  const prosesBulan = (state.proses || state.sterilisasi || []).filter((r) =>
+  const prosesBulan = (safeState.proses || safeState.sterilisasi || []).filter((r) =>
     isSameMonth(getRecordDateStr(r), ym)
   );
-  const suhuBulan = (state.suhu || state.suhuKelembaban || []).filter((r) =>
+  const suhuBulan = (safeState.suhu || safeState.suhuKelembaban || []).filter((r) =>
     isSameMonth(getRecordDateStr(r), ym)
   );
-  const mutuBulan = (state.mutu || state.laporanMutu || []).filter((r) =>
+  const mutuBulan = (safeState.mutu || safeState.laporanMutu || []).filter((r) =>
     isSameMonth(getRecordDateStr(r), ym)
   );
-  const monBulan = (state.monitoring || state.monitoringCssd || []).filter((r) =>
+  const monBulan = (safeState.monitoring || safeState.monitoringCssd || []).filter((r) =>
     isSameMonth(getRecordDateStr(r), ym)
   );
-  const linenBulan = (state.linen || state.linenLoundry || state.penerimaanLinen || []).filter((r) =>
+  const linenBulan = (safeState.linen || safeState.linenLoundry || safeState.penerimaanLinen || []).filter((r) =>
     isSameMonth(getRecordDateStr(r), ym)
   );
   const kassaList = computeKassaUsageBulanan(ym);
   const totalKassaLembar = kassaList.reduce((acc, k) => acc + k.totalLembar, 0);
 
-  // 1. REKAPAN MENYELURUH (9 Kartu Total Keseluruhan + 4 Jenis Diagram)
+  // 1. REKAPAN MENYELURUH
   const menyeluruhEl = document.getElementById("beriman-rekap-menyeluruh");
   const cardsMenyeluruh = [
     { label: "Permintaan Ruangan", val: reqBulan.length },
@@ -5787,7 +5833,7 @@ function renderLaporanRekap() {
     rekapChartTypeState.menyeluruh
   );
 
-  // 2. REKAPAN PERMINTAAN RUANGAN (Murni permintaan ruangan + 4 diagram + total item per ruangan + riwayat + Lihat selanjutnya)
+  // 2. REKAPAN PERMINTAAN RUANGAN
   const permEl = document.getElementById("beriman-rekap-permintaan");
   const roomPermMap = new Map();
   reqBulan.forEach((r) => {
@@ -5808,7 +5854,7 @@ function renderLaporanRekap() {
   const shownPerm = reqBulan.slice(0, rekapPaginationState.permintaan);
   permEl.innerHTML = `
     <div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;">
-      <div style="font-weight:800;font-size:15px;color:#0f172a;">2. Rekapan Permintaan Ruangan</div>
+      <div style="font-weight:800;font-size:15px;color:#0f172a;">2. Rekapan Permintaan Ruangan (${escapeHtmlRekap(ym)})</div>
       ${renderChartSwitcherHtml("permintaan", rekapChartTypeState.permintaan)}
       <div style="height:190px;position:relative;margin-bottom:10px;">
         <canvas id="chart-permintaan"></canvas>
@@ -5864,7 +5910,7 @@ function renderLaporanRekap() {
     rekapChartTypeState.permintaan
   );
 
-  // 3. REKAPAN PENERIMAAN ALAT KOTOR (Murni alat kotor ruangan + 4 diagram + total per ruangan/alat + riwayat Pengirim & Penerima CSSD otomatis login + Lihat selanjutnya)
+  // 3. REKAPAN PENERIMAAN ALAT KOTOR
   const retEl = document.getElementById("beriman-rekap-pengembalian");
   const roomRetMap = new Map();
   retBulan.forEach((r) => {
@@ -5885,7 +5931,7 @@ function renderLaporanRekap() {
   const shownRet = retBulan.slice(0, rekapPaginationState.pengembalian);
   retEl.innerHTML = `
     <div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;">
-      <div style="font-weight:800;font-size:15px;color:#0f172a;">3. Rekapan Penerimaan Alat Kotor</div>
+      <div style="font-weight:800;font-size:15px;color:#0f172a;">3. Rekapan Penerimaan Alat Kotor (${escapeHtmlRekap(ym)})</div>
       ${renderChartSwitcherHtml("pengembalian", rekapChartTypeState.pengembalian)}
       <div style="height:190px;position:relative;margin-bottom:10px;">
         <canvas id="chart-pengembalian"></canvas>
@@ -5940,11 +5986,11 @@ function renderLaporanRekap() {
     rekapChartTypeState.pengembalian
   );
 
-  // 4. JUMLAH PEMAKAIAN KASSA (4 jenis: Kassa 5 cm, Kassa 7,5 cm, Big Kassa, Tampon • per ruangan urut terbanyak + pengali set)
+  // 4. JUMLAH PEMAKAIAN KASSA
   const kassaEl = document.getElementById("beriman-rekap-kassa");
   kassaEl.innerHTML = `
     <div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;">
-      <div style="font-weight:800;font-size:15px;color:#0f172a;">4. Jumlah Pemakaian Kassa (Otomatis Hitung Set GV, Oral, Partus, Kuret)</div>
+      <div style="font-weight:800;font-size:15px;color:#0f172a;">4. Jumlah Pemakaian Kassa (${escapeHtmlRekap(ym)})</div>
       ${renderChartSwitcherHtml("kassa", rekapChartTypeState.kassa)}
       <div style="height:180px;position:relative;margin-bottom:10px;">
         <canvas id="chart-kassa"></canvas>
@@ -5978,7 +6024,7 @@ function renderLaporanRekap() {
     rekapChartTypeState.kassa
   );
 
-  // 5. REKAPAN OKA (Parstok OKA & Alat Kotor OKA, terbanyak di atas + riwayat + Lihat selanjutnya + 4 diagram)
+  // 5. REKAPAN OKA
   const okaEl = document.getElementById("beriman-rekap-oka");
   const parstokItemMap = new Map();
   parstokBulan.forEach((r) => {
@@ -6008,7 +6054,7 @@ function renderLaporanRekap() {
 
   okaEl.innerHTML = `
     <div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;">
-      <div style="font-weight:800;font-size:15px;color:#0f172a;">5. Rekapan OKA</div>
+      <div style="font-weight:800;font-size:15px;color:#0f172a;">5. Rekapan OKA (${escapeHtmlRekap(ym)})</div>
       ${renderChartSwitcherHtml("oka", rekapChartTypeState.oka)}
       <div style="height:180px;position:relative;margin-bottom:10px;">
         <canvas id="chart-oka"></canvas>
@@ -6060,7 +6106,7 @@ function renderLaporanRekap() {
     rekapChartTypeState.oka
   );
 
-  // 6. REKAPAN PROSES CSSD (Total sterilisasi bulan berjalan, 0 tidak ditampilkan, terbanyak di atas + 4 diagram + riwayat + Lihat selanjutnya)
+  // 6. REKAPAN PROSES CSSD
   const prosesEl = document.getElementById("beriman-rekap-proses");
   const prosesItemMap = new Map();
   prosesBulan.forEach((r) => {
@@ -6076,7 +6122,7 @@ function renderLaporanRekap() {
 
   prosesEl.innerHTML = `
     <div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;">
-      <div style="font-weight:800;font-size:15px;color:#0f172a;">6. Rekapan Proses CSSD (Sterilisasi Bulan Berjalan)</div>
+      <div style="font-weight:800;font-size:15px;color:#0f172a;">6. Rekapan Proses CSSD (${escapeHtmlRekap(ym)})</div>
       ${renderChartSwitcherHtml("proses", rekapChartTypeState.proses)}
       <div style="height:180px;position:relative;margin-bottom:10px;">
         <canvas id="chart-proses"></canvas>
@@ -6121,7 +6167,7 @@ function renderLaporanRekap() {
     rekapChartTypeState.proses
   );
 
-  // 7. REKAPAN SUHU & KELEMBABAN (Semua area di list + total pencatatan bulan berjalan + riwayat + Lihat selanjutnya)
+  // 7. REKAPAN SUHU & KELEMBABAN
   const suhuEl = document.getElementById("beriman-rekap-suhu");
   const areaList = ["PENYIMPANAN ALAT STERIL", "DEKONTAMINASI", "PACKING", "AREA CSSD LAINNYA"];
   const areaCountMap = new Map();
@@ -6135,7 +6181,7 @@ function renderLaporanRekap() {
 
   suhuEl.innerHTML = `
     <div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;">
-      <div style="font-weight:800;font-size:15px;color:#0f172a;">7. Rekapan Suhu & Kelembaban</div>
+      <div style="font-weight:800;font-size:15px;color:#0f172a;">7. Rekapan Suhu & Kelembaban (${escapeHtmlRekap(ym)})</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin:10px 0;">
         ${areaSummaryArr
           .map(
@@ -6175,13 +6221,13 @@ function renderLaporanRekap() {
     </div>
   `;
 
-  // 8. REKAPAN MUTU & TINDAK LANJUT (Total pelapor/temuan bulan berjalan di atas + kartu riwayat + Lihat selanjutnya)
+  // 8. REKAPAN MUTU & TINDAK LANJUT
   const mutuEl = document.getElementById("beriman-rekap-mutu");
   const shownMutu = mutuBulan.slice(0, rekapPaginationState.mutu);
   mutuEl.innerHTML = `
     <div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-        <div style="font-weight:800;font-size:15px;color:#0f172a;">8. Rekapan Mutu & Tindak Lanjut</div>
+        <div style="font-weight:800;font-size:15px;color:#0f172a;">8. Rekapan Mutu & Tindak Lanjut (${escapeHtmlRekap(ym)})</div>
         <div style="background:#f0fdfa;border:1px solid #99f6e4;color:#0f766e;font-weight:700;font-size:12px;padding:4px 10px;border-radius:999px;">Total Laporan Bulan Ini: ${mutuBulan.length}</div>
       </div>
       <div style="margin-top:10px;">
@@ -6219,13 +6265,13 @@ function renderLaporanRekap() {
     </div>
   `;
 
-  // 9. REKAPAN MONITORING CSSD (Total monitoring di atas + riwayat + status tindak lanjut + nama/jam/petugas otomatis + Lihat selanjutnya)
+  // 9. REKAPAN MONITORING CSSD
   const monEl = document.getElementById("beriman-rekap-monitoring");
   const shownMon = monBulan.slice(0, rekapPaginationState.monitoring);
   monEl.innerHTML = `
     <div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-        <div style="font-weight:800;font-size:15px;color:#0f172a;">9. Rekapan Monitoring CSSD</div>
+        <div style="font-weight:800;font-size:15px;color:#0f172a;">9. Rekapan Monitoring CSSD (${escapeHtmlRekap(ym)})</div>
         <div style="background:#f0fdfa;border:1px solid #99f6e4;color:#0f766e;font-weight:700;font-size:12px;padding:4px 10px;border-radius:999px;">Total Monitoring Bulan Ini: ${monBulan.length}</div>
       </div>
       <div style="margin-top:10px;">
@@ -6261,7 +6307,7 @@ function renderLaporanRekap() {
     </div>
   `;
 
-  // 10. REKAPAN PENERIMAAN LINEN LOUNDRY (Total bulan berjalan terbanyak di atas, 0 tidak ditampilkan + riwayat petugas loundry & petugas cssd otomatis + tanggal/jam otomatis + Lihat selanjutnya)
+  // 10. REKAPAN PENERIMAAN LINEN LOUNDRY
   const linenEl = document.getElementById("beriman-rekap-linen");
   const linenTotalMap = new Map();
   linenBulan.forEach((r) => {
@@ -6284,7 +6330,7 @@ function renderLaporanRekap() {
 
   linenEl.innerHTML = `
     <div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;">
-      <div style="font-weight:800;font-size:15px;color:#0f172a;">10. Rekapan Penerimaan Linen Loundry</div>
+      <div style="font-weight:800;font-size:15px;color:#0f172a;">10. Rekapan Penerimaan Linen Loundry (${escapeHtmlRekap(ym)})</div>
       <div style="margin-top:8px;">
         ${
           linenSorted.length
@@ -6331,6 +6377,50 @@ function renderLaporanRekap() {
   `;
 }
 
+function wireLaporanRekapControls() {
+  const btnTampil = document.getElementById("btnTampilkanRekap");
+  if (btnTampil && !btnTampil.dataset.berimanBound) {
+    btnTampil.dataset.berimanBound = "1";
+    btnTampil.addEventListener("click", () => {
+      syncChartTypeFromSelect();
+      renderLaporanRekap();
+    });
+  }
+
+  const selJenis = document.getElementById("jenisRekapanSelect");
+  if (selJenis && !selJenis.dataset.berimanBound) {
+    selJenis.dataset.berimanBound = "1";
+    selJenis.addEventListener("change", () => {
+      renderLaporanRekap();
+    });
+  }
+
+  const selPeriode = document.getElementById("periodeLaporan");
+  if (selPeriode && !selPeriode.dataset.berimanBound) {
+    selPeriode.dataset.berimanBound = "1";
+    selPeriode.addEventListener("change", () => {
+      renderLaporanRekap();
+    });
+  }
+
+  const selDiagram = document.getElementById("jenisDiagramRekap");
+  if (selDiagram && !selDiagram.dataset.berimanBound) {
+    selDiagram.dataset.berimanBound = "1";
+    selDiagram.addEventListener("change", () => {
+      syncChartTypeFromSelect();
+      renderLaporanRekap();
+    });
+  }
+}
+
+if (typeof document !== "undefined") {
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", wireLaporanRekapControls);
+  } else {
+    wireLaporanRekapControls();
+  }
+}
+
 if (typeof window !== "undefined") {
   window.renderLaporanRekap = renderLaporanRekap;
   window.setRekapChartType = setRekapChartType;
@@ -6339,6 +6429,7 @@ if (typeof window !== "undefined") {
   window.toggleMonitoringStatusRekap = toggleMonitoringStatusRekap;
   window.resetRekapPagination = resetRekapPagination;
 }
+
 
 
 /* ===== REFRESH SEMUA TAMPILAN ===== */
