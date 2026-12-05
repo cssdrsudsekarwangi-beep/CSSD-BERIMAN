@@ -6973,7 +6973,120 @@ function renderRincianTabelRekap(jenis, data){
 
     return renderBlokKartuMutuDanMonitoring(data);
   }
+function renderDiagramRekap(dataset, chartType = "bar"){
+  const labels = Array.isArray(dataset?.labels) ? dataset.labels : [];
+  const values = Array.isArray(dataset?.values) ? dataset.values.map(v => Number(v || 0)) : [];
+  const satuan = dataset?.satuan || "unit";
 
+  if(!labels.length || !values.length){
+    return `
+      <div class="rekap-chart-card">
+        <div class="rekap-chart-title"><span>${dataset?.judulDiagram || "Diagram Rekap"}</span></div>
+        <div class="muted-ui">Belum ada data grafik untuk periode &amp; jenis rekapan ini.</div>
+      </div>
+    `;
+  }
+
+  const maxVal = Math.max(...values, 1);
+
+  if(chartType === "ranking"){
+    const rowsHtml = labels.map((lbl, idx) => {
+      const val = values[idx] ?? 0;
+      const pct = Math.max(4, Math.round((val / maxVal) * 100));
+      return `
+        <div class="rekap-bar-row">
+          <div class="rekap-bar-meta">
+            <span>#${idx + 1} ${lbl}</span>
+            <span class="tabular-nums">${val} ${satuan}</span>
+          </div>
+          <div class="rekap-bar-track">
+            <div class="rekap-bar-fill" style="width:${pct}%"></div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    return `
+      <div class="rekap-chart-card">
+        <div class="rekap-chart-title">
+          <span>${dataset.judulDiagram}</span>
+          <span class="rekap-item-badge">Peringkat</span>
+        </div>
+        ${rowsHtml}
+      </div>
+    `;
+  }
+
+  return `
+    <div class="rekap-chart-card">
+      <div class="rekap-chart-title">
+        <span>${dataset.judulDiagram}</span>
+        <span class="rekap-item-badge">${chartType.toUpperCase()}</span>
+      </div>
+      <div style="position:relative;height:260px;width:100%;">
+        <canvas id="canvasRekapChart"></canvas>
+      </div>
+    </div>
+  `;
+}
+
+function gambarCanvasDiagramRekap(dataset, chartType = "bar"){
+  if(chartRekapInstance){
+    try { chartRekapInstance.destroy(); } catch (_) {}
+    chartRekapInstance = null;
+  }
+
+  const canvas = document.getElementById("canvasRekapChart");
+  if(!canvas || typeof Chart === "undefined") return;
+
+  const labels = Array.isArray(dataset?.labels) ? dataset.labels : [];
+  const values = Array.isArray(dataset?.values) ? dataset.values.map(v => Number(v || 0)) : [];
+  if(!labels.length || !values.length) return;
+
+  const palette = [
+    "#0f766e", "#d99552", "#2563eb", "#7c3aed", "#db2777",
+    "#059669", "#ea580c", "#0891b2", "#4f46e5", "#ca8a04",
+    "#16a34a", "#dc2626"
+  ];
+
+  const isPieOrDonut = chartType === "doughnut" || chartType === "pie";
+  const resolvedType = chartType === "line" ? "line" : (isPieOrDonut ? "doughnut" : "bar");
+
+  chartRekapInstance = new Chart(canvas.getContext("2d"), {
+    type: resolvedType,
+    data: {
+      labels,
+      datasets: [{
+        label: dataset?.judulDiagram || "Jumlah",
+        data: values,
+        backgroundColor: isPieOrDonut
+          ? labels.map((_, i) => palette[i % palette.length])
+          : (resolvedType === "line" ? "rgba(15, 118, 110, 0.16)" : "rgba(15, 118, 110, 0.78)"),
+        borderColor: isPieOrDonut ? "#ffffff" : "#0f766e",
+        borderWidth: 2,
+        tension: 0.3,
+        fill: resolvedType === "line"
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          display: isPieOrDonut
+        }
+      },
+      scales: isPieOrDonut ? {} : {
+        y: {
+          beginAtZero: true,
+          ticks: { precision: 0 }
+        }
+      }
+    }
+  });
+}
+
+ 
   function renderLaporanRekap(){
     const target = document.getElementById("hasilLaporan");
     if(!target) return;
