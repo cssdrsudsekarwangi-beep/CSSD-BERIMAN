@@ -6951,7 +6951,7 @@ function renderRincianTabelRekap(jenis, data){
     }
 
     if(jenis === "linen"){
-      const rowsLinen = data.linenBulan.map(l => `
+      const rowsLinen = data.linenLaundryBulan.map(l => `
         <div class="rekap-room-card">
           <div class="rekap-room-head">
             <span>🧺 ${l.tanggal || "-"} ${l.jam || ""} • ${l.unit || l.asal || "Linen Laundry"}</span>
@@ -6965,7 +6965,7 @@ function renderRincianTabelRekap(jenis, data){
 
       return `
         <div class="rekap-chart-card">
-          <div class="rekap-chart-title"><span>🧺 Riwayat Penerimaan Linen Laundry</span><span class="rekap-item-badge">${data.linenBulan.length} Transaksi</span></div>
+          <div class="rekap-chart-title"><span>🧺 Riwayat Penerimaan Linen Laundry</span><span class="rekap-item-badge">${data.linenLaundryBulan.length} Transaksi</span></div>
           ${rowsLinen || `<div class="muted-ui">Belum ada data penerimaan linen laundry pada periode ini.</div>`}
         </div>
       `;
@@ -7099,7 +7099,7 @@ function gambarCanvasDiagramRekap(dataset, chartType = "bar"){
     const chartType = chartTypeEl ? chartTypeEl.value : "bar";
     const pj = (document.getElementById("pjLaporan")?.value || getNamaPetugasCssdAktif() || "Dudung").trim();
 
-    const data = agregasiDataBulanan(ym);
+    const data = kumpulkanDataRekap(ym);
     const dataset = bangunDatasetRekap(jenis, data);
 
     const kpiHtml = (dataset.kpis || []).map(k => `
@@ -7126,6 +7126,10 @@ function gambarCanvasDiagramRekap(dataset, chartType = "bar"){
         ${rincianHtml}
       </div>
     `;
+    target.dataset.shown = "1";
+    if (chartType !== "ranking") {
+      gambarCanvasDiagramRekap(dataset, chartType);
+    }
   }
 
   function exportRekapCsv(){
@@ -7135,7 +7139,7 @@ function gambarCanvasDiagramRekap(dataset, chartType = "bar"){
     const ym = periodeEl && periodeEl.value ? periodeEl.value : getBulanBerjalanYm();
     const pj = (document.getElementById("pjLaporan")?.value || getNamaPetugasCssdAktif() || "Dudung").trim();
 
-    const data = agregasiDataBulanan(ym);
+    const data = kumpulkanDataRekap(ym);
     const dataset = bangunDatasetRekap(jenis, data);
 
     const rows = [
@@ -7152,8 +7156,8 @@ function gambarCanvasDiagramRekap(dataset, chartType = "bar"){
 
     rows.push([]);
     rows.push(["Kategori / Item Diagram", "Jumlah"]);
-    const labels = dataset.chartLabels || [];
-    const values = dataset.chartValues || [];
+    const labels = dataset.labels || [];
+    const values = dataset.values || [];
     labels.forEach((lbl, idx) => {
       rows.push([String(lbl), String(values[idx] ?? 0)]);
     });
@@ -7218,4 +7222,3 @@ if (tutupLaporanBtn) {
 </script>
 </body>
 </html>
-
