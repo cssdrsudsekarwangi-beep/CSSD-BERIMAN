@@ -1445,8 +1445,8 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
       <div id="panelR_NonInv" class="ruangan-panel-card" style="display:none;">
         <div class="ruangan-panel-head">
           <div>
-            <h4>🧺 Permintaan Sterilisasi Alat &amp; BHP Non-Inventaris</h4>
-            <div class="muted-ui">Pilih dari daftar BHP (<strong>Kassa 5 cm</strong>, <strong>Kassa 7,5 cm</strong>, <strong>Big Kassa</strong>, dll.) atau alat non-inventaris, lalu atur jumlah dan tambah baris sesuai kebutuhan. Status di portal: <strong>PERMINTAAN STERILISASI</strong>.</div>
+            <h4>🧺 Permintaan Sterilisasi BHP &amp; Alat Non-Inventaris</h4>
+            <div class="muted-ui">Pilih BHP dari daftar (<strong>Kassa 5 cm</strong>, <strong>Kassa 7,5 cm</strong>, <strong>Big Kassa</strong>, dll.) dan/atau tulis manual nama alat/instrumen non-inventaris sesuai kebutuhan. Status di portal: <strong>PERMINTAAN STERILISASI</strong>.</div>
           </div>
         </div>
 
@@ -1472,13 +1472,24 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
             <input type="text" id="nonInvPengirimInput" placeholder="Masukkan nama petugas pengirim..." required />
           </div>
 
-          <div class="field-ui">
-            <label>Daftar BHP / Alat Non-Inventaris &amp; Jumlah (Pilih dari List)</label>
+          <div class="field-ui" id="fieldNonInvBhpGroup">
+            <label>1. Daftar BHP (Pilih dari List)</label>
             <div class="req-items-shell">
               <div id="nonInvItemsContainer" class="req-items-list"></div>
               <button type="button" class="btn-add-row-full" onclick="tambahBarisNonInv()">
                 <span>+</span>
-                <span>Tambah Baris Alat</span>
+                <span>Tambah Baris BHP</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="field-ui" id="fieldNonInvManualGroup">
+            <label>2. Alat / Instrumen Non-Inventaris (Tulis Manual)</label>
+            <div class="req-items-shell">
+              <div id="nonInvManualContainer" class="req-items-list"></div>
+              <button type="button" class="btn-add-row-full" onclick="tambahBarisNonInvManual()">
+                <span>+</span>
+                <span>Tambah Baris Alat / Instrumen</span>
               </button>
             </div>
           </div>
@@ -2893,21 +2904,6 @@ const NON_INV_BHP_LIST = [
   "BHP Lainnya"
 ];
 
-const NON_INV_ALAT_LIST = [
-  "Set GV",
-  "Set Hecting",
-  "Set Oral",
-  "Set WSD",
-  "Set Partus",
-  "Set Kuret",
-  "Bengkok",
-  "Kom",
-  "Pinset",
-  "Gunting",
-  "Klem / Pean",
-  "Alat Non-Inventaris Lainnya"
-];
-
 function isNonInvKassaKali10(namaAlat){
   const compact = String(namaAlat || "").trim().toLowerCase().replace(/\s+/g, " ");
   return (
@@ -2920,16 +2916,14 @@ function isNonInvKassaKali10(namaAlat){
   );
 }
 
-function getOptionsNonInvListHtml(){
+function getOptionsNonInvBhpHtml(){
   const bhpOpts = NON_INV_BHP_LIST.map(item => {
     const tag = isNonInvKassaKali10(item) ? " (×10 lembar)" : " (BHP)";
     return `<option value="${item}">${item}${tag}</option>`;
   }).join("");
-  const alatOpts = NON_INV_ALAT_LIST.map(item => `<option value="${item}">${item}</option>`).join("");
   return `
-    <option value="">-- Pilih BHP / Alat Non-Inventaris --</option>
-    <optgroup label="1. LIST BHP (TERMASUK KASSA)">${bhpOpts}</optgroup>
-    <optgroup label="2. LIST ALAT NON-INVENTARIS">${alatOpts}</optgroup>
+    <option value="">-- Pilih BHP (Kassa / Duk / Tampon) --</option>
+    ${bhpOpts}
   `;
 }
 
@@ -3708,8 +3702,8 @@ window.tambahBarisNonInv = function(){
   const row = document.createElement("div");
   row.className = "item-row-ui";
   row.innerHTML = `
-    <select class="noninv-alat-input" required>${getOptionsNonInvListHtml()}</select>
-    <input type="number" class="noninv-qty-input tabular-nums" min="1" value="1" required />
+    <select class="noninv-alat-input">${getOptionsNonInvBhpHtml()}</select>
+    <input type="number" class="noninv-qty-input tabular-nums" min="1" value="1" />
     <button type="button" class="btn-remove-row" title="Hapus baris" onclick="this.parentElement.remove()">✕</button>
     <div class="oka-row-sub" style="display:none;"></div>
   `;
@@ -3717,6 +3711,19 @@ window.tambahBarisNonInv = function(){
   const qtyInp = row.querySelector(".noninv-qty-input");
   sel.addEventListener("change", () => updateSubInfoBarisNonInv(row));
   qtyInp.addEventListener("input", () => updateSubInfoBarisNonInv(row));
+  container.appendChild(row);
+};
+
+window.tambahBarisNonInvManual = function(){
+  const container = document.getElementById("nonInvManualContainer");
+  if(!container) return;
+  const row = document.createElement("div");
+  row.className = "item-row-ui";
+  row.innerHTML = `
+    <input type="text" class="noninv-alat-input noninv-manual-input" placeholder="Tulis nama alat / instrumen..." />
+    <input type="number" class="noninv-qty-input tabular-nums" min="1" value="1" />
+    <button type="button" class="btn-remove-row" title="Hapus baris" onclick="this.parentElement.remove()">✕</button>
+  `;
   container.appendChild(row);
 };
 
@@ -3736,6 +3743,10 @@ function siapkanFormNonInvRuangan(unitName){
   const rowsContainer = document.getElementById("nonInvItemsContainer");
   if(rowsContainer && rowsContainer.children.length === 0){
     tambahBarisNonInv();
+  }
+  const manualContainer = document.getElementById("nonInvManualContainer");
+  if(manualContainer && manualContainer.children.length === 0){
+    tambahBarisNonInvManual();
   }
 }
 
@@ -3764,37 +3775,62 @@ window.submitNonInvRuangan = async function(e){
     return;
   }
 
-  const rows = [...document.querySelectorAll("#nonInvItemsContainer .item-row-ui")];
-  for (const r of rows) {
+  const bhpRows = [...document.querySelectorAll("#nonInvItemsContainer .item-row-ui")];
+  const manualRows = [...document.querySelectorAll("#nonInvManualContainer .item-row-ui")];
+  const items = [];
+
+  for (const r of bhpRows) {
     const alatInp = r.querySelector(".noninv-alat-input");
     const qtyInp = r.querySelector(".noninv-qty-input");
     const namaAlat = (alatInp?.value || "").trim();
     const qtyVal = Number(qtyInp?.value || 0);
-    if(!namaAlat){
-      setFieldValidationError(alatInp, "Pilih BHP atau alat non-inventaris dari list terlebih dahulu.");
-      alatInp?.focus();
-      return;
-    }
+    if(!namaAlat) continue;
     if(!Number.isFinite(qtyVal) || qtyVal < 1){
       setFieldValidationError(qtyInp, "Jumlah minimal 1.");
       qtyInp?.focus();
       return;
     }
-  }
-
-  const items = rows.map(r => {
-    const namaAlat = (r.querySelector(".noninv-alat-input")?.value || "").trim();
-    const jumlahInput = Math.max(1, Math.floor(Number(r.querySelector(".noninv-qty-input")?.value || 1)));
+    const jumlahInput = Math.floor(qtyVal);
     const jumlahRekap = getNonInvRekapQty(namaAlat, jumlahInput);
-    return {
+    items.push({
       namaAlat,
+      jenisInput: "BHP",
       jumlahInput,
       jumlahRekap,
       pengali10: jumlahRekap !== jumlahInput
-    };
-  }).filter(i => i.namaAlat && i.jumlahInput > 0);
+    });
+  }
 
-  if(!items.length) return;
+  for (const r of manualRows) {
+    const alatInp = r.querySelector(".noninv-alat-input");
+    const qtyInp = r.querySelector(".noninv-qty-input");
+    const namaAlat = (alatInp?.value || "").trim();
+    const qtyVal = Number(qtyInp?.value || 0);
+    if(!namaAlat) continue;
+    if(!Number.isFinite(qtyVal) || qtyVal < 1){
+      setFieldValidationError(qtyInp, "Jumlah minimal 1.");
+      qtyInp?.focus();
+      return;
+    }
+    const jumlahInput = Math.floor(qtyVal);
+    const jumlahRekap = getNonInvRekapQty(namaAlat, jumlahInput);
+    items.push({
+      namaAlat,
+      jenisInput: "MANUAL",
+      jumlahInput,
+      jumlahRekap,
+      pengali10: jumlahRekap !== jumlahInput
+    });
+  }
+
+  if(!items.length){
+    const firstBhp = document.querySelector("#nonInvItemsContainer .noninv-alat-input");
+    if(firstBhp){
+      setFieldValidationError(firstBhp, "Pilih minimal 1 BHP atau tulis minimal 1 alat/instrumen non-inventaris.");
+      firstBhp.focus();
+    }
+    return;
+  }
 
   if(firebaseAuth && !firebaseAuth.currentUser){
     try { await signInAnonymously(firebaseAuth); } catch (_) {}
@@ -3837,7 +3873,9 @@ window.submitNonInvRuangan = async function(e){
   formEl.reset();
   clearValidationInContainer(formEl);
   document.getElementById("nonInvItemsContainer").innerHTML = "";
+  document.getElementById("nonInvManualContainer").innerHTML = "";
   tambahBarisNonInv();
+  tambahBarisNonInvManual();
   siapkanFormNonInvRuangan(unitScan);
 
   tutupPanelRuangan();
@@ -5673,55 +5711,109 @@ function matchPeriode(tanggalStr, ym){
   return String(tanggalStr).startsWith(ym);
 }
 
-function getBhpKassaDariPermintaanBulan(permintaanBulan){
-  const ringkasanMap = new Map();
-  let totalLembarSemua = 0;
+const KASSA_REKAP_4_ITEMS = [
+  { key: "kassa_5", label: "Kassa 5 cm", mult: 10 },
+  { key: "kassa_75", label: "Kassa 7,5 cm", mult: 10 },
+  { key: "big_kassa", label: "Big Kassa", mult: 1 },
+  { key: "duk_bolong_kecil", label: "Duk Bolong Kecil", mult: 1 }
+];
 
-  (permintaanBulan || []).forEach(req => {
-    const tgl = req.tanggal || todayISO();
-    const unit = req.unit || "-";
-    (req.items || []).forEach(rawItem => {
-      const it = normalisasiItemPermintaan(rawItem);
-      const nm = String(it.namaAlat || "").trim();
-      if(!nm) return;
+function normalisasiNamaItemKassa4(rawName){
+  const s = String(rawName || "").trim().toLowerCase().replace(/\s+/g, " ");
+  if(s === "kassa 5 cm" || s === "kassa 5cm") return KASSA_REKAP_4_ITEMS[0];
+  if(s === "kassa 7,5 cm" || s === "kassa 7,5cm" || s === "kassa 7.5 cm" || s === "kassa 7.5cm") return KASSA_REKAP_4_ITEMS[1];
+  if(s === "big kassa" || s === "bigkassa") return KASSA_REKAP_4_ITEMS[2];
+  if(s === "duk bolong kecil" || s === "duk bolong kecil satuan") return KASSA_REKAP_4_ITEMS[3];
+  return null;
+}
 
-      const qtyAcuan = it.jumlahDikonfirmasi > 0 ? it.jumlahDikonfirmasi : it.jumlahDiminta;
-      if(qtyAcuan <= 0) return;
-
-      const lower = nm.toLowerCase();
-      if(BHP_TIDAK_KEMBALI_SET.has(lower)){
-        const info = getBhpLembarInfo(nm, qtyAcuan);
-        totalLembarSemua += info.jumlahLembar;
-        const prev = ringkasanMap.get(nm) || {
-          namaBhp: nm,
-          sumber: "BHP langsung (×10 untuk kassa 5 & 7,5 cm)",
-          totalLembar: 0,
-          detailList: []
-        };
-        prev.totalLembar += info.jumlahLembar;
-        prev.detailList.push(`${unit} (${tgl}): ${info.text}`);
-        ringkasanMap.set(nm, prev);
-      }
-
-      const dariSetArr = getBhpKassaDariSet(nm, qtyAcuan);
-      dariSetArr.forEach(s => {
-        totalLembarSemua += s.jumlahLembar;
-        const prev = ringkasanMap.get(s.namaBhp) || {
-          namaBhp: s.namaBhp,
-          sumber: "BHP langsung + bawaan Set (GV/Partus/Kuret/Oral)",
-          totalLembar: 0,
-          detailList: []
-        };
-        prev.totalLembar += s.jumlahLembar;
-        prev.detailList.push(`${unit} (${tgl}): ${s.jumlahSet} ${s.asalSet} × ${s.lembarPerSet} = ${s.jumlahLembar} lembar`);
-        ringkasanMap.set(s.namaBhp, prev);
-      });
+function getRekapPemakaianKassaSemuaRuangan(permintaanBulan, parstokOkaBulan, nonInvAllBulan){
+  const itemTotals = new Map();
+  KASSA_REKAP_4_ITEMS.forEach(cfg => {
+    itemTotals.set(cfg.key, {
+      key: cfg.key,
+      namaBhp: cfg.label,
+      mult: cfg.mult,
+      totalLembar: 0,
+      perRuangan: new Map()
     });
   });
 
+  const roomTotals = new Map();
+  let totalLembarSemua = 0;
+
+  function catatPemakaian(ruanganNama, kategoriSumber, rawItemName, qtySatuan){
+    const cfg = normalisasiNamaItemKassa4(rawItemName);
+    const qty = Math.max(0, Number(qtySatuan || 0));
+    if(!cfg || qty <= 0) return;
+
+    const lembar = qty * cfg.mult;
+    totalLembarSemua += lembar;
+
+    const ruang = String(ruanganNama || "-").trim() || "-";
+    const itemRec = itemTotals.get(cfg.key);
+    itemRec.totalLembar += lembar;
+    itemRec.perRuangan.set(ruang, (itemRec.perRuangan.get(ruang) || 0) + lembar);
+
+    if(!roomTotals.has(ruang)){
+      roomTotals.set(ruang, {
+        ruangan: ruang,
+        kategoriSumber,
+        totalLembar: 0,
+        kassa_5: 0,
+        kassa_75: 0,
+        big_kassa: 0,
+        duk_bolong_kecil: 0
+      });
+    }
+    const rRec = roomTotals.get(ruang);
+    rRec.totalLembar += lembar;
+    rRec[cfg.key] += lembar;
+  }
+
+  // 1. Ruangan Utama (permintaan_ruangan - abaikan yang Stok Tidak Tersedia / 0)
+  (permintaanBulan || []).forEach(req => {
+    const unit = req.unit || "-";
+    (req.items || []).forEach(rawItem => {
+      const it = normalisasiItemPermintaan(rawItem);
+      const st = String(req.status || "");
+      const qtyAcuan = (st.includes("Terkonfirmasi") || st.includes("Disetujui Sebagian") || st.includes("Stok Tidak Tersedia"))
+        ? it.jumlahDikonfirmasi
+        : it.jumlahDiminta;
+      catatPemakaian(unit, "Ruangan Utama", it.namaAlat, qtyAcuan);
+    });
+  });
+
+  // 2. OKA (parstok_oka)
+  (parstokOkaBulan || []).forEach(p => {
+    (p.items || []).forEach(it => {
+      catatPemakaian("OKA", "OKA", it.namaItem, it.jumlahInput);
+    });
+  });
+
+  // 3. Non-Inventaris (sudah diterima/diambil maupun yang sudah masuk antrean bulan ini)
+  (nonInvAllBulan || []).forEach(rec => {
+    const unit = rec.unitAsal || rec.unitScan || "NON-INVENTARIS";
+    (rec.items || []).forEach(it => {
+      catatPemakaian(unit, "Non-Inventaris", it.namaAlat, it.jumlahInput);
+    });
+  });
+
+  const items = Array.from(itemTotals.values()).map(x => ({
+    key: x.key,
+    namaBhp: x.namaBhp,
+    mult: x.mult,
+    totalLembar: x.totalLembar,
+    ruanganBreakdown: Array.from(x.perRuangan.entries()).sort((a, b) => b[1] - a[1])
+  }));
+
+  const ruanganList = Array.from(roomTotals.values())
+    .sort((a, b) => b.totalLembar - a.totalLembar || a.ruangan.localeCompare(b.ruangan));
+
   return {
     totalLembarSemua,
-    items: Array.from(ringkasanMap.values()).sort((a, b) => b.totalLembar - a.totalLembar)
+    items,
+    ruanganList
   };
 }
 
@@ -6106,25 +6198,59 @@ window.renderLaporanRekap = function(){
       </div>
     `;
   }else if(jenis === "bhp_kassa"){
-    const rekapKassa = getBhpKassaDariPermintaanBulan(reqBulan);
+    const nonInvGabungBulan = [
+      ...(state.nonInvRiwayat || []).filter(r => matchPeriode(r.tanggalTerimaCssd || r.tanggal, ym)),
+      ...(state.nonInvAntrean || []).filter(r => matchPeriode(r.tanggal, ym))
+    ];
+    const rekapKassa = getRekapPemakaianKassaSemuaRuangan(reqBulan, parstokBulan, nonInvGabungBulan);
     labels = rekapKassa.items.map(x => x.namaBhp);
     values = rekapKassa.items.map(x => x.totalLembar);
-    chartTitle = `Pemakaian Kassa & BHP (Lembar) — ${periodeLabel}`;
+    chartTitle = `Jumlah Pemakaian Kassa Seluruh Ruangan (Lembar) — ${periodeLabel}`;
 
     lastExportFilename = `rekap-pemakaian-kassa-${ym}.csv`;
-    lastExportRows = [["Nama Kassa / BHP", "Total Lembar", "Sumber", "Periode"]];
-    rekapKassa.items.forEach(x => lastExportRows.push([x.namaBhp, x.totalLembar, x.sumber, periodeLabel]));
+    lastExportRows = [["Ruangan / Unit", "Kelompok", "Kassa 5 cm (Lembar)", "Kassa 7,5 cm (Lembar)", "Big Kassa (Lembar)", "Duk Bolong Kecil (Lembar)", "Total Lembar", "Periode"]];
+    rekapKassa.ruanganList.forEach(r => {
+      lastExportRows.push([r.ruangan, r.kategoriSumber, r.kassa_5, r.kassa_75, r.big_kassa, r.duk_bolong_kecil, r.totalLembar, periodeLabel]);
+    });
+    const tot5 = rekapKassa.items.find(x => x.key === "kassa_5")?.totalLembar || 0;
+    const tot75 = rekapKassa.items.find(x => x.key === "kassa_75")?.totalLembar || 0;
+    const totBig = rekapKassa.items.find(x => x.key === "big_kassa")?.totalLembar || 0;
+    const totDuk = rekapKassa.items.find(x => x.key === "duk_bolong_kecil")?.totalLembar || 0;
+    lastExportRows.push(["TOTAL SELURUH RUANGAN", "Semua Unit", tot5, tot75, totBig, totDuk, rekapKassa.totalLembarSemua, periodeLabel]);
 
-    const rincianHtml = renderPaginatedList("rekap_bhp_kassa", rekapKassa.items, it => `
-      <div class="rekap-kassa-row">
-        <div>
-          <strong>${it.namaBhp}</strong>
-          <div class="muted-ui">${it.sumber}</div>
-          <div class="muted-ui" style="margin-top:3px;">${it.detailList.slice(0, 6).join(" • ")}${it.detailList.length > 6 ? ` (+${it.detailList.length - 6} lagi)` : ""}</div>
+    const itemSummaryHtml = rekapKassa.items.map(it => {
+      const chipsRuang = it.ruanganBreakdown.length
+        ? it.ruanganBreakdown.map(([rm, lbr]) => `<span class="rekap-room-chip">${rm}: ${lbr} lbr</span>`).join("")
+        : `<span class="muted-ui">0 lembar</span>`;
+      return `
+        <div class="rekap-kassa-row">
+          <div>
+            <strong>${it.namaBhp}</strong>
+            <div class="rekap-room-pills">${chipsRuang}</div>
+          </div>
+          <span class="rekap-item-badge tabular-nums">${it.totalLembar} lembar</span>
         </div>
-        <span class="rekap-item-badge tabular-nums">${it.totalLembar} lembar</span>
-      </div>
-    `, "Belum ada pemakaian kassa / BHP pada periode ini.");
+      `;
+    }).join("");
+
+    const perRuanganHtml = renderPaginatedList("rekap_kassa_per_ruangan", rekapKassa.ruanganList, r => {
+      const detailChips = [
+        r.kassa_5 > 0 ? `<span class="rekap-room-chip">Kassa 5 cm: ${r.kassa_5} lbr</span>` : "",
+        r.kassa_75 > 0 ? `<span class="rekap-room-chip">Kassa 7,5 cm: ${r.kassa_75} lbr</span>` : "",
+        r.big_kassa > 0 ? `<span class="rekap-room-chip">Big Kassa: ${r.big_kassa} lbr</span>` : "",
+        r.duk_bolong_kecil > 0 ? `<span class="rekap-room-chip">Duk Bolong Kecil: ${r.duk_bolong_kecil} lbr</span>` : ""
+      ].filter(Boolean).join("");
+
+      return `
+        <div class="rekap-room-card">
+          <div class="rekap-room-card-head">
+            <span>${r.ruangan} <small style="font-weight:700;color:#64748b;">(${r.kategoriSumber})</small></span>
+            <span class="pill-ui pill-ok tabular-nums">${r.totalLembar} lembar</span>
+          </div>
+          <div class="rekap-room-pills">${detailChips}</div>
+        </div>
+      `;
+    }, "Belum ada pemakaian Kassa 5 cm, Kassa 7,5 cm, Big Kassa, maupun Duk Bolong Kecil pada periode ini.");
 
     html = `
       <div class="master-card">
@@ -6132,12 +6258,22 @@ window.renderLaporanRekap = function(){
           <div class="master-card-title">4. Jumlah Pemakaian Kassa — ${periodeLabel}</div>
           <span class="master-badge tabular-nums">${rekapKassa.totalLembarSemua} Lembar</span>
         </div>
-        <div class="muted-ui">Kassa 5 cm &amp; 7,5 cm dikali 10 lembar; set GV/Oral (10 lbr) &amp; Partus/Kuret (5 lbr) dihitung otomatis.</div>
+        <div class="muted-ui">Gabungan seluruh ruangan (<strong>Ruangan Utama</strong>, <strong>OKA</strong>, &amp; <strong>Non-Inventaris</strong>) dalam satuan <strong>lembar</strong> (Kassa 5 cm &amp; 7,5 cm otomatis ×10 lembar).</div>
+        <div class="rekap-kpi-grid">
+          <div class="rekap-kpi"><span>Kassa 5 cm</span><strong class="tabular-nums">${tot5} lbr</strong><small>Otomatis ×10 lembar</small></div>
+          <div class="rekap-kpi"><span>Kassa 7,5 cm</span><strong class="tabular-nums">${tot75} lbr</strong><small>Otomatis ×10 lembar</small></div>
+          <div class="rekap-kpi"><span>Big Kassa</span><strong class="tabular-nums">${totBig} lbr</strong><small>Satuan lembar</small></div>
+          <div class="rekap-kpi"><span>Duk Bolong Kecil</span><strong class="tabular-nums">${totDuk} lbr</strong><small>Satuan lembar</small></div>
+        </div>
       </div>
       ${renderChartContainerHtml(chartTitle, chartType)}
       <div class="rekap-chart-card">
-        <div class="rekap-chart-title"><span>Rincian Pemakaian Kassa &amp; BHP</span><span class="rekap-item-badge tabular-nums">${rekapKassa.totalLembarSemua} lembar</span></div>
-        ${rincianHtml}
+        <div class="rekap-chart-title"><span>Ringkasan 4 Item Kassa &amp; Duk Bolong Kecil</span><span class="rekap-item-badge tabular-nums">${rekapKassa.totalLembarSemua} lembar</span></div>
+        ${itemSummaryHtml}
+      </div>
+      <div class="rekap-chart-card">
+        <div class="rekap-chart-title"><span>Pemakaian Per Ruangan (Ruangan Utama, OKA &amp; Non-Inventaris)</span><span class="rekap-item-badge tabular-nums">${rekapKassa.ruanganList.length} ruangan</span></div>
+        ${perRuanganHtml}
       </div>
     `;
   }else if(jenis === "oka"){
