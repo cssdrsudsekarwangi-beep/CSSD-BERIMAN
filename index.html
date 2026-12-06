@@ -1445,8 +1445,8 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
       <div id="panelR_NonInv" class="ruangan-panel-card" style="display:none;">
         <div class="ruangan-panel-head">
           <div>
-            <h4>🧺 Permintaan Sterilisasi Alat Non-Inventaris</h4>
-            <div class="muted-ui">Ketik manual nama alat + jumlah, tambah baris sesuai kebutuhan. Status di portal: <strong>PERMINTAAN STERILISASI</strong>.</div>
+            <h4>🧺 Permintaan Sterilisasi Alat &amp; BHP Non-Inventaris</h4>
+            <div class="muted-ui">Pilih dari daftar BHP (<strong>Kassa 5 cm</strong>, <strong>Kassa 7,5 cm</strong>, <strong>Big Kassa</strong>, dll.) atau alat non-inventaris, lalu atur jumlah dan tambah baris sesuai kebutuhan. Status di portal: <strong>PERMINTAAN STERILISASI</strong>.</div>
           </div>
         </div>
 
@@ -1473,7 +1473,7 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
           </div>
 
           <div class="field-ui">
-            <label>Daftar Alat &amp; Jumlah (Ketik Manual)</label>
+            <label>Daftar BHP / Alat Non-Inventaris &amp; Jumlah (Pilih dari List)</label>
             <div class="req-items-shell">
               <div id="nonInvItemsContainer" class="req-items-list"></div>
               <button type="button" class="btn-add-row-full" onclick="tambahBarisNonInv()">
@@ -2884,10 +2884,58 @@ function getBhpLembarInfo(namaAlat, jumlahInput){
   };
 }
 
+const NON_INV_BHP_LIST = [
+  "Kassa 5 cm",
+  "Kassa 7,5 cm",
+  "Big Kassa",
+  "Tampon",
+  "Duk Bolong Kecil",
+  "BHP Lainnya"
+];
+
+const NON_INV_ALAT_LIST = [
+  "Set GV",
+  "Set Hecting",
+  "Set Oral",
+  "Set WSD",
+  "Set Partus",
+  "Set Kuret",
+  "Bengkok",
+  "Kom",
+  "Pinset",
+  "Gunting",
+  "Klem / Pean",
+  "Alat Non-Inventaris Lainnya"
+];
+
+function isNonInvKassaKali10(namaAlat){
+  const compact = String(namaAlat || "").trim().toLowerCase().replace(/\s+/g, " ");
+  return (
+    compact === "kassa 5 cm" ||
+    compact === "kassa 5cm" ||
+    compact === "kassa 7,5 cm" ||
+    compact === "kassa 7,5cm" ||
+    compact === "kassa 7.5 cm" ||
+    compact === "kassa 7.5cm"
+  );
+}
+
+function getOptionsNonInvListHtml(){
+  const bhpOpts = NON_INV_BHP_LIST.map(item => {
+    const tag = isNonInvKassaKali10(item) ? " (×10 lembar)" : " (BHP)";
+    return `<option value="${item}">${item}${tag}</option>`;
+  }).join("");
+  const alatOpts = NON_INV_ALAT_LIST.map(item => `<option value="${item}">${item}</option>`).join("");
+  return `
+    <option value="">-- Pilih BHP / Alat Non-Inventaris --</option>
+    <optgroup label="1. LIST BHP (TERMASUK KASSA)">${bhpOpts}</optgroup>
+    <optgroup label="2. LIST ALAT NON-INVENTARIS">${alatOpts}</optgroup>
+  `;
+}
+
 function getNonInvRekapQty(namaAlat, jumlahInput){
-  const key = String(namaAlat || "").trim().toLowerCase();
   const qty = Math.max(0, Number(jumlahInput || 0));
-  if(key === "kassa 5 cm" || key === "kassa 7,5 cm" || key === "kassa 7.5 cm"){
+  if(isNonInvKassaKali10(namaAlat)){
     return qty * 10;
   }
   return qty;
@@ -3637,16 +3685,38 @@ if (firebaseAuth) {
 }
 
 /* ===== ALUR NON-INVENTARIS (PORTAL UNIT + 2 MENU CSSD + NOTIFIKASI ATAS) ===== */
+function updateSubInfoBarisNonInv(rowEl){
+  if(!rowEl) return;
+  const sel = rowEl.querySelector(".noninv-alat-input");
+  const qtyInp = rowEl.querySelector(".noninv-qty-input");
+  const subEl = rowEl.querySelector(".oka-row-sub");
+  if(!sel || !qtyInp || !subEl) return;
+  const nama = sel.value || "";
+  const qty = Math.max(0, Number(qtyInp.value || 0));
+  if(isNonInvKassaKali10(nama) && qty > 0){
+    subEl.style.display = "block";
+    subEl.textContent = `Otomatis di rekap: ${qty} × 10 lembar = ${qty * 10} lembar`;
+  }else{
+    subEl.style.display = "none";
+    subEl.textContent = "";
+  }
+}
+
 window.tambahBarisNonInv = function(){
   const container = document.getElementById("nonInvItemsContainer");
   if(!container) return;
   const row = document.createElement("div");
   row.className = "item-row-ui";
   row.innerHTML = `
-    <input type="text" class="noninv-alat-input" placeholder="Ketik nama alat (misal: Kassa 5 cm, Pinset)..." required />
+    <select class="noninv-alat-input" required>${getOptionsNonInvListHtml()}</select>
     <input type="number" class="noninv-qty-input tabular-nums" min="1" value="1" required />
     <button type="button" class="btn-remove-row" title="Hapus baris" onclick="this.parentElement.remove()">✕</button>
+    <div class="oka-row-sub" style="display:none;"></div>
   `;
+  const sel = row.querySelector(".noninv-alat-input");
+  const qtyInp = row.querySelector(".noninv-qty-input");
+  sel.addEventListener("change", () => updateSubInfoBarisNonInv(row));
+  qtyInp.addEventListener("input", () => updateSubInfoBarisNonInv(row));
   container.appendChild(row);
 };
 
@@ -3701,7 +3771,7 @@ window.submitNonInvRuangan = async function(e){
     const namaAlat = (alatInp?.value || "").trim();
     const qtyVal = Number(qtyInp?.value || 0);
     if(!namaAlat){
-      setFieldValidationError(alatInp, "Ketik nama alat terlebih dahulu.");
+      setFieldValidationError(alatInp, "Pilih BHP atau alat non-inventaris dari list terlebih dahulu.");
       alatInp?.focus();
       return;
     }
