@@ -4936,15 +4936,28 @@ window.renderStatusRuangan = function(){
   }
 
   renderPeringatanRuangan(unitName);
+    const teksNonSelisihRuangan = /^(sudah\s*kembali|kembali\s*lengkap|lengkap|aman|ok|oke|tidak\s*ada|nihil|-)$/i;
   const myReqs = (state.permintaan || [])
     .filter(r => {
       if(r.unit !== unitName || r.sudahKembali) return false;
       const st = String(r.status || "");
       const sudahDikonfirmasiCssd = st.includes("Terkonfirmasi") || st.includes("Disetujui Sebagian") || st.includes("Stok Tidak Tersedia");
       if(sudahDikonfirmasiCssd && isPermintaanHanyaBhp(r)) return false;
+      if(sudahDikonfirmasiCssd){
+        const daftarAlatSet = getItemAlatSetKembali(r);
+        if(daftarAlatSet.length){
+          const masihAdaSisaAtauSelisih = daftarAlatSet.some(it => {
+            if(Number(it.sisaBelumKembali || 0) > 0) return true;
+            const cat = String(it.selisihCatatan || "").trim();
+            return Boolean(it.kekuranganAktif && cat && !teksNonSelisihRuangan.test(cat));
+          });
+          if(!masihAdaSisaAtauSelisih) return false;
+        }
+      }
       return true;
     })
     .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+
 
   const badgeR = document.getElementById("badgeCountRuangan");
   if(badgeR) badgeR.textContent = myReqs.length;
