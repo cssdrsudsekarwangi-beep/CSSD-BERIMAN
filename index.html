@@ -3392,8 +3392,15 @@ function getItemAlatSetKembali(req){
 }
 
 function getItemMasihMenyangkut(req){
-  return getItemAlatSetKembali(req).filter(i => i.sisaBelumKembali > 0 || (i.kekuranganAktif && i.selisihCatatan));
+  const teksNonSelisih = /^(sudah\s*kembali|kembali\s*lengkap|lengkap|aman|ok|oke|tidak\s*ada|nihil|-)$/i;
+  return getItemAlatSetKembali(req).filter(i => {
+    const sisa = Number(i.sisaBelumKembali || 0);
+    if(sisa > 0) return true;
+    const catatan = String(i.selisihCatatan || "").trim();
+    return Boolean(i.kekuranganAktif && catatan && !teksNonSelisih.test(catatan));
+  });
 }
+
 
 function isPermintaanMasihAktifDiKotor(req){
   const s = String(req.status || "");
