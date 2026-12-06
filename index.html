@@ -3862,6 +3862,7 @@ window.submitNonInvRuangan = async function(e){
   const jam = now.toLocaleTimeString("id-ID", { hour12: false }) + " WIB";
   const catatan = (document.getElementById("nonInvCatatanInput")?.value || "").trim();
 
+  const isHanyaBhpSaja = items.length > 0 && items.every(i => i.jenisInput === "BHP" || isItemBhpTidakKembali(i.namaAlat));
   const recordNonInv = {
     id: "NONINV-" + String(nowMs).slice(-6),
     docId: "",
@@ -3872,11 +3873,11 @@ window.submitNonInvRuangan = async function(e){
     petugasPengirim,
     items,
     catatan,
-    tahap: "MENUNGGU_PENERIMAAN",
-    statusPortal: "PERMINTAAN STERILISASI",
-    tanggalTerimaCssd: "",
-    jamTerimaCssd: "",
-    petugasKonfirmasiCssd: "",
+    tahap: isHanyaBhpSaja ? "MENUNGGU_PENGAMBILAN" : "MENUNGGU_PENERIMAAN",
+    statusPortal: isHanyaBhpSaja ? "PENGAMBILAN ALAT STERIL" : "PERMINTAAN STERILISASI",
+    tanggalTerimaCssd: isHanyaBhpSaja ? tanggal : "",
+    jamTerimaCssd: isHanyaBhpSaja ? jam : "",
+    petugasKonfirmasiCssd: isHanyaBhpSaja ? "Otomatis (BHP)" : "",
     createdAtMs: nowMs
   };
 
@@ -4040,11 +4041,31 @@ window.renderNonInvAmbilCssd = function(){
   }
 
   box.innerHTML = listAmbil.map(item => {
-    const daftarItemsHtml = (item.items || []).map(it => {
+    const hanyaBhp = isNonInvHanyaBhp(item);
+    const badgeStatusAmbil = hanyaBhp ? "PENGAMBILAN ALAT STERIL" : "PERMINTAAN STERILISASI";
+    const infoDiterimaHtml = hanyaBhp
+      ? `<div class="muted-ui">Pengirim Unit: <strong>${item.petugasPengirim || "-"}</strong> • Jalur Langsung <strong>BHP</strong></div>`
+      : `<div class="muted-ui">Pengirim Unit: <strong>${item.petugasPengirim || "-"}</strong> • Diterima CSSD: <strong>${item.petugasKonfirmasiCssd || "-"}</strong> (${item.tanggalTerimaCssd || item.tanggal || "-"} ${item.jamTerimaCssd || ""})</div>`;
+
+    const daftarItemsHtml = (item.items || []).map((it, idx) => {
       const qtyIn = Number(it.jumlahInput || 0);
       const qtySetuju = Number(it.disetujuiQty ?? qtyIn);
       const qtyRec = Number(it.jumlahRekap ?? getNonInvRekapQty(it.namaAlat, qtySetuju));
       const infoKali10 = qtyRec !== qtySetuju ? ` <small style="color:#0f766e;font-weight:800;">(${qtySetuju} × 10 = ${qtyRec} lbr)</small>` : "";
+      if(hanyaBhp){
+        return `
+          <div class="permintaan-item-row">
+            <div class="permintaan-item-info">
+              <strong class="permintaan-alat-big">${it.namaAlat || "-"}</strong>
+              <small>Diminta: <strong class="tabular-nums">${qtyIn}</strong>${infoKali10}</small>
+            </div>
+            <div class="permintaan-disetujui">
+              <label for="noninvAmbilSetuju_${item.id}_${idx}">Disetujui</label>
+              <input type="number" id="noninvAmbilSetuju_${item.id}_${idx}" class="noninv-ambil-setuju-qty tabular-nums" data-idx="${idx}" min="0" value="${qtySetuju}">
+            </div>
+          </div>
+        `;
+      }
       return `
         <div class="permintaan-item-row">
           <div class="permintaan-item-info">
@@ -4064,9 +4085,9 @@ window.renderNonInvAmbilCssd = function(){
         </div>
         <div class="req-top">
           <strong>Pengambilan Alat Non Inventaris</strong>
-          <span class="pill-ui pill-ok">PERMINTAAN STERILISASI</span>
+          <span class="pill-ui pill-ok">${badgeStatusAmbil}</span>
         </div>
-        <div class="muted-ui">Pengirim Unit: <strong>${item.petugasPengirim || "-"}</strong> • Diterima CSSD: <strong>${item.petugasKonfirmasiCssd || "-"}</strong> (${item.tanggalTerimaCssd || item.tanggal || "-"} ${item.jamTerimaCssd || ""})</div>
+        ${infoDiterimaHtml}
         ${item.catatan ? `<div class="muted-ui" style="margin-top:4px;">Catatan: ${item.catatan}</div>` : ""}
         <div style="margin-top:10px;">${daftarItemsHtml}</div>
         <div class="permintaan-penerima-box field-ui">
@@ -4102,6 +4123,35 @@ window.konfirmasiNonInvAmbil = async function(itemId){
   const jamAmbil = now.toLocaleTimeString("id-ID", { hour12: false }) + " WIB";
   const petugasPenyerahanCssd = getNamaPetugasCssdAktif();
 
+  const ambilSetujuInputs = [...document.querySelectorAll(`#cardNonInvAmbil_${itemId} .noninv-ambil-setuju-qty`)];
+  const finalItems = (Array.isArray(rec.items) ? rec.items : []).map((it, idx) => {
+    const qtyIn = Number(it.jumlahInput || 0);
+    const prevSetuju = Number(it.disetujuiQty ?? qtyIn);
+    const inp = ambilSetujuInputs[idx];
+    if(inp){
+      const val = Number(inp.value);
+      if(!Number.isFinite(val) || val < 0){
+        setFieldValidationError(inp, "Jumlah disetujui tidak boleh negatif.");
+        throw new Error("INVALID_SETUJU_QTY");
+      }
+      const setujuClean = Math.floor(val);
+      const jumlahRekap = getNonInvRekapQty(it.namaAlat, setujuClean);
+      return {
+        ...it,
+        disetujuiQty: setujuClean,
+        jumlahRekap,
+        pengali10: jumlahRekap !== setujuClean
+      };
+    }
+    const jumlahRekap = Number(it.jumlahRekap ?? getNonInvRekapQty(it.namaAlat, prevSetuju));
+    return {
+      ...it,
+      disetujuiQty: prevSetuju,
+      jumlahRekap,
+      pengali10: jumlahRekap !== prevSetuju
+    };
+  });
+
   const riwayatPayload = {
     id: rec.id || ("NONINV-" + String(nowMs).slice(-6)),
     docId: "",
@@ -4110,11 +4160,11 @@ window.konfirmasiNonInvAmbil = async function(itemId){
     unitScan: rec.unitScan || "",
     unitAsal: rec.unitAsal || rec.unitScan || "",
     petugasPengirim: rec.petugasPengirim || "-",
-    items: Array.isArray(rec.items) ? rec.items : [],
+    items: finalItems,
     catatan: rec.catatan || "",
     tanggalTerimaCssd: rec.tanggalTerimaCssd || rec.tanggal || todayISO(),
     jamTerimaCssd: rec.jamTerimaCssd || rec.jam || "",
-    petugasKonfirmasiCssd: rec.petugasKonfirmasiCssd || petugasPenyerahanCssd,
+    petugasKonfirmasiCssd: rec.petugasKonfirmasiCssd && rec.petugasKonfirmasiCssd !== "Otomatis (BHP)" ? rec.petugasKonfirmasiCssd : petugasPenyerahanCssd,
     tanggalAmbil,
     jamAmbil,
     petugasPenyerahanCssd,
