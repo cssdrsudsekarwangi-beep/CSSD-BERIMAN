@@ -1815,7 +1815,7 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
     <!-- ==================== MENU PENDUKUNG 1: SUHU & KELEMBABAN ==================== -->
     <div id="isiSuhu" style="display:none;">
       <h3>🌡️ Suhu &amp; Kelembaban</h3>
-      <p style="text-align:center;color:#8b7562;margin:0 0 12px;">Acuan penyimpanan steril: <strong>Suhu 20–24°C</strong> &amp; <strong>Kelembaban 40–50%</strong>. Riwayat terpusat di Laporan &amp; Rekap.</p>
+      <p style="text-align:center;color:#8b7562;margin:0 0 12px;">Acuan pedoman CSSD: <strong>Penyimpanan Steril (20–24°C • 40–50%)</strong>, <strong>Zona Bersih (20–24°C • 30–60%)</strong>, &amp; <strong>Zona Kotor (18–24°C • 30–60%)</strong>. Riwayat terpusat di Laporan &amp; Rekap.</p>
 
       <div class="subcard-ui">
         <div class="steril-meta-chip linen-meta-chip">
@@ -1831,9 +1831,9 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
           <select id="areaSuhu" required onchange="evaluasiSuhuKelembaban()">
             <option value="">-- Pilih titik pantau / area --</option>
             <option value="PENYIMPANAN ALAT STERIL">Ruang Penyimpanan Steril (Acuan 20–24°C • 40–50%)</option>
-            <option value="PACKING">Zona Bersih / Pengemasan (Packing)</option>
-            <option value="DEKONTAMINASI">Zona Kotor / Dekontaminasi</option>
-            <option value="AREA CSSD LAINNYA">Area CSSD Lainnya</option>
+            <option value="PACKING">Zona Bersih / Pengemasan (Acuan 20–24°C • 30–60%)</option>
+            <option value="DEKONTAMINASI">Zona Kotor / Dekontaminasi (Acuan 18–24°C • 30–60%)</option>
+            <option value="AREA CSSD LAINNYA">Area CSSD Lainnya (Acuan 18–24°C • 30–60%)</option>
           </select>
         </div>
 
@@ -1842,6 +1842,8 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
             <label for="nilaiSuhu">Suhu (°C) *</label>
             <select id="nilaiSuhu" required onchange="evaluasiSuhuKelembaban()">
               <option value="" disabled selected>-- Pilih Suhu (°C) --</option>
+              <option value="17">17 °C</option>
+              <option value="17.5">17.5 °C</option>
               <option value="18">18 °C</option>
               <option value="18.5">18.5 °C</option>
               <option value="19">19 °C</option>
@@ -1863,6 +1865,8 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
             <label for="kelembabanSuhu">Kelembaban (% RH) *</label>
             <select id="kelembabanSuhu" required onchange="evaluasiSuhuKelembaban()">
               <option value="" disabled selected>-- Pilih Kelembaban (% RH) --</option>
+              <option value="25">25 %</option>
+              <option value="30">30 %</option>
               <option value="35">35 %</option>
               <option value="40">40 %</option>
               <option value="45">45 %</option>
@@ -5650,14 +5654,34 @@ window.renderKartuQrAdmin = function(){
 };
 
 /* ===== SUHU, MUTU & MONITORING CSSD ===== */
+function getStandarSuhuKelembabanArea(area){
+  if(area === "PENYIMPANAN ALAT STERIL"){
+    return {
+      minSuhu: 20, maxSuhu: 24,
+      minRh: 40, maxRh: 50,
+      label: "Acuan Penyimpanan Steril 20–24°C & 40–50% RH"
+    };
+  }
+  if(area === "PACKING"){
+    return {
+      minSuhu: 20, maxSuhu: 24,
+      minRh: 30, maxRh: 60,
+      label: "Acuan Zona Bersih 20–24°C & 30–60% RH"
+    };
+  }
+  return {
+    minSuhu: 18, maxSuhu: 24,
+    minRh: 30, maxRh: 60,
+    label: "Acuan Zona Kotor 18–24°C & 30–60% RH"
+  };
+}
+
 function isSuhuKelembabanMenyimpang(area, suhuVal, rhVal){
   const s = Number(suhuVal);
   const rh = Number(rhVal);
   if(!Number.isFinite(s) || !Number.isFinite(rh)) return false;
-  if(area === "PENYIMPANAN ALAT STERIL"){
-    return s < 20 || s > 24 || rh < 40 || rh > 50;
-  }
-  return s < 18 || s > 25 || rh < 35 || rh > 65;
+  const std = getStandarSuhuKelembabanArea(area);
+  return s < std.minSuhu || s > std.maxSuhu || rh < std.minRh || rh > std.maxRh;
 }
 
 window.evaluasiSuhuKelembaban = function(){
@@ -5683,8 +5707,8 @@ window.evaluasiSuhuKelembaban = function(){
     if(!area){
       txt.textContent = `${suhuVal}°C • ${rhVal}% RH (Pilih area untuk cek acuan)`;
     }else if(menyimpang){
-      const acuanTxt = area === "PENYIMPANAN ALAT STERIL" ? "Acuan Steril 20–24°C & 40–50% RH" : "Batas Pantau 18–25°C & 35–65% RH";
-      txt.textContent = `MENYIMPANG (${acuanTxt}) — ${suhuVal}°C • ${rhVal}% RH`;
+      const std = getStandarSuhuKelembabanArea(area);
+      txt.textContent = `MENYIMPANG (${std.label}) — ${suhuVal}°C • ${rhVal}% RH`;
     }else{
       txt.textContent = `NORMAL / SESUAI — ${suhuVal}°C • ${rhVal}% RH`;
     }
