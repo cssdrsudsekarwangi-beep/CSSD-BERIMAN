@@ -3401,10 +3401,22 @@ function isPermintaanMasihAktifDiKotor(req){
   if(!sudahDikonfirmasi) return false;
   const semuaAlatSet = getItemAlatSetKembali(req);
   if(!semuaAlatSet.length) return false;
-  const adaSisaAtauSelisih = semuaAlatSet.some(i => i.sisaBelumKembali > 0 || (i.kekuranganAktif && i.selisihCatatan));
+
+  const teksNonSelisih = /^(sudah\s*kembali|kembali\s*lengkap|lengkap|aman|ok|oke|tidak\s*ada|nihil|-)$/i;
+  const adaSisaAtauSelisih = semuaAlatSet.some(i => {
+    const sisa = Number(i.sisaBelumKembali || 0);
+    if(sisa > 0) return true;
+    const catatan = String(i.selisihCatatan || "").trim();
+    const adaSelisihNyata = Boolean(i.kekuranganAktif && catatan && !teksNonSelisih.test(catatan));
+    return adaSelisihNyata;
+  });
+
   if(adaSisaAtauSelisih) return true;
-  return !Boolean(req.sudahKembali);
+  const semuaKembali = semuaAlatSet.every(i => Number(i.sisaBelumKembali || 0) === 0);
+  if(Boolean(req.sudahKembali) || semuaKembali) return false;
+  return true;
 }
+
 
 /* ===== FIRESTORE REAL-TIME LISTENERS ===== */
 function attachRealtimeListeners(){
