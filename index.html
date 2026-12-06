@@ -3371,6 +3371,24 @@ function normalisasiItemPermintaan(item){
   };
 }
 
+
+function isPermintaanHanyaBhp(req){
+  const items = Array.isArray(req?.items) ? req.items : [];
+  if(!items.length) return false;
+  return items.every(i => Boolean(normalisasiItemPermintaan(i).isBhp));
+}
+
+function isNonInvHanyaBhp(item){
+  const items = Array.isArray(item?.items) ? item.items : [];
+  if(!items.length) return false;
+  return items.every(i => {
+    const jenis = String(i?.jenisInput || "").trim().toUpperCase();
+    if(jenis === "BHP") return true;
+    if(jenis === "MANUAL") return false;
+    return isItemBhpTidakKembali(i?.namaAlat);
+  });
+}
+
 function getItemAlatSetKembali(req){
   return (req.items || [])
     .map(normalisasiItemPermintaan)
@@ -4759,7 +4777,10 @@ window.renderStatusRuangan = function(){
       .filter(x => {
         const scanU = String(x.unitScan || "").trim().toUpperCase();
         const asalU = String(x.unitAsal || "").trim().toUpperCase();
-        return scanU === uKey || asalU === uKey;
+        if(scanU !== uKey && asalU !== uKey) return false;
+        const sudahKonfirmasiCssd = x.tahap === "MENUNGGU_PENGAMBILAN" || Boolean(String(x.petugasKonfirmasiCssd || "").trim());
+        if(sudahKonfirmasiCssd && isNonInvHanyaBhp(x)) return false;
+        return true;
       })
       .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
 
@@ -4794,7 +4815,13 @@ window.renderStatusRuangan = function(){
 
   renderPeringatanRuangan(unitName);
   const myReqs = (state.permintaan || [])
-    .filter(r => r.unit === unitName && !r.sudahKembali)
+    .filter(r => {
+      if(r.unit !== unitName || r.sudahKembali) return false;
+      const st = String(r.status || "");
+      const sudahDikonfirmasiCssd = st.includes("Terkonfirmasi") || st.includes("Disetujui Sebagian") || st.includes("Stok Tidak Tersedia");
+      if(sudahDikonfirmasiCssd && isPermintaanHanyaBhp(r)) return false;
+      return true;
+    })
     .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
 
   const badgeR = document.getElementById("badgeCountRuangan");
@@ -4943,12 +4970,14 @@ window.konfirmasiPermintaanCssd = async function(reqId){
 
   try{
     if(firebaseDb && req.docId){
+      const hanyaBhp = updatedItems.length > 0 && updatedItems.every(x => Boolean(x.isBhp));
       await updateDoc(doc(firebaseDb, "permintaan_ruangan", req.docId), {
         items: updatedItems,
         status: statusBaru,
         petugasPenerima: namaPenerima,
         petugasKonfirmasi: petugasKonf,
-        waktuKonfirmasi: waktuKonf
+        waktuKonfirmasi: waktuKonf,
+        ...(hanyaBhp ? { sudahKembali: true } : {})
       });
     }
   }catch(err){
