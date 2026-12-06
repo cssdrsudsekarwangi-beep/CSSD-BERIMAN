@@ -5781,6 +5781,33 @@ function getRekapPemakaianKassaSemuaRuangan(permintaanBulan, parstokOkaBulan, no
         ? it.jumlahDikonfirmasi
         : it.jumlahDiminta;
       catatPemakaian(unit, "Ruangan Utama", it.namaAlat, qtyAcuan);
+
+      // Tambahan bawaan BHP Kassa 5 cm dari Set GV (10), Set Partus (5), Set Kuret (5), Set Oral (10)
+      const bawaanKassa = getBhpKassaDariSet(it.namaAlat, qtyAcuan);
+      bawaanKassa.forEach(bk => {
+        if(bk.jumlahLembar > 0){
+          totalLembarSemua += bk.jumlahLembar;
+          const ruang = String(unit || "-").trim() || "-";
+          const itemRec = itemTotals.get("kassa_5");
+          itemRec.totalLembar += bk.jumlahLembar;
+          itemRec.perRuangan.set(ruang, (itemRec.perRuangan.get(ruang) || 0) + bk.jumlahLembar);
+
+          if(!roomTotals.has(ruang)){
+            roomTotals.set(ruang, {
+              ruangan: ruang,
+              kategoriSumber: "Ruangan Utama",
+              totalLembar: 0,
+              kassa_5: 0,
+              kassa_75: 0,
+              big_kassa: 0,
+              duk_bolong_kecil: 0
+            });
+          }
+          const rRec = roomTotals.get(ruang);
+          rRec.totalLembar += bk.jumlahLembar;
+          rRec.kassa_5 += bk.jumlahLembar;
+        }
+      });
     });
   });
 
@@ -6258,7 +6285,7 @@ window.renderLaporanRekap = function(){
           <div class="master-card-title">4. Jumlah Pemakaian Kassa — ${periodeLabel}</div>
           <span class="master-badge tabular-nums">${rekapKassa.totalLembarSemua} Lembar</span>
         </div>
-        <div class="muted-ui">Gabungan seluruh ruangan (<strong>Ruangan Utama</strong>, <strong>OKA</strong>, &amp; <strong>Non-Inventaris</strong>) dalam satuan <strong>lembar</strong> (Kassa 5 cm &amp; 7,5 cm otomatis ×10 lembar).</div>
+        <div class="muted-ui">Gabungan seluruh ruangan (<strong>Ruangan Utama</strong>, <strong>OKA</strong>, &amp; <strong>Non-Inventaris</strong>) dalam satuan <strong>lembar</strong> (Kassa 5 cm &amp; 7,5 cm otomatis ×10 lembar, termasuk bawaan <strong>Set GV</strong> 10 lbr, <strong>Set Partus</strong> 5 lbr, <strong>Set Kuret</strong> 5 lbr, &amp; <strong>Set Oral</strong> 10 lbr).</div>
         <div class="rekap-kpi-grid">
           <div class="rekap-kpi"><span>Kassa 5 cm</span><strong class="tabular-nums">${tot5} lbr</strong><small>Otomatis ×10 lembar</small></div>
           <div class="rekap-kpi"><span>Kassa 7,5 cm</span><strong class="tabular-nums">${tot75} lbr</strong><small>Otomatis ×10 lembar</small></div>
