@@ -3814,6 +3814,7 @@ window.submitNonInvRuangan = async function(e){
       namaAlat,
       jenisInput: "BHP",
       jumlahInput,
+      disetujuiQty: jumlahInput,
       jumlahRekap,
       pengali10: jumlahRekap !== jumlahInput
     });
@@ -3836,6 +3837,7 @@ window.submitNonInvRuangan = async function(e){
       namaAlat,
       jenisInput: "MANUAL",
       jumlahInput,
+      disetujuiQty: jumlahInput,
       jumlahRekap,
       pengali10: jumlahRekap !== jumlahInput
     });
@@ -3919,17 +3921,21 @@ window.renderNonInvTerimaCssd = function(){
   }
 
   box.innerHTML = listTerima.map(item => {
-    const daftarItemsHtml = (item.items || []).map(it => {
+    const daftarItemsHtml = (item.items || []).map((it, idx) => {
       const qtyIn = Number(it.jumlahInput || 0);
+      const qtySetujuDefault = Number(it.disetujuiQty ?? qtyIn);
       const qtyRec = Number(it.jumlahRekap ?? getNonInvRekapQty(it.namaAlat, qtyIn));
       const infoKali10 = qtyRec !== qtyIn ? ` <small style="color:#0f766e;font-weight:800;">(${qtyIn} × 10 = ${qtyRec} lbr)</small>` : "";
       return `
         <div class="permintaan-item-row">
           <div class="permintaan-item-info">
             <strong class="permintaan-alat-big">${it.namaAlat || "-"}</strong>
-            <small>Jumlah: <strong class="tabular-nums">${qtyIn}</strong>${infoKali10}</small>
+            <small>Diminta: <strong class="tabular-nums">${qtyIn}</strong>${infoKali10}</small>
           </div>
-          <span class="pill-ui pill-wait tabular-nums">${qtyIn}</span>
+          <div class="permintaan-disetujui">
+            <label for="noninvSetuju_${item.id}_${idx}">Disetujui</label>
+            <input type="number" id="noninvSetuju_${item.id}_${idx}" class="noninv-setuju-qty tabular-nums" data-idx="${idx}" min="0" value="${qtySetujuDefault}">
+          </div>
         </div>
       `;
     }).join("");
@@ -3957,21 +3963,61 @@ window.renderNonInvTerimaCssd = function(){
 
 window.konfirmasiNonInvTerima = async function(itemId){
   const rec = (state.nonInvAntrean || []).find(x => x.id === itemId);
-  if(!rec || !rec.docId || !firebaseDb) return;
+  if(!rec) return;
+  const cardEl = document.getElementById(`cardNonInvTerima_${itemId}`);
+  clearValidationInContainer(cardEl);
+
+  const inputs = [...document.querySelectorAll(`#cardNonInvTerima_${itemId} .noninv-setuju-qty`)];
+  for (const inp of inputs) {
+    const val = Number(inp.value);
+    if(!Number.isFinite(val) || val < 0){
+      setFieldValidationError(inp, "Jumlah disetujui tidak boleh negatif.");
+      inp.focus();
+      return;
+    }
+  }
+
+  const updatedItems = (rec.items || []).map((it, idx) => {
+    const inp = inputs[idx];
+    const qtyIn = Number(it.jumlahInput || 0);
+    const setujuVal = inp ? Math.max(0, Math.floor(Number(inp.value))) : Number(it.disetujuiQty ?? qtyIn);
+    const jumlahRekap = getNonInvRekapQty(it.namaAlat, setujuVal);
+    return {
+      ...it,
+      disetujuiQty: setujuVal,
+      jumlahRekap,
+      pengali10: jumlahRekap !== setujuVal
+    };
+  });
 
   const now = new Date();
   const tanggalTerimaCssd = localDateISO(now);
   const jamTerimaCssd = now.toLocaleTimeString("id-ID", { hour12: false }) + " WIB";
   const petugasKonfirmasiCssd = getNamaPetugasCssdAktif();
+  const hanyaBhp = isNonInvHanyaBhp({ ...rec, items: updatedItems });
 
   try{
-    await updateDoc(doc(firebaseDb, "non_inventaris_antrean", rec.docId), {
-      tahap: "MENUNGGU_PENGAMBILAN",
-      statusPortal: "PERMINTAAN STERILISASI",
-      tanggalTerimaCssd,
-      jamTerimaCssd,
-      petugasKonfirmasiCssd
-    });
+    if(firebaseDb && rec.docId){
+      if(hanyaBhp){
+        await updateDoc(doc(firebaseDb, "non_inventaris_antrean", rec.docId), {
+          items: updatedItems,
+          tahap: "MENUNGGU_PENGAMBILAN",
+          statusPortal: "PENGAMBILAN ALAT STERIL",
+          tanggalTerimaCssd,
+          jamTerimaCssd,
+          petugasKonfirmasiCssd
+        });
+      }else{
+        await updateDoc(doc(firebaseDb, "non_inventaris_antrean", rec.docId), {
+          items: updatedItems,
+          tahap: "MENUNGGU_PENGAMBILAN",
+          statusPortal: "PERMINTAAN STERILISASI",
+          tanggalTerimaCssd,
+          jamTerimaCssd,
+          petugasKonfirmasiCssd
+        });
+      }
+    }
   }catch(err){
     console.error("Gagal konfirmasi penerimaan non-inventaris:", err);
   }
@@ -3996,15 +4042,16 @@ window.renderNonInvAmbilCssd = function(){
   box.innerHTML = listAmbil.map(item => {
     const daftarItemsHtml = (item.items || []).map(it => {
       const qtyIn = Number(it.jumlahInput || 0);
-      const qtyRec = Number(it.jumlahRekap ?? getNonInvRekapQty(it.namaAlat, qtyIn));
-      const infoKali10 = qtyRec !== qtyIn ? ` <small style="color:#0f766e;font-weight:800;">(${qtyIn} × 10 = ${qtyRec} lbr)</small>` : "";
+      const qtySetuju = Number(it.disetujuiQty ?? qtyIn);
+      const qtyRec = Number(it.jumlahRekap ?? getNonInvRekapQty(it.namaAlat, qtySetuju));
+      const infoKali10 = qtyRec !== qtySetuju ? ` <small style="color:#0f766e;font-weight:800;">(${qtySetuju} × 10 = ${qtyRec} lbr)</small>` : "";
       return `
         <div class="permintaan-item-row">
           <div class="permintaan-item-info">
             <strong class="permintaan-alat-big">${it.namaAlat || "-"}</strong>
-            <small>Jumlah: <strong class="tabular-nums">${qtyIn}</strong>${infoKali10}</small>
+            <small>Diminta: <strong class="tabular-nums">${qtyIn}</strong> • Disetujui: <strong class="tabular-nums">${qtySetuju}</strong>${infoKali10}</small>
           </div>
-          <span class="pill-ui pill-ok tabular-nums">${qtyIn}</span>
+          <span class="pill-ui pill-ok tabular-nums">${qtySetuju}</span>
         </div>
       `;
     }).join("");
@@ -4793,16 +4840,21 @@ window.renderStatusRuangan = function(){
     }
 
     container.innerHTML = myNonInv.map(item => {
+      const sudahKonfNonInv = item.tahap === "MENUNGGU_PENGAMBILAN" || Boolean(String(item.petugasKonfirmasiCssd || "").trim());
+      const statusBadgeText = (sudahKonfNonInv && isNonInvHanyaBhp(item)) ? "PENGAMBILAN ALAT STERIL" : "PERMINTAAN STERILISASI";
+      const statusBadgeCls = (sudahKonfNonInv && isNonInvHanyaBhp(item)) ? "pill-ok" : "pill-wait";
       const itemsText = (item.items || []).map(i => {
         const qtyIn = Number(i.jumlahInput || 0);
-        const qtyRec = Number(i.jumlahRekap ?? getNonInvRekapQty(i.namaAlat, qtyIn));
-        return qtyRec !== qtyIn ? `${i.namaAlat} (${qtyIn} → ${qtyRec} lbr)` : `${i.namaAlat} (${qtyIn})`;
+        const qtySetuju = Number(i.disetujuiQty ?? qtyIn);
+        const qtyRec = Number(i.jumlahRekap ?? getNonInvRekapQty(i.namaAlat, qtySetuju));
+        const ringkasQty = qtySetuju !== qtyIn ? `minta ${qtyIn}, setuju ${qtySetuju}` : `${qtySetuju}`;
+        return qtyRec !== qtySetuju ? `${i.namaAlat} (${ringkasQty} → ${qtyRec} lbr)` : `${i.namaAlat} (${ringkasQty})`;
       }).join(", ");
       return `
         <div class="req-box">
           <div class="req-top">
             <strong>${item.unitAsal || item.unitScan} • <span class="tabular-nums">${item.tanggal} ${item.jam || ""}</span></strong>
-            <span class="pill-ui pill-wait">PERMINTAAN STERILISASI</span>
+            <span class="pill-ui ${statusBadgeCls}">${statusBadgeText}</span>
           </div>
           <div class="muted-ui">Pengirim: <strong>${item.petugasPengirim || "-"}</strong>${item.petugasKonfirmasiCssd ? ` • Diterima CSSD: <strong>${item.petugasKonfirmasiCssd}</strong>` : ""}</div>
           <div style="margin-top:6px;font-size:13px;"><strong>Alat:</strong> ${itemsText || "-"}</div>
@@ -4835,6 +4887,7 @@ window.renderStatusRuangan = function(){
   container.innerHTML = myReqs.map(r => {
     const s = String(r.status || "");
     const sudahDikonfirmasiCssd = s.includes("Terkonfirmasi") || s.includes("Disetujui Sebagian") || s.includes("Stok Tidak Tersedia");
+    const statusTampilRuangan = (sudahDikonfirmasiCssd && isPermintaanHanyaBhp(r)) ? "PENGAMBILAN ALAT STERIL" : r.status;
     const pillClass = !sudahDikonfirmasiCssd ? "pill-wait" : "pill-ok";
     const itemsHtml = (r.items || []).map(i => {
       const it = normalisasiItemPermintaan(i);
@@ -4852,7 +4905,7 @@ window.renderStatusRuangan = function(){
       <div class="req-box">
         <div class="req-top">
           <strong>${r.id} • <span class="tabular-nums">${r.tanggal} ${r.jam || ""}</span></strong>
-          <span class="pill-ui ${pillClass}">${r.status}</span>
+          <span class="pill-ui ${pillClass}">${statusTampilRuangan}</span>
         </div>
         <div class="muted-ui">Petugas Ruangan: <strong>${r.pemohon || "-"}</strong>${r.petugasPenerima ? ` • Diterima oleh: <strong>${r.petugasPenerima}</strong>` : ""}</div>
         <ul style="margin:6px 0;padding-left:18px;font-size:13px;">${itemsHtml}</ul>
@@ -5850,8 +5903,10 @@ function getRekapPemakaianKassaSemuaRuangan(permintaanBulan, parstokOkaBulan, no
   // 3. Non-Inventaris (sudah diterima/diambil maupun yang sudah masuk antrean bulan ini)
   (nonInvAllBulan || []).forEach(rec => {
     const unit = rec.unitAsal || rec.unitScan || "NON-INVENTARIS";
+    const sudahKonf = rec.tahap === "MENUNGGU_PENGAMBILAN" || Boolean(String(rec.petugasKonfirmasiCssd || "").trim()) || Boolean(String(rec.tanggalAmbil || "").trim());
     (rec.items || []).forEach(it => {
-      catatPemakaian(unit, "Non-Inventaris", it.namaAlat, it.jumlahInput);
+      const qtyAcuan = sudahKonf ? Number(it.disetujuiQty ?? it.jumlahInput ?? 0) : Number(it.jumlahInput ?? 0);
+      catatPemakaian(unit, "Non-Inventaris", it.namaAlat, qtyAcuan);
     });
   });
 
@@ -5896,7 +5951,7 @@ function getNonInvAggregasiBulan(records){
 
     (rec.items || []).forEach(it => {
       const namaAlat = String(it.namaAlat || "Alat").trim() || "Alat";
-      const qtyInput = Number(it.jumlahInput || 0);
+      const qtyInput = Number(it.disetujuiQty ?? it.jumlahInput ?? 0);
       const qtyRec = Number(it.jumlahRekap ?? getNonInvRekapQty(namaAlat, qtyInput));
       totalItemTerhitung += qtyRec;
       rObj.totalQty += qtyRec;
