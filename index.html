@@ -1513,15 +1513,7 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
         <div id="listStatusRuangan"></div>
       </div>
 
-      <div class="ruangan-info-set-box" id="boxInformasiJumlahSet">
-        <label class="ruangan-info-set-title" for="selectInformasiSetRuangan">Informasi Jumlah Satuan Instrumen Set</label>
-        <select id="selectInformasiSetRuangan" class="ruangan-info-set-select" onchange="renderDetailSetRuangan()">
-          <option value="">-- Pilih Set Instrumen --</option>
-        </select>
-        <div class="ruangan-info-set-detail" id="detailSetRuanganTerpilih">
-          <div class="muted-ui">Pilih nama set pada dropdown di atas untuk melihat jumlah satuan tiap instrumen di dalamnya.</div>
-        </div>
-      </div>
+
 
     </div>
   </div>
@@ -4180,6 +4172,10 @@ window.konfirmasiNonInvAmbil = async function(itemId){
         await deleteDoc(doc(firebaseDb, "non_inventaris_antrean", rec.docId));
       }
     }
+    state.nonInvAntrean = (state.nonInvAntrean || []).filter(x => x.id !== rec.id && (!rec.docId || x.docId !== rec.docId));
+    if(typeof renderNonInvAmbilCssd === "function") renderNonInvAmbilCssd();
+    if(typeof renderNonInvTerimaCssd === "function") renderNonInvTerimaCssd();
+    if(typeof renderStatusRuangan === "function") renderStatusRuangan();
   }catch(err){
     console.error("Gagal menuntaskan pengambilan non-inventaris:", err);
     setFieldValidationError(pengambilInput, "Gagal menyimpan pengambilan ke Firestore. Periksa koneksi.");
@@ -4875,8 +4871,6 @@ window.renderStatusRuangan = function(){
         const scanU = String(x.unitScan || "").trim().toUpperCase();
         const asalU = String(x.unitAsal || "").trim().toUpperCase();
         if(scanU !== uKey && asalU !== uKey) return false;
-        const sudahKonfirmasiCssd = x.tahap === "MENUNGGU_PENGAMBILAN" || Boolean(String(x.petugasKonfirmasiCssd || "").trim());
-        if(sudahKonfirmasiCssd && isNonInvHanyaBhp(x)) return false;
         return true;
       })
       .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
