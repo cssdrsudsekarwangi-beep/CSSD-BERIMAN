@@ -6720,29 +6720,51 @@ window.renderLaporanRekap = function(){
         ${perRuanganHtml}
       </div>
     `;
-  }else if(jenis === "oka"){
+   }else if(jenis === "oka"){
     const distCounts = { bhp: 0, set: 0, satuan: 0 };
     const kotorCounts = { bhp: 0, set: 0, satuan: 0 };
-    const itemFreq = new Map();
+    const distItemFreq = new Map();
+    const kotorItemFreq = new Map();
 
     parstokBulan.forEach(p => (p.items || []).forEach(it => {
+      const nama = normNamaItemRekap(it.namaItem);
       const qtyRec = Number(it.jumlahRekap ?? (it.dikali10 ? Number(it.jumlahInput || 0) * 10 : Number(it.jumlahInput || 0)));
-      const jenisKat = klasifikasiJenisItemOka(it.namaItem);
+      if(!nama || qtyRec <= 0) return;
+      const jenisKat = klasifikasiJenisItemOka(nama);
       distCounts[jenisKat] += qtyRec;
-      itemFreq.set(it.namaItem, (itemFreq.get(it.namaItem) || 0) + qtyRec);
+      distItemFreq.set(nama, (distItemFreq.get(nama) || 0) + qtyRec);
     }));
 
     kotorOkaBulan.forEach(k => (k.items || []).forEach(it => {
+      const nama = normNamaItemRekap(it.namaItem);
       const qty = Number(it.jumlah || 0);
-      const jenisKat = klasifikasiJenisItemOka(it.namaItem);
+      if(!nama || qty <= 0) return;
+      const jenisKat = klasifikasiJenisItemOka(nama);
       kotorCounts[jenisKat] += qty;
-      itemFreq.set(it.namaItem, (itemFreq.get(it.namaItem) || 0) + qty);
+      kotorItemFreq.set(nama, (kotorItemFreq.get(nama) || 0) + qty);
     }));
 
-    const sorted = Array.from(itemFreq.entries()).sort((a, b) => b[1] - a[1]).slice(0, 10);
-    labels = sorted.map(x => x[0]);
-    values = sorted.map(x => x[1]);
-    chartTitle = `Top Item / Set OKA (${periodeLabel})`;
+    const sortedDist = Array.from(distItemFreq.entries())
+      .filter(x => x[1] > 0)
+      .sort((a, b) => b[1] - a[1]);
+    const sortedKotor = Array.from(kotorItemFreq.entries())
+      .filter(x => x[1] > 0)
+      .sort((a, b) => b[1] - a[1]);
+
+    labels = sortedDist.map(x => x[0]);
+    values = sortedDist.map(x => x[1]);
+    chartTitle = `Pemakaian Parstok OKA (${periodeLabel})`;
+
+    const kotorChartTitle = `Rekap Alat Kotor OKA (${periodeLabel})`;
+    extraChartsQueue.push({
+      canvasId: "rekapOkaKotorCanvas",
+      legendId: "rekapOkaKotorLegend",
+      labels: sortedKotor.map(x => x[0]),
+      values: sortedKotor.map(x => x[1]),
+      chartType,
+      title: kotorChartTitle,
+      storeKey: "oka_kotor"
+    });
 
     // Riwayat gabungan Distribusi (Parstok) + Alat Kotor OKA urut terbaru
     const riwayatGabungOka = [
@@ -6809,7 +6831,8 @@ window.renderLaporanRekap = function(){
           <div class="rekap-room-pills">${renderKategoriPillsNonZero(kotorCounts)}</div>
         </div>
       </div>
-      ${renderChartContainerHtml(chartTitle, chartType)}
+      ${renderChartContainerHtml(chartTitle, chartType, "rekapChartCanvas", "rekapChartLegend")}
+      ${renderChartContainerHtml(kotorChartTitle, chartType, "rekapOkaKotorCanvas", "rekapOkaKotorLegend")}
       <div class="rekap-chart-card">
         <div class="rekap-chart-title"><span>Riwayat Gabungan OKA (Distribusi &amp; Alat Kotor)</span><span class="rekap-item-badge tabular-nums">${riwayatGabungOka.length} data</span></div>
         ${riwayatGabungHtml}
@@ -6817,23 +6840,27 @@ window.renderLaporanRekap = function(){
     `;
   }else if(jenis === "proses"){
     const prosesCounts = { bhp: 0, set: 0, satuan: 0 };
+    const itemProsesMap = new Map();
     let totalItemSteril = 0;
 
     prosesBulan.forEach(p => (p.items || []).forEach(it => {
+      const nama = normNamaItemRekap(it.namaAlat);
       const q = Number(it.jumlah || 0);
+      if(!nama || q <= 0) return;
       totalItemSteril += q;
       const jenisKat = klasifikasiJenisItemProses(it);
       prosesCounts[jenisKat] += q;
+      itemProsesMap.set(nama, (itemProsesMap.get(nama) || 0) + q);
     }));
 
-    const chartEntries = [
-      ["BHP", prosesCounts.bhp],
-      ["Instrumen Set", prosesCounts.set],
-      ["Instrumen Satuan", prosesCounts.satuan]
-    ].filter(x => x[1] > 0);
-    labels = chartEntries.map(x => x[0]);
-    values = chartEntries.map(x => x[1]);
-    chartTitle = `Rekapan Proses CSSD (${periodeLabel})`;
+    // Rincian per Item BHP & Set Instrumen (urut terbesar, nilai 0 tidak masuk)
+    const sortedProsesItems = Array.from(itemProsesMap.entries())
+      .filter(x => x[1] > 0)
+      .sort((a, b) => b[1] - a[1]);
+
+    labels = sortedProsesItems.map(x => x[0]);
+    values = sortedProsesItems.map(x => x[1]);
+    chartTitle = `Rincian Item BHP & Set Instrumen Proses CSSD (${periodeLabel})`;
 
     lastExportFilename = `rekap-proses-cssd-${ym}.csv`;
     lastExportRows = [["ID", "Tanggal", "Jam", "Petugas CSSD", "Jenis Sterilisasi", "Items", "Catatan"]];
@@ -6872,6 +6899,8 @@ window.renderLaporanRekap = function(){
         ${listHtml}
       </div>
     `;
+ 
+
   }else if(jenis === "suhu"){
     skipMainChart = true;
     let totalSesuai = 0;
