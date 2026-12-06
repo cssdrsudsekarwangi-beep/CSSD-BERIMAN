@@ -4116,16 +4116,26 @@ window.konfirmasiNonInvAmbil = async function(itemId){
   const petugasPenyerahanCssd = getNamaPetugasCssdAktif();
 
   const ambilSetujuInputs = [...document.querySelectorAll(`#cardNonInvAmbil_${itemId} .noninv-ambil-setuju-qty`)];
+  let hasInvalidQty = false;
+  for (let idx = 0; idx < ambilSetujuInputs.length; idx++) {
+    const inp = ambilSetujuInputs[idx];
+    const val = Number(inp.value);
+    if(!Number.isFinite(val) || val < 0){
+      setFieldValidationError(inp, "Jumlah disetujui tidak boleh negatif.");
+      if(!hasInvalidQty){
+        inp.focus();
+      }
+      hasInvalidQty = true;
+    }
+  }
+  if(hasInvalidQty) return;
+
   const finalItems = (Array.isArray(rec.items) ? rec.items : []).map((it, idx) => {
     const qtyIn = Number(it.jumlahInput || 0);
     const prevSetuju = Number(it.disetujuiQty ?? qtyIn);
     const inp = ambilSetujuInputs[idx];
     if(inp){
       const val = Number(inp.value);
-      if(!Number.isFinite(val) || val < 0){
-        setFieldValidationError(inp, "Jumlah disetujui tidak boleh negatif.");
-        throw new Error("INVALID_SETUJU_QTY");
-      }
       const setujuClean = Math.floor(val);
       const jumlahRekap = getNonInvRekapQty(it.namaAlat, setujuClean);
       return {
@@ -5845,10 +5855,17 @@ const KASSA_REKAP_4_ITEMS = [
 ];
 
 function normalisasiNamaItemKassa4(rawName){
-  const s = String(rawName || "").trim().toLowerCase().replace(/\s+/g, " ");
-  if(s === "kassa 5 cm" || s === "kassa 5cm") return KASSA_REKAP_4_ITEMS[0];
-  if(s === "kassa 7,5 cm" || s === "kassa 7,5cm" || s === "kassa 7.5 cm" || s === "kassa 7.5cm") return KASSA_REKAP_4_ITEMS[1];
-  if(s === "big kassa" || s === "bigkassa") return KASSA_REKAP_4_ITEMS[2];
+  const rawLower = String(rawName || "").trim().toLowerCase();
+  if(!rawLower || rawLower.includes("termasuk dalam set")) return null;
+  const s = rawLower
+    .replace(/(\d+)\.(\d+)/g, "$1,$2")
+    .replace(/(\d+[,\d]*)\s*cm\b/g, "$1 cm")
+    .replace(/\bbig\s*kassa\b/g, "big kassa")
+    .replace(/\s+/g, " ")
+    .trim();
+  if(s === "kassa 5 cm") return KASSA_REKAP_4_ITEMS[0];
+  if(s === "kassa 7,5 cm") return KASSA_REKAP_4_ITEMS[1];
+  if(s === "big kassa") return KASSA_REKAP_4_ITEMS[2];
   if(s === "duk bolong kecil" || s === "duk bolong kecil satuan") return KASSA_REKAP_4_ITEMS[3];
   return null;
 }
@@ -6353,9 +6370,12 @@ window.renderLaporanRekap = function(){
       </div>
     `;
   }else if(jenis === "bhp_kassa"){
+    const riwayatBulanKassa = (state.nonInvRiwayat || []).filter(r => matchPeriode(r.tanggalTerimaCssd || r.tanggal, ym));
+    const seenNonInvIds = new Set(riwayatBulanKassa.map(r => r.id).filter(Boolean));
+    const antreanBulanKassa = (state.nonInvAntrean || []).filter(r => matchPeriode(r.tanggal, ym) && (!r.id || !seenNonInvIds.has(r.id)));
     const nonInvGabungBulan = [
-      ...(state.nonInvRiwayat || []).filter(r => matchPeriode(r.tanggalTerimaCssd || r.tanggal, ym)),
-      ...(state.nonInvAntrean || []).filter(r => matchPeriode(r.tanggal, ym))
+      ...riwayatBulanKassa,
+      ...antreanBulanKassa
     ];
     const rekapKassa = getRekapPemakaianKassaSemuaRuangan(reqBulan, parstokBulan, nonInvGabungBulan);
     labels = rekapKassa.items.map(x => x.namaBhp);
