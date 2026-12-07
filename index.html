@@ -2831,29 +2831,20 @@ const SET_AMPRAHAN_INTRUMEN_CSSD = [
 ];
 
  function isRuanganNonInventarisAktif(namaRuangan = '') {
-  const r = String(namaRuangan || '').trim().toUpperCase();
-  if (r.includes('NON INVENTARIS') || r.includes('NON-INVENTARIS')) {
-    return true;
-  }
+  const elRuangan = document.getElementById('badgeRuanganAktif');
+  const teksBadge = elRuangan ? elRuangan.textContent : '';
+  const r = String(namaRuangan || teksBadge || '').trim().toUpperCase();
 
-  const semuaElemen = document.querySelectorAll('section, div, form, fieldset');
-  for (const el of semuaElemen) {
-    if (el.id === 'portalInfoSetCard') continue;
-    if (el.offsetParent === null) continue;
-    const style = window.getComputedStyle(el);
-    if (style.display === 'none' || style.visibility === 'hidden') continue;
+  const daftarNonInventaris = [
+    'NICU',
+    'NON INVENTARIS',
+    'NON-INVENTARIS',
+    'NONINVENTARIS'
+  ];
 
-    const teks = (el.innerText || '').toUpperCase();
-    if (
-      teks.includes('PERMINTAAN STERILISASI BHP & ALAT NON-INVENTARIS') ||
-      (teks.includes('NON-INVENTARIS') && teks.includes('UNIT / RUANGAN SCAN'))
-    ) {
-      return true;
-    }
-  }
-
-  return false;
+  return daftarNonInventaris.some((kata) => r.includes(kata));
 }
+
 
 function renderPortalInformasiSet(namaRuanganAktif = '') {
   const card = document.getElementById('portalInfoSetCard');
@@ -2928,12 +2919,14 @@ function sinkronkanPortalInformasiSet() {
   const elRuangan = document.getElementById('badgeRuanganAktif');
   const namaRuangan = elRuangan ? elRuangan.textContent.trim() : '';
 
-  // Hanya render ulang jika nama ruangan aktif berubah
   if (namaRuangan === _ruanganTerakhirInfoSet) return;
   _ruanganTerakhirInfoSet = namaRuangan;
 
   renderPortalInformasiSet(namaRuangan);
+  setTimeout(() => renderPortalInformasiSet(namaRuangan), 300);
+  setTimeout(() => renderPortalInformasiSet(namaRuangan), 800);
 }
+
 
 document.addEventListener('DOMContentLoaded', () => {
   sinkronkanPortalInformasiSet();
