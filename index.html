@@ -3167,9 +3167,9 @@ function gabungKatalogSterilisasi(remoteData = {}){
     gabungan.forEach((nama) => {
       const bersih = String(nama || "").trim();
       if(!bersih) return;
-      const kunci = bersih.toLowerCase();
+            const kunci = bersih.toLowerCase();
+      if(kat === "Linen" && kunci === "linen operasi") return;
       if(!seen.has(kunci)){ seen.add(kunci); unik.push(bersih); }
-    });
     hasil[kat] = unik;
   });
   return hasil;
@@ -5528,6 +5528,13 @@ window.setQtyEntrySteril = function(katKey, uid, val){
   item.jumlah = Number.isFinite(num) && num > 0 ? num : 0;
   renderRingkasanSterilTerpilih();
 };
+window.setNamaEntrySteril = function(katKey, uid, val){
+  const list = window.entriesPerKategori?.[katKey] || [];
+  const item = list.find(x => x.uid === uid);
+  if(!item) return;
+  item.namaAlat = String(val || "");
+  renderRingkasanSterilTerpilih();
+};
 
 window.duplikatEntrySteril = function(katKey, uid){
   const list = window.entriesPerKategori?.[katKey] || [];
@@ -5592,18 +5599,24 @@ window.renderAccordionSterilisasi = function(){
   container.innerHTML = KATEGORI_STERILISASI_ORDER.map(({ key, label }) => {
     const isOpen = Boolean(window.kategoriTerbuka[key]);
     const entries = window.entriesPerKategori[key] || [];
-    const totalKatQty = entries.reduce((acc, e) => acc + (Number(e.jumlah) > 0 ? Number(e.jumlah) : 0), 0);
+   if(key === "Lainnya" && entries.length === 0){
+  window.entriesPerKategori["Lainnya"] = [{ uid: `e_${entryUidCounter++}`, namaAlat: "", jumlah: 0 }];
+}
+const activeEntries = window.entriesPerKategori[key] || [];
 
-    const itemsHtml = entries.map((e) => {
+    const totalKatQty = activeEntries.reduce((acc, e) => acc + (Number(e.jumlah) > 0 ? Number(e.jumlah) : 0), 0);
+
+    const itemsHtml = activeEntries.map((e) => {
       const qty = Number(e.jumlah) > 0 ? Number(e.jumlah) : 0;
       return `
         <div class="steril-item-row ${qty > 0 ? "is-active-qty" : ""}">
-          <div class="steril-item-name">${e.namaAlat}</div>
+          ${key === "Lainnya"
+  ? `<div class="steril-item-name"><input type="text" class="input-lainnya-nama" placeholder="Ketik nama alat / item..." value="${String(e.namaAlat || "").replace(/"/g, "&quot;")}" onchange="setNamaEntrySteril('${key}','${e.uid}',this.value)"></div>`
+  : `<div class="steril-item-name">${e.namaAlat}</div>`
           <div class="steril-item-controls">
             <button type="button" class="btn-qty-step" onclick="ubahQtyEntrySteril('${key}','${e.uid}',-1)" aria-label="Kurangi jumlah">−</button>
             <input type="number" min="0" inputmode="numeric" class="input-qty-item tabular-nums" value="${qty}" onchange="setQtyEntrySteril('${key}','${e.uid}',this.value)" oninput="setQtyEntrySteril('${key}','${e.uid}',this.value)">
             <button type="button" class="btn-qty-step" onclick="ubahQtyEntrySteril('${key}','${e.uid}',1)" aria-label="Tambah jumlah">+</button>
-            <button type="button" class="btn-dup-entry" onclick="duplikatEntrySteril('${key}','${e.uid}')" title="Tambah baris lagi untuk item yang sama">+ Baris</button>
           </div>
         </div>
       `;
