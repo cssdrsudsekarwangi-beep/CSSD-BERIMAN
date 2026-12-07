@@ -1393,6 +1393,19 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
         </button>
       </div>
 
+     <div id="portalInfoSetCard" class="card" style="margin-top: 14px; display: none;">
+  <h3 style="margin-top: 0; margin-bottom: 8px; text-align: center;">
+    Informasi Jumlah Satuan Instrumen Set
+  </h3>
+  <select id="portalInfoSetSelect" class="form-control">
+    <option value="">-- Pilih Set Instrumen --</option>
+  </select>
+  <div id="portalInfoSetDetail" style="margin-top: 10px; font-size: 13px; color: #555; text-align: center;">
+    Pilih nama set pada dropdown di atas untuk melihat jumlah satuan tiap instrumen di dalamnya.
+  </div>
+</div>
+ 
+
       <!-- FORM RUANGAN INVENTARIS / BIASA -->
       <div id="panelR_Buat" class="ruangan-panel-card" style="display:none;">
         <div class="ruangan-panel-head">
@@ -2817,6 +2830,86 @@ const SET_AMPRAHAN_INTRUMEN_CSSD = [
   ]}
 ];
 
+ function isRuanganNonInventarisAktif(namaRuangan = '') {
+  const r = String(namaRuangan || '').trim().toUpperCase();
+  return r.includes('NON INVENTARIS') || r.includes('NON-INVENTARIS');
+}
+
+function renderPortalInformasiSet(namaRuanganAktif = '') {
+  const card = document.getElementById('portalInfoSetCard');
+  const select = document.getElementById('portalInfoSetSelect');
+  const detail = document.getElementById('portalInfoSetDetail');
+  if (!card || !select || !detail) return;
+
+  if (isRuanganNonInventarisAktif(namaRuanganAktif)) {
+    card.style.display = 'none';
+    return;
+  }
+
+  card.style.display = 'block';
+
+  const daftarSet = (typeof INVENTARIS_SET_RUANGAN !== 'undefined' && Array.isArray(INVENTARIS_SET_RUANGAN))
+    ? INVENTARIS_SET_RUANGAN
+    : [];
+
+  const nilaiTerpilih = select.value;
+  select.innerHTML = '<option value="">-- Pilih Set Instrumen --</option>';
+
+  daftarSet.forEach((setItem, idx) => {
+    const opt = document.createElement('option');
+    opt.value = String(setItem.id || setItem.nama || idx);
+    opt.textContent = setItem.nama;
+    select.appendChild(opt);
+  });
+
+  if (nilaiTerpilih) {
+    select.value = nilaiTerpilih;
+  }
+
+  const tampilkanKomposisi = () => {
+    const dipilih = daftarSet.find(
+      (setItem, idx) => String(setItem.id || setItem.nama || idx) === String(select.value)
+    );
+
+    if (!dipilih) {
+      detail.style.textAlign = 'center';
+      detail.innerHTML = 'Pilih nama set pada dropdown di atas untuk melihat jumlah satuan tiap instrumen di dalamnya.';
+      return;
+    }
+
+    const rincian = Array.isArray(dipilih.komponen) ? dipilih.komponen : [];
+    if (!rincian.length) {
+      detail.style.textAlign = 'center';
+      detail.innerHTML = `Belum ada komposisi instrumen untuk <b>${dipilih.nama}</b>.`;
+      return;
+    }
+
+    detail.style.textAlign = 'left';
+    detail.innerHTML = rincian
+      .map((item) => {
+        const namaKomp = item.nama || '-';
+        const jml = item.jumlah ?? 0;
+        return `<div style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid #eee;">
+          <span>${namaKomp}</span>
+          <b>${jml}</b>
+        </div>`;
+      })
+      .join('');
+  };
+
+  select.onchange = tampilkanKomposisi;
+  tampilkanKomposisi();
+}
+function sinkronkanPortalInformasiSet() {
+  const elRuangan = document.getElementById('badgeRuanganAktif');
+  const namaRuangan = elRuangan ? elRuangan.textContent.trim() : '';
+  renderPortalInformasiSet(namaRuangan);
+}
+
+document.addEventListener('DOMContentLoaded', sinkronkanPortalInformasiSet);
+window.addEventListener('hashchange', sinkronkanPortalInformasiSet);
+setInterval(sinkronkanPortalInformasiSet, 1000);
+ 
 const INSTRUMEN_ALAT_SATUAN = ["Bengkok", "Kom", "Sendok Kuret Besar", "Aligator", "Alat Satuan Lainnya"];
 const KASSA_LIST = ["Kassa 5 cm", "Kassa 7,5 cm", "Big Kassa", "Tampon", "Duk Bolong Kecil"];
 
