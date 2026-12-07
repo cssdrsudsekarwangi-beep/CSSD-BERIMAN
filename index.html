@@ -2832,8 +2832,32 @@ const SET_AMPRAHAN_INTRUMEN_CSSD = [
 
  function isRuanganNonInventarisAktif(namaRuangan = '') {
   const r = String(namaRuangan || '').trim().toUpperCase();
-  return r.includes('NON INVENTARIS') || r.includes('NON-INVENTARIS');
+  if (r.includes('NON INVENTARIS') || r.includes('NON-INVENTARIS')) {
+    return true;
+  }
+
+  const kandidatPanelNonInv = [
+    'panelR_NonInventaris',
+    'panelNonInventaris',
+    'formNonInventaris',
+    'boxNonInventaris'
+  ];
+
+  for (const id of kandidatPanelNonInv) {
+    const el = document.getElementById(id);
+    if (el && el.offsetParent !== null) {
+      return true;
+    }
+  }
+
+  const teksHalaman = document.body ? document.body.innerText : '';
+  if (teksHalaman.includes('Permintaan Sterilisasi BHP & Alat Non-Inventaris')) {
+    return true;
+  }
+
+  return false;
 }
+
 
 function renderPortalInformasiSet(namaRuanganAktif = '') {
   const card = document.getElementById('portalInfoSetCard');
