@@ -2852,19 +2852,20 @@ function renderPortalInformasiSet(namaRuanganAktif = '') {
     ? INVENTARIS_SET_RUANGAN
     : [];
 
-  const nilaiTerpilih = select.value;
-  select.innerHTML = '<option value="">-- Pilih Set Instrumen --</option>';
-
-  daftarSet.forEach((setItem, idx) => {
-    const opt = document.createElement('option');
-    opt.value = String(setItem.id || setItem.nama || idx);
-    opt.textContent = setItem.nama;
-    select.appendChild(opt);
-  });
-
-  if (nilaiTerpilih) {
-    select.value = nilaiTerpilih;
+    if (select.options.length <= 1) {
+    const nilaiTerpilih = select.value;
+    select.innerHTML = '<option value="">-- Pilih Set Instrumen --</option>';
+    daftarSet.forEach((setItem, idx) => {
+      const opt = document.createElement('option');
+      opt.value = String(setItem.id || setItem.nama || idx);
+      opt.textContent = setItem.nama;
+      select.appendChild(opt);
+    });
+    if (nilaiTerpilih) {
+      select.value = nilaiTerpilih;
+    }
   }
+
 
   const tampilkanKomposisi = () => {
     const dipilih = daftarSet.find(
@@ -2900,15 +2901,29 @@ function renderPortalInformasiSet(namaRuanganAktif = '') {
   select.onchange = tampilkanKomposisi;
   tampilkanKomposisi();
 }
+let _ruanganTerakhirInfoSet = null;
+
 function sinkronkanPortalInformasiSet() {
   const elRuangan = document.getElementById('badgeRuanganAktif');
   const namaRuangan = elRuangan ? elRuangan.textContent.trim() : '';
+
+  // Hanya render ulang jika nama ruangan aktif berubah
+  if (namaRuangan === _ruanganTerakhirInfoSet) return;
+  _ruanganTerakhirInfoSet = namaRuangan;
+
   renderPortalInformasiSet(namaRuangan);
 }
 
-document.addEventListener('DOMContentLoaded', sinkronkanPortalInformasiSet);
+document.addEventListener('DOMContentLoaded', () => {
+  sinkronkanPortalInformasiSet();
+  const elRuangan = document.getElementById('badgeRuanganAktif');
+  if (elRuangan && typeof MutationObserver !== 'undefined') {
+    const observer = new MutationObserver(sinkronkanPortalInformasiSet);
+    observer.observe(elRuangan, { childList: true, characterData: true, subtree: true });
+  }
+});
 window.addEventListener('hashchange', sinkronkanPortalInformasiSet);
-setInterval(sinkronkanPortalInformasiSet, 1000);
+
  
 const INSTRUMEN_ALAT_SATUAN = ["Bengkok", "Kom", "Sendok Kuret Besar", "Aligator", "Alat Satuan Lainnya"];
 const KASSA_LIST = ["Kassa 5 cm", "Kassa 7,5 cm", "Big Kassa", "Tampon", "Duk Bolong Kecil"];
