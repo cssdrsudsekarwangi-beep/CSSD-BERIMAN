@@ -4749,7 +4749,35 @@ window.tutupPanelRuangan = function(){
   document.getElementById("panelR_Status").style.display = "none";
   document.getElementById("cardR_Buat")?.classList.remove("is-selected");
   document.getElementById("cardR_Status")?.classList.remove("is-selected");
+  aturPosisiInfoSetRuangan(false);
 };
+function aturPosisiInfoSetRuangan(dropKeBawah = false) {
+  const cardInfo = document.getElementById("portalInfoSetCard");
+  if (!cardInfo || !cardInfo.parentNode) return;
+
+  if (!cardInfo._placeholderAwal) {
+    cardInfo._placeholderAwal = document.createComment("portalInfoSetCard-anchor");
+    cardInfo.parentNode.insertBefore(cardInfo._placeholderAwal, cardInfo);
+  }
+
+  if (!dropKeBawah) {
+    if (cardInfo._placeholderAwal.parentNode) {
+      cardInfo._placeholderAwal.parentNode.insertBefore(cardInfo, cardInfo._placeholderAwal);
+    }
+    return;
+  }
+
+  const panelStatus = document.getElementById("panelR_Status");
+  const panelBuat = document.getElementById("panelR_Buat");
+  const targetPanel =
+    panelStatus && panelStatus.style.display !== "none"
+      ? panelStatus
+      : (panelBuat && panelBuat.style.display !== "none" ? panelBuat : null);
+
+  if (targetPanel && targetPanel.parentNode === cardInfo.parentNode) {
+    targetPanel.insertAdjacentElement("afterend", cardInfo);
+  }
+}
 
 function bukaWorkspaceRuangan(foundUnit){
   currentSession = { type: "ruangan", unit: foundUnit.unit, token: foundUnit.token };
@@ -7974,6 +8002,16 @@ function refreshAllViews(){
 
 refreshAllViews();
 cekAutoLoginQrSaatMuat();
+document.addEventListener("click", (e) => {
+  const clickedBuat = e.target.closest("#cardR_Buat");
+  const clickedStatus = e.target.closest("#cardR_Status");
+  if (!clickedBuat && !clickedStatus) return;
+
+  setTimeout(() => {
+    aturPosisiInfoSetRuangan(true);
+  }, 0);
+});
+  
 </script>
 
 </body>
