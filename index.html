@@ -2836,28 +2836,24 @@ const SET_AMPRAHAN_INTRUMEN_CSSD = [
     return true;
   }
 
-  const kandidatPanelNonInv = [
-    'panelR_NonInventaris',
-    'panelNonInventaris',
-    'formNonInventaris',
-    'boxNonInventaris'
-  ];
+  const semuaElemen = document.querySelectorAll('section, div, form, fieldset');
+  for (const el of semuaElemen) {
+    if (el.id === 'portalInfoSetCard') continue;
+    if (el.offsetParent === null) continue;
+    const style = window.getComputedStyle(el);
+    if (style.display === 'none' || style.visibility === 'hidden') continue;
 
-  for (const id of kandidatPanelNonInv) {
-    const el = document.getElementById(id);
-    if (el && el.offsetParent !== null) {
+    const teks = (el.innerText || '').toUpperCase();
+    if (
+      teks.includes('PERMINTAAN STERILISASI BHP & ALAT NON-INVENTARIS') ||
+      (teks.includes('NON-INVENTARIS') && teks.includes('UNIT / RUANGAN SCAN'))
+    ) {
       return true;
     }
   }
 
-  const teksHalaman = document.body ? document.body.innerText : '';
-  if (teksHalaman.includes('Permintaan Sterilisasi BHP & Alat Non-Inventaris')) {
-    return true;
-  }
-
   return false;
 }
-
 
 function renderPortalInformasiSet(namaRuanganAktif = '') {
   const card = document.getElementById('portalInfoSetCard');
@@ -2866,11 +2862,12 @@ function renderPortalInformasiSet(namaRuanganAktif = '') {
   if (!card || !select || !detail) return;
 
   if (isRuanganNonInventarisAktif(namaRuanganAktif)) {
-    card.style.display = 'none';
+    card.style.setProperty('display', 'none', 'important');
     return;
   }
 
-  card.style.display = 'block';
+  card.style.setProperty('display', 'block', 'important');
+
 
   const daftarSet = (typeof INVENTARIS_SET_RUANGAN !== 'undefined' && Array.isArray(INVENTARIS_SET_RUANGAN))
     ? INVENTARIS_SET_RUANGAN
