@@ -2252,6 +2252,8 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
           <option value="linen_laundry">10. Rekapan Penerimaan Linen Loundry</option>
           <option value="noninv_penerimaan">11. Rekapan Penerimaan Alat Non Inventaris</option>
           <option value="noninv_pengambilan">12. Rekapan Pengambilan Alat Non Inventaris</option>
+          <option value="uji_mutu_12">13. Rekapan Uji Mutu Sterilisasi (1–12)</option>
+
         </select>
 
         <div class="grid-2-ui" style="margin-top:4px;">
@@ -2269,6 +2271,34 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
             </select>
           </div>
         </div>
+              <div class="grid-2-ui" id="filterTambahanUjiMutu" style="display:none;margin-top:6px;">
+        <div>
+          <label for="filterJenisUjiRekap">Filter Jenis Uji (1–12)</label>
+          <select id="filterJenisUjiRekap">
+            <option value="ALL" selected>Semua Jenis Uji (1–12)</option>
+            <option value="1">1. Uji Indikator Biologi (BI / Spora)</option>
+            <option value="2">2. Uji Bowie-Dick (Indikator Kimia Tipe 2)</option>
+            <option value="3">3. Uji Indikator Kimia (Tipe 1, 3, 4, 5, 6)</option>
+            <option value="4">4. Uji Kebocoran Udara &amp; Validasi/Kualifikasi</option>
+            <option value="5">5. Cleaning Indicator Test / Test Soil</option>
+            <option value="6">6. Uji Residu Protein / ATP</option>
+            <option value="7">7. Uji Kehandalan Ultrasonic Cleaner</option>
+            <option value="8">8. Uji Konsentrasi Desinfektan (MEC / DTT)</option>
+            <option value="9">9. Uji Kehandalan Sealing &amp; Bahan Pengemas</option>
+            <option value="10">10. Uji Kualitas Air (Washer, RO, Boiler)</option>
+            <option value="11">11. Pengujian Tata Udara &amp; Kualitas Udara</option>
+            <option value="12">12. Uji Fungsi &amp; Ketajaman Instrumen</option>
+          </select>
+        </div>
+        <div>
+          <label for="filterStatusUjiRekap">Filter Status Tindak Lanjut</label>
+          <select id="filterStatusUjiRekap">
+            <option value="ALL" selected>Semua Status (Open &amp; Close)</option>
+            <option value="Open">Open (Perlu Tindak Lanjut)</option>
+            <option value="Close">Close (Selesai)</option>
+          </select>
+        </div>
+      </div>
 
         <button id="btnTampilkanRekap" type="button">📊 Tampilkan Rekapan &amp; Diagram</button>
 
@@ -2379,6 +2409,7 @@ try {
 } catch (err) {
   console.warn("Inisialisasi Firebase tertunda/gagal:", err);
 }
+window._cssdFs = { db: firebaseDb, collection, addDoc, doc, setDoc, updateDoc, onSnapshot, serverTimestamp };
 
 /* ===== STORAGE AMAN ===== */
 const memorySession = new Map();
@@ -7618,7 +7649,65 @@ window.renderLaporanRekap = function(){
         ${riwayatHtml}
       </div>
     `;
+    }else if(jenis === "uji_mutu_12"){
+    skipMainChart = true;
+    const fJenis = document.getElementById("filterJenisUjiRekap")?.value || "ALL";
+    const fStatus = document.getElementById("filterStatusUjiRekap")?.value || "ALL";
+    const semuaUm = Array.isArray(window._dataUjiMutuGlobal) ? window._dataUjiMutuGlobal : [];
+
+    const dataTerfilter = semuaUm.filter(item => {
+      const cocokBulan = (item.bulanKey || (item.waktuUji || "").slice(0, 7)) === ym;
+      const cocokJenis = fJenis === "ALL" || String(item.kodeUji) === String(fJenis);
+      const st = item.statusTiket || (item.hasilUji === "Tidak Sesuai" ? "Open" : "Close");
+      const cocokStatus = fStatus === "ALL" || st === fStatus;
+      return cocokBulan && cocokJenis && cocokStatus;
+    });
+
+    lastExportFilename = `rekap-uji-mutu-cssd-${ym}.csv`;
+    lastExportRows = [[
+      "ID", "No Uji", "Jenis Uji", "Waktu Uji", "Target / Mesin / Ruangan",
+      "Parameter Spesifik", "Hasil Uji", "Status Tindak Lanjut (Open/Close)",
+      "Kode Bukti Fisik", "Petugas", "Catatan", "Riwayat Tindak Lanjut"
+    ]];
+
+    dataTerfilter.forEach(item => {
+      const paramStr = (item.detail || []).map(d => `${d.label}: ${d.value || "-"}`).join(" | ");
+      const riwStr = (item.riwayat || []).map(r => `${r.petugas}: ${r.aksi}`).join(" -> ");
+      const st = item.statusTiket || (item.hasilUji === "Tidak Sesuai" ? "Open" : "Close");
+      lastExportRows.push([
+        item.id || "-",
+        item.kodeUji || "-",
+        item.namaUji || "-",
+        item.waktuUji || "-",
+        item.target || "-",
+        paramStr || "-",
+        item.hasilUji || "-",
+        st,
+        item.kodeFisik || "-",
+        item.petugas || "-",
+        item.catatan || "-",
+        riwStr || "-"
+      ]);
+    });
+
+    const bodyTabelHtml = typeof window.renderTabelRekapUjiMutuLaporan === "function"
+      ? window.renderTabelRekapUjiMutuLaporan(dataTerfilter, periodeLabel)
+      : `<p class="muted-ui">Memuat data uji mutu...</p>`;
+
+    html = `
+      <div class="master-card">
+        <div class="master-card-head">
+          <div class="master-card-title">13. Rekapan Uji Mutu Sterilisasi (1–12) — ${periodeLabel}</div>
+          <span class="master-badge tabular-nums">${dataTerfilter.length} Data</span>
+        </div>
+        <div class="muted-ui" style="font-size:12px;margin-bottom:8px;">
+          Penanggung Jawab: <strong>${pj}</strong> • Filter Jenis: <strong>${fJenis === "ALL" ? "Semua (1–12)" : "Uji #" + fJenis}</strong> • Status: <strong>${fStatus === "ALL" ? "Semua (Open & Close)" : fStatus}</strong>
+        </div>
+        ${bodyTabelHtml}
+      </div>
+    `;
   }
+
 
   hasil.innerHTML = html;
   if(!skipMainChart){
@@ -8112,8 +8201,7 @@ document.addEventListener("click", (e) => {
 });
   
 </script>
-<!-- ==================== AKHIR WADAH HTML UJI MUTU ==================== -->
-
+  
 <!-- ==================== MULAI SCRIPT UJI MUTU & REKAP (PALING BAWAH) ==================== -->
 <script>
 (function(){
@@ -8245,20 +8333,71 @@ document.addEventListener("click", (e) => {
     }
   };
 
+  const STORAGE_KEY_UM = "CSSD_BERIMAN_UJI_MUTU_V1";
+  const KOLEKSI_UM_FS = "ujiMutuSterilisasi";
+  const wrapRekap = document.getElementById("rekapUjiMutuWrap");
+  const btnSimpan = document.getElementById("btnSimpanUjiMutu");
+
+  function ambilLokalUm(){
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_UM);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function simpanLokalUm(list){
+    try { localStorage.setItem(STORAGE_KEY_UM, JSON.stringify(list)); } catch (e) {}
+    window._dataUjiMutuGlobal = list;
+  }
+
+  window._dataUjiMutuGlobal = ambilLokalUm();
+
+  function mulaiSyncFirestoreUm(){
+    const fs = window._cssdFs;
+    if (!fs || !fs.db || !fs.onSnapshot || !fs.collection) return;
+    try {
+      fs.onSnapshot(fs.collection(fs.db, KOLEKSI_UM_FS), (snap) => {
+        const dariCloud = [];
+        snap.forEach(docSnap => {
+          const d = docSnap.data() || {};
+          dariCloud.push({ ...d, _docId: docSnap.id, id: d.id || docSnap.id });
+        });
+        dariCloud.sort((a, b) => String(b.waktuUji || "").localeCompare(String(a.waktuUji || "")));
+        simpanLokalUm(dariCloud);
+        if (panel && panel.style.display !== "none") renderRekapUjiMutu();
+        const selRekap = document.getElementById("jenisRekapanSelect");
+        if (selRekap && selRekap.value === "uji_mutu_12" && typeof window.isRekapSudahDitampilkan === "function" && window.isRekapSudahDitampilkan()) {
+          window.renderLaporanRekap();
+        }
+      }, (err) => {
+        console.warn("Sync Firestore Uji Mutu:", err);
+      });
+    } catch (e) {
+      console.warn("Gagal pasang listener Uji Mutu:", e);
+    }
+  }
+
+  setTimeout(mulaiSyncFirestoreUm, 600);
+
+  function getNamaPetugasAktif(){
+    const sess = (typeof currentSession !== "undefined" && currentSession) || window.currentSession || null;
+    return (sess && (sess.nama || sess.user || sess.unit)) || "Petugas CSSD";
+  }
+
   function isiOtomatisWaktuDanPetugas(){
     const now = new Date();
     const pad = (n) => String(n).padStart(2, "0");
     const tglStr = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
     const jamStr = now.toLocaleTimeString("id-ID", { hour12: false }) + " WIB";
 
-    if (inpWaktu) {
-      inpWaktu.value = `${tglStr}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
-    }
+    if (inpWaktu) inpWaktu.value = `${tglStr}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
     const lblWaktu = document.getElementById("labelWaktuUjiMutu");
     if (lblWaktu) lblWaktu.textContent = `${tglStr} • ${jamStr}`;
 
-    const sess = (typeof currentSession !== "undefined" && currentSession) || window.currentSession || null;
-    const namaUser = (sess && (sess.nama || sess.user || sess.unit)) || "Petugas CSSD";
+    const namaUser = getNamaPetugasAktif();
     if (inpPetugas) inpPetugas.value = namaUser;
     const lblPetugas = document.getElementById("petugasUjiMutu");
     if (lblPetugas) lblPetugas.textContent = namaUser;
@@ -8310,7 +8449,7 @@ document.addEventListener("click", (e) => {
     if (home) home.style.display = "none";
     isiOtomatisWaktuDanPetugas();
     renderFormUji();
-    if (typeof renderRekapUjiMutu === "function") renderRekapUjiMutu();
+    renderRekapUjiMutu();
     if (panel) panel.style.display = "block";
     window.scrollTo({ top: 0, behavior: "instant" });
   }
@@ -8325,29 +8464,6 @@ document.addEventListener("click", (e) => {
   if (btnBuka) btnBuka.onclick = bukaPanelUjiMutu;
   if (btnTutup) btnTutup.onclick = tutupPanelUjiMutu;
 
-  const STORAGE_KEY_UM = "CSSD_BERIMAN_UJI_MUTU_V1";
-  const wrapRekap = document.getElementById("rekapUjiMutuWrap");
-  const btnSimpan = document.getElementById("btnSimpanUjiMutu");
-
-  function ambilDataUm(){
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY_UM);
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (e) {
-      return [];
-    }
-  }
-
-  function simpanDataUm(list){
-    localStorage.setItem(STORAGE_KEY_UM, JSON.stringify(list));
-  }
-
-  function getNamaPetugasAktif(){
-    const sess = (typeof currentSession !== "undefined" && currentSession) || window.currentSession || null;
-    return (sess && (sess.nama || sess.user || sess.unit)) || "Petugas CSSD";
-  }
-
   function formatWaktuId(isoOrDate){
     const d = isoOrDate ? new Date(isoOrDate) : new Date();
     if (isNaN(d.getTime())) return String(isoOrDate || "");
@@ -8355,7 +8471,7 @@ document.addEventListener("click", (e) => {
     return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}, ${pad(d.getHours())}.${pad(d.getMinutes())}`;
   }
 
-  function simpanUjiMutuBaru(){
+  async function simpanUjiMutuBaru(){
     const kodeUji = selJenis.value;
     const cfg = KONFIG_UJI[kodeUji];
     if (!cfg) return;
@@ -8385,9 +8501,10 @@ document.addEventListener("click", (e) => {
     const waktuInput = isNaN(dWaktu.getTime()) ? new Date().toISOString() : dWaktu.toISOString();
     const kodeFisik = (document.getElementById("umKodeFisik").value || "").trim();
     const catatan = (document.getElementById("umCatatan").value || "").trim();
+    const idBaru = "UM-" + Date.now();
 
     const itemBaru = {
-      id: "UM-" + Date.now(),
+      id: idBaru,
       kodeUji: kodeUji,
       namaUji: selJenis.options[selJenis.selectedIndex].text,
       waktuUji: waktuInput,
@@ -8408,20 +8525,32 @@ document.addEventListener("click", (e) => {
       ]
     };
 
-    const dataLama = ambilDataUm();
+    const dataLama = window._dataUjiMutuGlobal || ambilLokalUm();
     dataLama.unshift(itemBaru);
-    simpanDataUm(dataLama);
+    simpanLokalUm(dataLama);
+
+    const fs = window._cssdFs;
+    if (fs && fs.db && fs.setDoc && fs.doc) {
+      try {
+        await fs.setDoc(fs.doc(fs.db, KOLEKSI_UM_FS, idBaru), {
+          ...itemBaru,
+          createdAt: fs.serverTimestamp ? fs.serverTimestamp() : new Date().toISOString()
+        });
+      } catch (err) {
+        console.error("Gagal simpan Uji Mutu ke Firestore:", err);
+      }
+    }
 
     document.getElementById("umKodeFisik").value = "";
     document.getElementById("umCatatan").value = "";
     renderFormUji();
     renderRekapUjiMutu();
-    alert("Data monitoring & uji mutu berhasil disimpan.");
+    alert("Data monitoring & uji mutu berhasil disimpan ke Laporan & Rekap (Firestore).");
   }
 
   function bukaDetailUm(idItem){
-    const list = ambilDataUm();
-    const idx = list.findIndex(x => x.id === idItem);
+    const list = window._dataUjiMutuGlobal || ambilLokalUm();
+    const idx = list.findIndex(x => x.id === idItem || x._docId === idItem);
     if (idx === -1) return;
     const item = list[idx];
 
@@ -8461,7 +8590,7 @@ document.addEventListener("click", (e) => {
         <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Catatan Tindak Lanjut / CAPA</label>
         <input type="text" id="umTindakLanjutInput" placeholder="Misal: Karantina beban selesai, uji ulang lulus..." style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;margin-bottom:8px;box-sizing:border-box;">
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" id="umBtnToggleStatus" style="flex:1;padding:9px;border-radius:8px;border:none;font-weight:600;cursor:pointer;">
+          <button type="button" id="umBtnToggleStatus" style="flex:1;padding:9px;border-radius:8px;border:none;background:#1f6e5c;color:#fff;font-weight:600;cursor:pointer;">
             Ubah ke ${item.statusTiket === "Open" ? "Close" : "Open"}
           </button>
           <button type="button" id="umBtnTutupModal" style="padding:9px 14px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;">
@@ -8476,57 +8605,74 @@ document.addEventListener("click", (e) => {
       modal.style.display = "none";
     };
 
-    document.getElementById("umBtnToggleStatus").onclick = () => {
+    document.getElementById("umBtnToggleStatus").onclick = async () => {
       const statusBaru = item.statusTiket === "Open" ? "Close" : "Open";
       const catatanTl = (document.getElementById("umTindakLanjutInput").value || "").trim();
       const petugasNow = getNamaPetugasAktif();
       item.statusTiket = statusBaru;
+      item.riwayat = Array.isArray(item.riwayat) ? item.riwayat : [];
       item.riwayat.push({
         waktu: new Date().toISOString(),
         petugas: petugasNow,
         aksi: `Status diubah menjadi ${statusBaru}` + (catatanTl ? ` — Catatan: ${catatanTl}` : "")
       });
       list[idx] = item;
-      simpanDataUm(list);
+      simpanLokalUm(list);
+
+      const fs = window._cssdFs;
+      const docKey = item._docId || item.id;
+      if (fs && fs.db && fs.setDoc && fs.doc && docKey) {
+        try {
+          await fs.setDoc(fs.doc(fs.db, KOLEKSI_UM_FS, docKey), {
+            statusTiket: item.statusTiket,
+            riwayat: item.riwayat
+          }, { merge: true });
+        } catch (err) {
+          console.error("Gagal update status Uji Mutu di Firestore:", err);
+        }
+      }
+
       renderRekapUjiMutu();
+      const selRekap = document.getElementById("jenisRekapanSelect");
+      if (selRekap && selRekap.value === "uji_mutu_12" && typeof window.isRekapSudahDitampilkan === "function" && window.isRekapSudahDitampilkan()) {
+        window.renderLaporanRekap();
+      }
       bukaDetailUm(item.id);
     };
   }
 
-  function renderRekapUjiMutu(){
-    if (!wrapRekap) return;
-    const semua = ambilDataUm();
-    const now = new Date();
-    const pad = (n) => String(n).padStart(2, "0");
-    const bulanDefault = `${now.getFullYear()}-${pad(now.getMonth()+1)}`;
-    const filterEl = document.getElementById("umFilterBulan");
-    const bulanAktif = (filterEl && filterEl.value) ? filterEl.value : bulanDefault;
+  window.bukaDetailUjiMutuGlobal = bukaDetailUm;
 
-    const dataBulan = semua.filter(x => (x.bulanKey || "") === bulanAktif);
+  function bangunHtmlTabelRingkas(daftarData, pesanKosong){
+    if (!daftarData || daftarData.length === 0) {
+      return `<p class="muted-ui" style="font-size:13px;margin:8px 0;">${pesanKosong}</p>`;
+    }
 
     let blokUjiHtml = "";
     for (let no = 1; no <= 12; no++) {
-      const barisUji = dataBulan.filter(x => String(x.kodeUji) === String(no));
+      const barisUji = daftarData.filter(x => String(x.kodeUji) === String(no));
       if (barisUji.length === 0) continue;
 
-      const judulUji = KONFIG_UJI[String(no)]
-        ? selJenis.querySelector(`option[value="${no}"]`).textContent
-        : `Uji ${no}`;
+      const optEl = selJenis ? selJenis.querySelector(`option[value="${no}"]`) : null;
+      const judulUji = optEl ? optEl.textContent : `Uji ${no}`;
 
       const rowsHtml = barisUji.map(item => {
-        const ringkasDetail = (item.detail || []).map(d => `${d.label}: ${d.value}`).join(" | ");
-        const badgeStyle = item.statusTiket === "Open"
-          ? "background:#fee2e2;color:#991b1b;padding:2px 6px;border-radius:6px;font-weight:700;"
-          : "background:#dcfce7;color:#166534;padding:2px 6px;border-radius:6px;font-weight:700;";
+        const ringkas1 = (item.detail && item.detail[0]) ? `${item.detail[0].value}` : "-";
+        const st = item.statusTiket || (item.hasilUji === "Tidak Sesuai" ? "Open" : "Close");
+        const badgeStyle = st === "Open"
+          ? "background:#fee2e2;color:#991b1b;padding:2px 7px;border-radius:6px;font-weight:700;display:inline-block;"
+          : "background:#dcfce7;color:#166534;padding:2px 7px;border-radius:6px;font-weight:700;display:inline-block;";
         return `
           <tr>
-            <td style="padding:6px;border-bottom:1px solid #e2e8f0;font-size:12px;">${formatWaktuId(item.waktuUji)}</td>
-            <td style="padding:6px;border-bottom:1px solid #e2e8f0;font-size:12px;"><strong>${item.target}</strong><br><span style="color:#475569;">${ringkasDetail || "-"}</span></td>
-            <td style="padding:6px;border-bottom:1px solid #e2e8f0;font-size:12px;">${item.kodeFisik}</td>
-            <td style="padding:6px;border-bottom:1px solid #e2e8f0;font-size:12px;"><span style="${badgeStyle}">${item.statusTiket}</span></td>
-            <td style="padding:6px;border-bottom:1px solid #e2e8f0;font-size:12px;">${item.petugas}</td>
-            <td style="padding:6px;border-bottom:1px solid #e2e8f0;font-size:12px;">
-              <button type="button" data-um-detail="${item.id}" style="padding:5px 8px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-size:11px;">Lihat Selanjutnya</button>
+            <td style="padding:7px 6px;border-bottom:1px solid #e2e8f0;font-size:12px;white-space:nowrap;">${formatWaktuId(item.waktuUji)}</td>
+            <td style="padding:7px 6px;border-bottom:1px solid #e2e8f0;font-size:12px;">
+              <strong>${item.target}</strong>
+              <div style="color:#64748b;font-size:11px;">${ringkas1} • Bukti: ${item.kodeFisik || "-"}</div>
+            </td>
+            <td style="padding:7px 6px;border-bottom:1px solid #e2e8f0;font-size:12px;white-space:nowrap;"><span style="${badgeStyle}">${st}</span></td>
+            <td style="padding:7px 6px;border-bottom:1px solid #e2e8f0;font-size:12px;white-space:nowrap;">${item.petugas}</td>
+            <td style="padding:7px 6px;border-bottom:1px solid #e2e8f0;font-size:12px;white-space:nowrap;">
+              <button type="button" onclick="window.bukaDetailUjiMutuGlobal('${item.id}')" style="padding:5px 8px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-size:11px;font-weight:600;">Lihat Selanjutnya</button>
             </td>
           </tr>
         `;
@@ -8534,14 +8680,13 @@ document.addEventListener("click", (e) => {
 
       blokUjiHtml += `
         <div style="margin-top:12px;">
-          <div style="font-weight:700;font-size:13px;margin-bottom:4px;">${judulUji} (${barisUji.length})</div>
+          <div style="font-weight:700;font-size:13px;color:#28483f;margin-bottom:4px;">${judulUji} (${barisUji.length})</div>
           <div style="overflow-x:auto;">
             <table style="width:100%;border-collapse:collapse;">
               <thead>
                 <tr style="background:#f1f5f9;text-align:left;font-size:11px;">
                   <th style="padding:6px;">Waktu</th>
-                  <th style="padding:6px;">Target &amp; Rincian</th>
-                  <th style="padding:6px;">Bukti Fisik</th>
+                  <th style="padding:6px;">Target &amp; Ringkasan</th>
                   <th style="padding:6px;">Status</th>
                   <th style="padding:6px;">Petugas</th>
                   <th style="padding:6px;">Aksi</th>
@@ -8553,6 +8698,27 @@ document.addEventListener("click", (e) => {
         </div>
       `;
     }
+    return blokUjiHtml;
+  }
+
+  window.renderTabelRekapUjiMutuLaporan = function(dataTerfilter, periodeLabel){
+    return bangunHtmlTabelRingkas(
+      dataTerfilter,
+      `Belum ada data uji mutu yang sesuai filter pada periode ${periodeLabel}.`
+    );
+  };
+
+  function renderRekapUjiMutu(){
+    if (!wrapRekap) return;
+    const semua = window._dataUjiMutuGlobal || ambilLokalUm();
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    const bulanDefault = `${now.getFullYear()}-${pad(now.getMonth()+1)}`;
+    const filterEl = document.getElementById("umFilterBulan");
+    const bulanAktif = (filterEl && filterEl.value) ? filterEl.value : bulanDefault;
+
+    const dataBulan = semua.filter(x => (x.bulanKey || (x.waktuUji || "").slice(0, 7)) === bulanAktif);
+    const blokUjiHtml = bangunHtmlTabelRingkas(dataBulan, `Belum ada data uji mutu pada bulan ${bulanAktif}.`);
 
     wrapRekap.innerHTML = `
       <div class="subcard-ui" style="margin-top:14px;">
@@ -8560,25 +8726,51 @@ document.addEventListener("click", (e) => {
           <h4 style="margin:0;color:#35665a;">📊 Rekap Bulanan Otomatis (Uji 1–12)</h4>
           <input type="month" id="umFilterBulan" value="${bulanAktif}" style="width:auto;padding:8px 10px;">
         </div>
-        ${blokUjiHtml || `<p class="muted-ui" style="font-size:13px;margin:8px 0;">Belum ada data uji mutu pada bulan ${bulanAktif}.</p>`}
+        ${blokUjiHtml}
       </div>
     `;
 
     const baruFilterEl = document.getElementById("umFilterBulan");
-    if (baruFilterEl) {
-      baruFilterEl.addEventListener("change", renderRekapUjiMutu);
-    }
-
-    wrapRekap.querySelectorAll("[data-um-detail]").forEach(btn => {
-      btn.addEventListener("click", () => bukaDetailUm(btn.getAttribute("data-um-detail")));
-    });
+    if (baruFilterEl) baruFilterEl.addEventListener("change", renderRekapUjiMutu);
   }
+
+  // Sinkronisasi filter tambahan & diagram pada menu Laporan & Rekap
+  const selJenisRekap = document.getElementById("jenisRekapanSelect");
+  const boxFilterUm = document.getElementById("filterTambahanUjiMutu");
+  const selDiagramWrap = document.getElementById("jenisDiagramRekap")?.parentElement;
+
+  function aturTampilanFilterRekap(){
+    if (!selJenisRekap) return;
+    const isUm = selJenisRekap.value === "uji_mutu_12";
+    if (boxFilterUm) boxFilterUm.style.display = isUm ? "grid" : "none";
+    if (selDiagramWrap) selDiagramWrap.style.display = isUm ? "none" : "block";
+  }
+
+  if (selJenisRekap) {
+    selJenisRekap.addEventListener("change", aturTampilanFilterRekap);
+    aturTampilanFilterRekap();
+  }
+
+  ["filterJenisUjiRekap", "filterStatusUjiRekap"].forEach(idFilter => {
+    const el = document.getElementById(idFilter);
+    if (el) {
+      el.addEventListener("change", () => {
+        if (typeof window.isRekapSudahDitampilkan === "function" && window.isRekapSudahDitampilkan()) {
+          window.renderLaporanRekap();
+        }
+      });
+    }
+  });
 
   if (btnSimpan) btnSimpan.onclick = simpanUjiMutuBaru;
 
 })();
 </script>
 <!-- ==================== AKHIR SCRIPT UJI MUTU ==================== -->
+
+
+
+
 
 </body>
 </html>
