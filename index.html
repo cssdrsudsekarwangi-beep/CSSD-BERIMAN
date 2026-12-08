@@ -1654,7 +1654,14 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
           <strong>Laporan &amp; Rekap</strong>
           <small>Rekap bulanan, per ruangan, riwayat, diagram &amp; cetak PDF</small>
         </button>
-      </div>
+  
+       <button class="home-card card-laporan" id="homeUjiMutu" type="button">
+         <span class="home-icon">🧪</span>
+         <strong>Monitoring &amp; Uji Mutu</strong>
+         <small>12 uji sterilisasi, rekap otomatis &amp; riwayat mutu</small>
+       </button>
+     </div>
+
 
       <button class="logout home-logout-btn" id="homeLogoutBtn" type="button">Keluar</button>
 
@@ -8032,6 +8039,289 @@ document.addEventListener("click", (e) => {
 });
   
 </script>
+<!-- ==================== MULAI MODUL UJI MUTU & REKAP (PALING BAWAH) ==================== -->
+<div id="isiUjiMutu" style="display:none;">
+  <h3>🧪 Monitoring &amp; Uji Mutu Sterilisasi (1–12)</h3>
+  <p class="muted-ui" style="text-align:center;margin:0 0 12px;">
+    Input dinamis 12 jenis uji, rekap bulanan otomatis &amp; penelusuran bukti fisik
+  </p>
+
+  <!-- FORM INPUT DINAMIS -->
+  <div id="formUjiMutuWrap" style="border:1px solid #d0d7de;border-radius:12px;padding:12px;margin-bottom:14px;">
+    <h4 style="margin:0 0 10px;">📝 Form Input Monitoring &amp; Uji Mutu</h4>
+
+    <label style="display:block;font-weight:600;margin-bottom:4px;">1. Jenis Uji / Monitoring (Pedoman CSSD 2026)</label>
+    <select id="umJenisUji" style="width:100%;padding:10px;border-radius:8px;border:1px solid #cbd5e1;margin-bottom:10px;">
+      <option value="1">1. Uji Indikator Biologi (BI / Spora)</option>
+      <option value="2">2. Uji Bowie-Dick (Indikator Kimia Tipe 2)</option>
+      <option value="3">3. Uji Indikator Kimia (Tipe 1, 3, 4, 5, 6)</option>
+      <option value="4">4. Uji Kebocoran Udara (Vacuum Test) &amp; Validasi/Kualifikasi</option>
+      <option value="5">5. Cleaning Indicator Test / Test Soil</option>
+      <option value="6">6. Uji Residu Protein / ATP</option>
+      <option value="7">7. Uji Kehandalan Ultrasonic Cleaner</option>
+      <option value="8">8. Uji Konsentrasi Desinfektan (Uji MEC / DTT)</option>
+      <option value="9">9. Uji Kehandalan Sealing &amp; Bahan Pengemas</option>
+      <option value="10">10. Uji Kualitas Air (Washer, RO / Bilas Akhir, Boiler)</option>
+      <option value="11">11. Pengujian Tata Udara &amp; Kualitas Udara Ruang</option>
+      <option value="12">12. Uji Fungsi &amp; Ketajaman Instrumen</option>
+    </select>
+
+    <!-- INFO OTOMATIS: TANGGAL, JAM, PETUGAS -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+      <div>
+        <label style="display:block;font-size:12px;font-weight:600;margin-bottom:2px;">Tanggal &amp; Jam (Otomatis)</label>
+        <input type="datetime-local" id="umWaktu" style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;box-sizing:border-box;">
+      </div>
+      <div>
+        <label style="display:block;font-size:12px;font-weight:600;margin-bottom:2px;">Petugas (Otomatis)</label>
+        <input type="text" id="umPetugas" readonly style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;box-sizing:border-box;">
+      </div>
+    </div>
+
+    <!-- DROPDOWN TARGET MESIN / RUANGAN / ALAT + KETIK MANUAL -->
+    <label id="umTargetLabel" style="display:block;font-weight:600;margin-bottom:4px;">Mesin / Unit yang Diuji</label>
+    <select id="umTargetSelect" style="width:100%;padding:10px;border-radius:8px;border:1px solid #cbd5e1;margin-bottom:8px;"></select>
+    <input type="text" id="umTargetManual" placeholder="Ketik nama mesin / ruangan / alat baru..." style="display:none;width:100%;padding:10px;border-radius:8px;border:1px solid #cbd5e1;margin-bottom:10px;box-sizing:border-box;">
+
+    <!-- KOLOM SPESIFIK DINAMIS PER JENIS UJI -->
+    <div id="umDynamicFields"></div>
+
+    <!-- STATUS HASIL & KODE BUKTI FISIK -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;margin-bottom:10px;">
+      <div>
+        <label style="display:block;font-size:12px;font-weight:600;margin-bottom:2px;">Status Hasil Uji</label>
+        <select id="umStatusHasil" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">
+          <option value="Sesuai">Sesuai / Lulus</option>
+          <option value="Tidak Sesuai">Tidak Sesuai / Gagal (Open)</option>
+        </select>
+      </div>
+      <div>
+        <label style="display:block;font-size:12px;font-weight:600;margin-bottom:2px;">Kode Bukti Fisik (Opsional)</label>
+        <input type="text" id="umKodeFisik" placeholder="Misal: 202612-BD-01" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;box-sizing:border-box;">
+      </div>
+    </div>
+
+    <!-- PERINGATAN KARANTINA OTOMATIS BILA TIDAK SESUAI -->
+    <div id="umAlertGagal" style="display:none;background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;padding:10px;border-radius:8px;font-size:13px;margin-bottom:10px;">
+      ⚠️ <strong>Perhatian Mutu:</strong> Hasil <em>Tidak Sesuai / Gagal</em> wajib dilakukan <strong>karantina/tahan beban/alat</strong> dan otomatis berstatus <strong>OPEN</strong> sampai ditindaklanjuti.
+    </div>
+
+    <!-- CATATAN OPSIONAL -->
+    <label style="display:block;font-size:12px;font-weight:600;margin-bottom:2px;">Catatan Tambahan (Opsional)</label>
+    <textarea id="umCatatan" rows="2" placeholder="Keterangan tambahan jika diperlukan..." style="width:100%;padding:8px;border-radius:8px;border:1px solid #cbd5e1;margin-bottom:10px;box-sizing:border-box;"></textarea>
+
+    <button type="button" id="btnSimpanUjiMutu" style="width:100%;padding:11px;border:none;border-radius:10px;font-weight:700;cursor:pointer;">
+      💾 Simpan Hasil Monitoring &amp; Uji Mutu
+    </button>
+  </div>
+
+  <!-- WADAH REKAP BULANAN OTOMATIS -->
+  <div id="rekapUjiMutuWrap"></div>
+
+  <button class="logout" id="tutupUjiMutu" type="button">Tutup</button>
+</div>
+<!-- ==================== AKHIR WADAH HTML UJI MUTU ==================== -->
+
+<!-- ==================== MULAI SCRIPT UJI MUTU & REKAP (PALING BAWAH) ==================== -->
+<script>
+(function(){
+  const btnBuka = document.getElementById("homeUjiMutu");
+  const panel = document.getElementById("isiUjiMutu");
+  const btnTutup = document.getElementById("tutupUjiMutu");
+  const selJenis = document.getElementById("umJenisUji");
+  const inpWaktu = document.getElementById("umWaktu");
+  const inpPetugas = document.getElementById("umPetugas");
+  const lblTarget = document.getElementById("umTargetLabel");
+  const selTarget = document.getElementById("umTargetSelect");
+  const inpTargetManual = document.getElementById("umTargetManual");
+  const wrapDynamic = document.getElementById("umDynamicFields");
+  const selStatus = document.getElementById("umStatusHasil");
+  const alertGagal = document.getElementById("umAlertGagal");
+
+  const MASTER_TARGET = {
+    sterilisator: ["Mesin Autoclav 1", "Mesin Autoclav 2", "Mesin Autoclav 3", "Mesin Plasma 1", "Mesin Plasma 2"],
+    washer: ["Mesin Washer 1", "Mesin Washer 2", "Pencucian Manual / Bak Dekontaminasi"],
+    ultrasonic: ["Mesin Ultrasonic 1", "Mesin Ultrasonic 2"],
+    sealer: ["Mesin Heat Sealer 1", "Mesin Heat Sealer 2", "Kemasan Linen / Kertas"],
+    ruang: ["Ruang Dekontaminasi (Zona Kotor)", "Ruang Pengemasan & Setting (Zona Bersih)", "Ruang Penyimpanan Steril", "Ruang Distribusi"],
+    air: ["Titik Air Washer / Pencucian", "Titik Air RO / Bilas Akhir", "Titik Air Boiler / Uap Sterilisator"],
+    desinfektan: ["Bak DTT 1 (Glutaraldehyde)", "Bak DTT 2 (OPA)", "Bak DTT 3 (Asam Perasetat)"],
+    instrumen: ["Set Bedah Umum", "Set Laparoskopi / Endoskopi", "Set Orthopedi / Implan", "Set Gigi / THT / Kebidanan"]
+  };
+
+  const KONFIG_UJI = {
+    "1": {
+      labelTarget: "Mesin Sterilisator yang Diuji",
+      grupTarget: "sterilisator",
+      fields: [
+        { id: "metode", label: "Metode Sterilisasi", type: "select", opts: ["Uap (Steam)", "Plasma (H2O2)", "EtO", "Panas Kering"] },
+        { id: "lot", label: "No. Siklus / Lot Vial BI", type: "text", ph: "Misal: LOT-20261208-01" },
+        { id: "kontrolPos", label: "Hasil Kontrol Positif", type: "select", opts: ["Positif (Valid)", "Negatif (Inkubator/Vial Gagal)"] },
+        { id: "hasilSampel", label: "Hasil Sampel Uji", type: "select", opts: ["Negatif (Lulus)", "Positif (Gagal - Karantina)"] }
+      ]
+    },
+    "2": {
+      labelTarget: "Mesin Sterilisator Pra-Vakum",
+      grupTarget: "sterilisator",
+      fields: [
+        { id: "momen", label: "Momen Pengujian", type: "select", opts: ["Harian (Sebelum Siklus Pertama)", "Pasca-Perbaikan Mesin", "Pasca-Relokasi"] },
+        { id: "lot", label: "No. Lot Test Pack", type: "text", ph: "Misal: BD-261208-A" },
+        { id: "hasilBaca", label: "Pembacaan Perubahan Warna", type: "select", opts: ["Merata / Lulus", "Tidak Merata / Ada Udara (Gagal)"] }
+      ]
+    },
+    "3": {
+      labelTarget: "Mesin Sterilisator / Beban",
+      grupTarget: "sterilisator",
+      fields: [
+        { id: "tipeCi", label: "Tipe Indikator Kimia", type: "select", opts: ["Tipe 1 (Eksternal)", "Tipe 3 (Single Variable)", "Tipe 4 (Multi Variable)", "Tipe 5 (Integrating)", "Tipe 6 (Emulating)"] },
+        { id: "lot", label: "No. Siklus & Jenis Beban", type: "text", ph: "Misal: Siklus 02 - Set Implan / Kritis" },
+        { id: "hasilWarna", label: "Perubahan Warna Indikator", type: "select", opts: ["Sesuai Referensi", "Tidak Sesuai"] }
+      ]
+    },
+    "4": {
+      labelTarget: "Mesin / Peralatan yang Diuji",
+      grupTarget: "sterilisator",
+      fields: [
+        { id: "jenisUjiMesin", label: "Kategori Uji", type: "select", opts: ["Vacuum / Leak Test", "IQ (Installation Qualification)", "OQ (Operational Qualification)", "PQ (Performance Qualification)", "MQ / Uji Kelayakan Tahunan"] },
+        { id: "nilaiUkur", label: "Nilai Laju Kebocoran / Parameter Ukur", type: "text", ph: "Misal: 0.4 mbar/menit (Batas <= 1.3)" }
+      ]
+    },
+    "5": {
+      labelTarget: "Mesin Washer / Area Pencucian",
+      grupTarget: "washer",
+      fields: [
+        { id: "lot", label: "No. Siklus / Rak", type: "text", ph: "Misal: Siklus 01 - Rak Bedah" },
+        { id: "jenisSoil", label: "Jenis Indikator / Test Soil", type: "text", ph: "Misal: Wash Check / Test Soil" },
+        { id: "kondisiResidu", label: "Hasil Kebersihan", type: "select", opts: ["Bersih Sempurna", "Masih Ada Residu (Cuci Ulang)"] }
+      ]
+    },
+    "6": {
+      labelTarget: "Set / Instrumen / Lumen yang Diuji",
+      grupTarget: "instrumen",
+      fields: [
+        { id: "metodeUji", label: "Metode Uji Residu", type: "select", opts: ["Protein Swab Test", "ATP Luminometer", "Reagen Kimia"] },
+        { id: "nilaiUkur", label: "Nilai / Hasil Pembacaan", type: "text", ph: "Misal: 18 RLU (Batas < 100 RLU) / Tidak Berubah Warna" }
+      ]
+    },
+    "7": {
+      labelTarget: "Unit Ultrasonic Cleaner",
+      grupTarget: "ultrasonic",
+      fields: [
+        { id: "metodeUji", label: "Metode Uji", type: "select", opts: ["Aluminium Foil Test", "Cavitation / SonoCheck Vial"] },
+        { id: "hasilKavitasi", label: "Pola Kavitasi / Hasil", type: "select", opts: ["Merata (Normal)", "Ada Dead Zone / Tidak Merata"] }
+      ]
+    },
+    "8": {
+      labelTarget: "Bak / Larutan Desinfektan",
+      grupTarget: "desinfektan",
+      fields: [
+        { id: "lot", label: "No. Lot Test Strip & Exp", type: "text", ph: "Misal: STR-0926" },
+        { id: "hasilMec", label: "Hasil Konsentrasi (MEC)", type: "select", opts: ["Di Atas MEC (Layak Pakai)", "Di Bawah MEC (Wajib Ganti Larutan)"] }
+      ]
+    },
+    "9": {
+      labelTarget: "Unit Heat Sealer / Kemasan",
+      grupTarget: "sealer",
+      fields: [
+        { id: "jenisKemasan", label: "Jenis Bahan Pengemas", type: "select", opts: ["Pouches / Reel", "Linen", "Kertas Crepe / SMS", "Container Rigid"] },
+        { id: "metodeUji", label: "Metode Pemeriksaan", type: "select", opts: ["Visual & Lebar Segel", "Seal Check Strip", "Bubble / Ink Penetration Test", "Peel Test", "Uji Tahunan Sealer"] }
+      ]
+    },
+    "10": {
+      labelTarget: "Titik Pengambilan Sampel Air",
+      grupTarget: "air",
+      fields: [
+        { id: "paramAir", label: "Parameter Air", type: "select", opts: ["TDS & Konduktivitas", "pH", "Kesadahan (Hardness)", "Silika & Klorida", "Mikrobiologi / Endotoksin"] },
+        { id: "nilaiUkur", label: "Nilai Hasil Ukur & Satuan", type: "text", ph: "Misal: TDS 4 ppm / pH 6.8" }
+      ]
+    },
+    "11": {
+      labelTarget: "Ruangan / Zona CSSD",
+      grupTarget: "ruang",
+      fields: [
+        { id: "paramUdara", label: "Parameter Tata Udara", type: "select", opts: ["Suhu (°C) & Kelembapan (%)", "Tekanan Diferensial (Pa)", "Pertukaran Udara (ACH)", "Partikulat (PM10 / PM2.5)", "Pencahayaan & Kebisingan", "Angka Kuman Udara"] },
+        { id: "nilaiUkur", label: "Nilai Hasil Ukur", type: "text", ph: "Misal: 21°C / 52% RH / +15 Pa" }
+      ]
+    },
+    "12": {
+      labelTarget: "Nama Set / Instrumen yang Diperiksa",
+      grupTarget: "instrumen",
+      fields: [
+        { id: "aspekUji", label: "Aspek Pemeriksaan", type: "select", opts: ["Fungsi Engsel, Kunci & Artikulasi", "Ketajaman Gunting / Alat Potong", "Isolasi Kabel / Insulasi", "Kelengkapan Komponen Set"] },
+        { id: "tindakLanjut", label: "Tindakan", type: "select", opts: ["Siap Dikemas", "Perlu Pelumasan / Penyetelan", "Tarik untuk Perbaikan / Pengasahan"] }
+      ]
+    }
+  };
+
+  function isiOtomatisWaktuDanPetugas(){
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    if (inpWaktu) {
+      inpWaktu.value = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    }
+    if (inpPetugas) {
+      const namaUser = (typeof currentSession !== "undefined" && currentSession && (currentSession.nama || currentSession.user || currentSession.unit)) || "Petugas CSSD";
+      inpPetugas.value = namaUser;
+    }
+  }
+
+  function renderFormUji(){
+    const kode = selJenis.value;
+    const cfg = KONFIG_UJI[kode];
+    if (!cfg) return;
+
+    lblTarget.textContent = cfg.labelTarget;
+    const daftar = MASTER_TARGET[cfg.grupTarget] || [];
+    selTarget.innerHTML = daftar.map(item => `<option value="${item}">${item}</option>`).join("") +
+      `<option value="__MANUAL__">+ Lainnya (Ketik Manual...)</option>`;
+    inpTargetManual.style.display = "none";
+    inpTargetManual.value = "";
+
+    wrapDynamic.innerHTML = cfg.fields.map(f => {
+      if (f.type === "select") {
+        const opts = f.opts.map(o => `<option value="${o}">${o}</option>`).join("");
+        return `<div style="margin-bottom:8px;">
+          <label style="display:block;font-size:12px;font-weight:600;margin-bottom:2px;">${f.label}</label>
+          <select data-um-field="${f.id}" data-um-label="${f.label}" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;">${opts}</select>
+        </div>`;
+      }
+      return `<div style="margin-bottom:8px;">
+        <label style="display:block;font-size:12px;font-weight:600;margin-bottom:2px;">${f.label}</label>
+        <input type="text" data-um-field="${f.id}" data-um-label="${f.label}" placeholder="${f.ph || ""}" style="width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;box-sizing:border-box;">
+      </div>`;
+    }).join("");
+  }
+
+  selJenis.addEventListener("change", renderFormUji);
+  selTarget.addEventListener("change", () => {
+    const manual = selTarget.value === "__MANUAL__";
+    inpTargetManual.style.display = manual ? "block" : "none";
+    if (manual) inpTargetManual.focus();
+  });
+  selStatus.addEventListener("change", () => {
+    alertGagal.style.display = selStatus.value === "Tidak Sesuai" ? "block" : "none";
+  });
+
+  function bukaPanelUjiMutu(){
+    if (typeof tutupSemuaSubmenu === "function") tutupSemuaSubmenu();
+    isiOtomatisWaktuDanPetugas();
+    renderFormUji();
+    if (panel) {
+      panel.style.display = "block";
+      panel.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+
+  function tutupPanelUjiMutu(){
+    if (panel) panel.style.display = "none";
+    if (typeof refreshAllViews === "function") refreshAllViews();
+  }
+
+  if (btnBuka) btnBuka.onclick = bukaPanelUjiMutu;
+  if (btnTutup) btnTutup.onclick = tutupPanelUjiMutu;
+})();
+</script>
+<!-- ==================== AKHIR SCRIPT UJI MUTU ==================== -->
 
 </body>
 </html>
