@@ -3413,7 +3413,7 @@ const SUBMENU_IDS = [
   "isiMaster",
   "isiKartuQr",
   "isiLinenLaundry",
-  "isiLaporan"
+  "isiLaporan",
   "isiUjiMutu"
 ];
 
@@ -8262,7 +8262,8 @@ document.addEventListener("click", (e) => {
       inpWaktu.value = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
     }
     if (inpPetugas) {
-      const namaUser = (typeof currentSession !== "undefined" && currentSession && (currentSession.nama || currentSession.user || currentSession.unit)) || "Petugas CSSD";
+      const sess = (typeof currentSession !== "undefined" && currentSession) || window.currentSession || null;
+      const namaUser = (sess && (sess.nama || sess.user || sess.unit)) || "Petugas CSSD";
       inpPetugas.value = namaUser;
     }
   }
@@ -8305,12 +8306,13 @@ document.addEventListener("click", (e) => {
   });
 
   function bukaPanelUjiMutu(){ 
-     if (typeof tutupSemuaSubmenuKeBeranda === "function") tutupSemuaSubmenuKeBeranda();
+     if (typeof window.tutupSemuaSubmenuKeBeranda === "function") window.tutupSemuaSubmenuKeBeranda();
       const home = document.getElementById("homeModern");
   if (home) home.style.display = "none";
 
     isiOtomatisWaktuDanPetugas();
     renderFormUji();
+    if (typeof renderRekapUjiMutu === "function") renderRekapUjiMutu();
     if (panel) {
       panel.style.display = "block";
       panel.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -8320,14 +8322,9 @@ document.addEventListener("click", (e) => {
     if (panel) panel.style.display = "none";
     const home = document.getElementById("homeModern");
     if (home) home.style.display = "block";
-    if (typeof refreshAllViews === "function") refreshAllViews();
+    if (typeof window.refreshAllViews === "function") window.refreshAllViews();
   }
 
-const bukaAsli = bukaPanelUjiMutu;
-  bukaPanelUjiMutu = function(){
-    bukaAsli();
-    renderRekapUjiMutu();
-  };
   if (btnBuka) btnBuka.onclick = bukaPanelUjiMutu;
   if (btnTutup) btnTutup.onclick = tutupPanelUjiMutu;
     const STORAGE_KEY_UM = "CSSD_BERIMAN_UJI_MUTU_V1";
@@ -8349,7 +8346,9 @@ const bukaAsli = bukaPanelUjiMutu;
   }
 
   function getNamaPetugasAktif(){
-    return (typeof currentSession !== "undefined" && currentSession && (currentSession.nama || currentSession.user || currentSession.unit)) || "Petugas CSSD";
+   const sess = (typeof currentSession !== "undefined" && currentSession) || window.currentSession || null;
+return (sess && (sess.nama || sess.user || sess.unit)) || "Petugas CSSD";
+ 
   }
 
   function formatWaktuId(isoOrDate){
@@ -8385,7 +8384,8 @@ const bukaAsli = bukaPanelUjiMutu;
     const hasilUji = selStatus.value;
     const statusTiket = hasilUji === "Tidak Sesuai" ? "Open" : "Close";
     const petugas = getNamaPetugasAktif();
-    const waktuInput = inpWaktu.value ? new Date(inpWaktu.value).toISOString() : new Date().toISOString();
+    const dWaktu = inpWaktu.value ? new Date(inpWaktu.value) : new Date();
+const waktuInput = isNaN(dWaktu.getTime()) ? new Date().toISOString() : dWaktu.toISOString();
     const kodeFisik = (document.getElementById("umKodeFisik").value || "").trim();
     const catatan = (document.getElementById("umCatatan").value || "").trim();
 
