@@ -8753,8 +8753,16 @@ document.addEventListener("click", (e) => {
         ? fmtWaktuId(item.waktuUji)
         : (item.waktuUji || "-");
 
-      const detailHtml = (Array.isArray(item.detail) && item.detail.length > 0)
-        ? item.detail.map(d => `<div style="margin-bottom:2px;">• <span style="color:#475569;">${d.label}:</span> <strong>${d.nilai || "-"}</strong></div>`).join("")
+            const detailHtml = (Array.isArray(item.detail) && item.detail.length > 0)
+        ? item.detail.map(d => {
+            if (typeof d === "string") {
+              return `<div style="margin-bottom:2px;">• <strong>${d}</strong></div>`;
+            }
+            const lbl = d?.label || d?.nama || d?.param || "Parameter";
+            const val = d?.nilai ?? d?.value ?? d?.val ?? d?.isi ?? d?.keterangan ?? "";
+            const valTampil = String(val).trim() !== "" ? String(val).trim() : "-";
+            return `<div style="margin-bottom:2px;">• <span style="color:#475569;">${lbl}:</span> <strong>${valTampil}</strong></div>`;
+          }).join("")
         : `<span style="color:#94a3b8;">-</span>`;
 
       const hasilStr = item.hasilUji || "-";
@@ -8765,8 +8773,16 @@ document.addEventListener("click", (e) => {
         ? "background:#fee2e2;color:#991b1b;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;display:inline-block;"
         : "background:#dcfce7;color:#166534;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;display:inline-block;";
 
-      const riwayatHtml = (Array.isArray(item.riwayat) && item.riwayat.length > 0)
-        ? item.riwayat.map(r => {
+      const isTidakSesuai = String(item.hasilUji || "").toLowerCase() === "tidak sesuai";
+      const riwayatTersaring = isTidakSesuai && Array.isArray(item.riwayat)
+        ? item.riwayat.filter(r => {
+            const aksiStr = String(r?.aksi || "").toLowerCase();
+            return aksiStr && !aksiStr.includes("input data uji (sesuai)");
+          })
+        : [];
+
+      const riwayatHtml = riwayatTersaring.length > 0
+        ? riwayatTersaring.map(r => {
             const wktR = typeof fmtWaktuId === "function" ? fmtWaktuId(r.waktu) : (r.waktu || "-");
             return `<div style="margin-bottom:4px;border-left:2px solid #cbd5e1;padding-left:6px;">
               <div style="font-size:10px;color:#64748b;">${wktR} • <strong>${r.petugas || "-"}</strong></div>
