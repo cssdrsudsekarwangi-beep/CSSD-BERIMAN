@@ -3532,6 +3532,12 @@ function tutupSemuaSubmenuKeBeranda(){
   if(home) home.style.display = "block";
 }
 
+try {
+  if (!history.state || !history.state.cssdApp) {
+    history.replaceState({ cssdApp: true, view: "homeModern" }, "", location.href);
+  }
+} catch (_) {}
+
 function bukaSubmenuDariBeranda(submenuId){
   tutupSemuaSubmenuKeBeranda();
   const home = document.getElementById("homeModern");
@@ -3540,18 +3546,36 @@ function bukaSubmenuDariBeranda(submenuId){
   if(target) target.style.display = "block";
   try {
     if(history.state?.submenu !== submenuId){
-      history.pushState({ submenu: submenuId }, "", location.href);
+      history.pushState({ cssdApp: true, submenu: submenuId }, "", location.href);
     }
   } catch (_) {}
 }
 
-window.addEventListener("popstate", function(){
+window.addEventListener("popstate", function(event){
   const adaSubmenuTerbuka = SUBMENU_IDS.some(id => {
     const el = document.getElementById(id);
     return el && el.style.display === "block";
   });
+
   if(adaSubmenuTerbuka){
     tutupSemuaSubmenuKeBeranda();
+    // Jaga agar tetap ada 1 state di beranda sehingga Back berikutnya tidak langsung keluar web
+    try {
+      history.pushState({ cssdApp: true, view: "homeModern" }, "", location.href);
+    } catch (_) {}
+  } else {
+    // Jika sudah di beranda/dashboard, pastikan beranda tampil dan tahan 1 state agar tidak langsung keluar web
+    const home = document.getElementById("homeModern");
+    const dash = document.getElementById("dashboard");
+    const isLoggedIn = dash && dash.style.display !== "none";
+    if(isLoggedIn && home && home.style.display === "none"){
+      tutupSemuaSubmenuKeBeranda();
+    }
+    try {
+      if(!history.state || history.state.view !== "homeModern"){
+        history.pushState({ cssdApp: true, view: "homeModern" }, "", location.href);
+      }
+    } catch (_) {}
   }
 });
 
