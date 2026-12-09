@@ -707,6 +707,34 @@ input{
   gap:6px;
   margin-top:8px;
 }
+/* ===== BADGE KODE WARNA & STATUS MONITORING REUSE ===== */
+.reuse-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:4px 10px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:700;
+  border:1px solid transparent;
+}
+.reuse-badge.r1{background:#dcfce7;border-color:#86efac;color:#166534;}
+.reuse-badge.r2{background:#dbeafe;border-color:#93c5fd;color:#1e40af;}
+.reuse-badge.r3{background:#fef9c3;border-color:#fde047;color:#854d0e;}
+.reuse-badge.r4{background:#fee2e2;border-color:#fca5a5;color:#991b1b;}
+.reuse-badge.r5{background:#e5e7eb;border-color:#9ca3af;color:#111827;}
+.reuse-badge.r6{background:#fce7f3;border-color:#f9a8d4;color:#9d174d;}
+.reuse-badge.r7-9{background:#ffedd5;border-color:#fdba74;color:#9a3412;}
+.reuse-alert-box{
+  margin-top:10px;
+  padding:10px 12px;
+  border-radius:12px;
+  font-size:12.5px;
+  font-weight:600;
+  background:#fef2f2;
+  border:1px solid #fca5a5;
+  color:#991b1b;
+}
 
 /* ===== BLOK HEADER RUANGAN SERAGAM & RATA TENGAH (2 KARTU) ===== */
 .permintaan-room-head{
@@ -2070,9 +2098,9 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
     </div>
 
     <!-- ==================== MENU PENDUKUNG 3: MONITORING CSSD ==================== -->
-    <div id="isiReuse" style="display:none;">
-      <h3>📋 Monitoring CSSD</h3>
-      <p style="text-align:center;color:#8b7562;margin:0 0 12px;">Pantauan operasional harian alat/set/reuse &amp; mesin/proses. Jika <em>Tidak Sesuai</em>, bisa langsung diteruskan ke Mutu &amp; Tindak Lanjut.</p>
+   <div id="isiReuse" style="display:none;">
+          <h3>♻️ Monitoring Reuse</h3>
+      <p style="text-align:center;color:#8b7562;margin:0 0 12px;">Pantauan kelayakan, siklus & kode warna alat Single-Use Reuse</p>  
 
       <div class="subcard-ui">
         <div class="steril-meta-chip linen-meta-chip">
@@ -2117,6 +2145,39 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
             <option value="Tidak Sesuai / Bermasalah">Tidak Sesuai / Bermasalah</option>
           </select>
         </div>
+              <div class="grid-2-ui">
+        <div class="field-ui">
+          <label for="reuseSiklusSelect">Siklus Reuse & Kode Warna *</label>
+          <select id="reuseSiklusSelect" onchange="updateReuseBadgePreview()">
+            <option value="">-- Pilih Siklus Reuse --</option>
+            <option value="R1|Hijau|r1">R1 — Hijau (🟢)</option>
+            <option value="R2|Biru|r2">R2 — Biru (🔵)</option>
+            <option value="R3|Kuning|r3">R3 — Kuning (🟡)</option>
+            <option value="R4|Merah|r4">R4 — Merah (🔴)</option>
+            <option value="R5|Hitam|r5">R5 — Hitam (⚫)</option>
+            <option value="R6|Merah Muda|r6">R6 — Merah Muda (🌸)</option>
+            <option value="R7-R9|Oranye / Angka|r7-9">R7–R9 — Oranye / Angka (🟠 Maks R9)</option>
+          </select>
+          <div id="reuseBadgePreview" style="margin-top:8px;"></div>
+        </div>
+
+        <div class="field-ui">
+          <label for="reuseSeriLot">ID Alat / No. Batch Steril</label>
+          <input type="text" id="reuseSeriLot" placeholder="Contoh: PC-OKA-01 / ST-01-091226">
+        </div>
+      </div>
+
+      <div class="field-ui">
+        <label>Checklist Kelayakan Fisik & Mutu Reuse</label>
+        <div style="display:grid;gap:6px;margin-top:6px;font-size:13px;">
+          <label><input type="checkbox" class="reuse-chk" onchange="updateReuseBadgePreview()"> Kartu persetujuan & TTD dokter tersedia</label>
+          <label><input type="checkbox" class="reuse-chk" onchange="updateReuseBadgePreview()"> Uji visual bersih (bebas darah/jaringan/biofilm, tanpa retak/korosi)</label>
+          <label><input type="checkbox" class="reuse-chk" onchange="updateReuseBadgePreview()"> Kelenturan & fungsi alat masih baik (tidak kaku/patah)</label>
+          <label><input type="checkbox" class="reuse-chk" onchange="updateReuseBadgePreview()"> Kejernihan warna normal (tidak buram/menghitam)</label>
+        </div>
+        <div id="reuseAlertBox" class="reuse-alert-box" style="display:none;"></div>
+      </div>
+
 
         <div class="field-ui" style="margin-bottom:0;">
           <label for="monCatatanUmum" id="labelMonCatatan">Catatan / Tindakan Awal (Wajib saat Tidak Sesuai)</label>
@@ -8900,6 +8961,83 @@ document.addEventListener("click", (e) => {
   if (btnSimpan) btnSimpan.onclick = simpanUjiMutuBaru;
 
 })();
+   /* ===== FUNGSI PREVIEW KODE WARNA & KELAYAKAN REUSE ===== */
+function updateReuseBadgePreview() {
+  const selectEl = document.getElementById("reuseSiklusSelect");
+  const badgeBox = document.getElementById("reuseBadgePreview");
+  const alertBox = document.getElementById("reuseAlertBox");
+  const statusSelect = document.getElementById("monStatusSelect");
+  const checks = Array.from(document.querySelectorAll(".reuse-chk"));
+
+  if (!selectEl || !badgeBox || !alertBox) return;
+
+  const val = selectEl.value;
+  if (!val) {
+    badgeBox.innerHTML = "";
+  } else {
+    const [siklus, warna, cssKey] = val.split("|");
+    badgeBox.innerHTML = `<span class="reuse-badge ${cssKey}">${siklus} • ${warna}</span>`;
+  }
+
+  const totalChecks = checks.length;
+  const checkedCount = checks.filter(c => c.checked).length;
+  const isHighCycle = val.startsWith("R7-R9");
+  const hasIncompleteCheck = totalChecks > 0 && checkedCount < totalChecks;
+
+  const warnings = [];
+  if (isHighCycle) {
+    warnings.push("Siklus R7–R9 terdeteksi: pastikan tidak melebihi batas maksimal alat sesuai SPO (maks absolut R9).");
+  }
+  if (hasIncompleteCheck) {
+    warnings.push(`Checklist kelayakan belum lengkap (${checkedCount}/${totalChecks} terpenuhi). Periksa fisik, kebersihan, kelenturan, atau persetujuan dokter.`);
+  }
+
+  if (warnings.length > 0) {
+    alertBox.style.display = "block";
+    alertBox.innerHTML = warnings.map(w => `• ${w}`).join("<br>");
+    if (statusSelect && statusSelect.value === "Sesuai / Normal") {
+      statusSelect.value = "Tidak Sesuai / Bermasalah";
+      if (typeof evaluasiMoni === "function") {
+        evaluasiMoni();
+      }
+    }
+  } else {
+    alertBox.style.display = "none";
+    alertBox.innerHTML = "";
+  }
+}
+document.addEventListener("click", function(e) {
+  const btn = e.target.closest("#simpanReuse");
+  if (!btn) return;
+
+  const siklusEl = document.getElementById("reuseSiklusSelect");
+  const seriEl = document.getElementById("reuseSeriLot");
+  const catatanEl = document.getElementById("monCatatanUmum");
+  const checks = Array.from(document.querySelectorAll(".reuse-chk"));
+
+  const parts = [];
+  if (siklusEl && siklusEl.value) {
+    const [siklus, warna] = siklusEl.value.split("|");
+    parts.push(`Siklus: ${siklus} (${warna})`);
+  }
+  if (seriEl && seriEl.value.trim()) {
+    parts.push(`ID/Batch: ${seriEl.value.trim()}`);
+  }
+  if (checks.length > 0) {
+    const okCount = checks.filter(c => c.checked).length;
+    parts.push(`Checklist: ${okCount}/${checks.length}`);
+  }
+
+  if (catatanEl && parts.length > 0) {
+    const ringkasan = `[Reuse -> ${parts.join(" | ")}]`;
+    if (!catatanEl.value.includes("[Reuse ->")) {
+      catatanEl.value = catatanEl.value.trim()
+        ? `${catatanEl.value.trim()} ${ringkasan}`
+        : ringkasan;
+    }
+  }
+}, true);
+ 
 </script>
 <!-- ==================== AKHIR SCRIPT UJI MUTU ==================== -->
 
