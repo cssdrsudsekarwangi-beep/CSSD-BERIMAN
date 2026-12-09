@@ -8736,62 +8736,105 @@ document.addEventListener("click", (e) => {
   window.bukaDetailUjiMutuGlobal = bukaDetailUm;
 
   function bangunHtmlTabelRingkas(daftarData, pesanKosong){
-    if (!daftarData || daftarData.length === 0) {
-      return `<p class="muted-ui" style="font-size:13px;margin:8px 0;">${pesanKosong}</p>`;
-    }
-
-    let blokUjiHtml = "";
-    for (let no = 1; no <= 12; no++) {
-      const barisUji = daftarData.filter(x => String(x.kodeUji) === String(no));
-      if (barisUji.length === 0) continue;
-
-      const optEl = selJenis ? selJenis.querySelector(`option[value="${no}"]`) : null;
-      const judulUji = optEl ? optEl.textContent : `Uji ${no}`;
-
-      const rowsHtml = barisUji.map(item => {
-        const ringkas1 = (item.detail && item.detail[0]) ? `${item.detail[0].value}` : "-";
-        const st = item.statusTiket || (item.hasilUji === "Tidak Sesuai" ? "Open" : "Close");
-        const badgeStyle = st === "Open"
-          ? "background:#fee2e2;color:#991b1b;padding:2px 7px;border-radius:6px;font-weight:700;display:inline-block;"
-          : "background:#dcfce7;color:#166534;padding:2px 7px;border-radius:6px;font-weight:700;display:inline-block;";
-        return `
-          <tr>
-            <td style="padding:7px 6px;border-bottom:1px solid #e2e8f0;font-size:12px;white-space:nowrap;">${formatWaktuId(item.waktuUji)}</td>
-            <td style="padding:7px 6px;border-bottom:1px solid #e2e8f0;font-size:12px;">
-              <strong>${item.target}</strong>
-              <div style="color:#64748b;font-size:11px;">${ringkas1} • Bukti: ${item.kodeFisik || "-"}</div>
-            </td>
-            <td style="padding:7px 6px;border-bottom:1px solid #e2e8f0;font-size:12px;white-space:nowrap;"><span style="${badgeStyle}">${st}</span></td>
-            <td style="padding:7px 6px;border-bottom:1px solid #e2e8f0;font-size:12px;white-space:nowrap;">${item.petugas}</td>
-            <td style="padding:7px 6px;border-bottom:1px solid #e2e8f0;font-size:12px;white-space:nowrap;">
-              <button type="button" onclick="window.bukaDetailUjiMutuGlobal('${item.id}')" style="padding:5px 8px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-size:11px;font-weight:600;">Lihat Selanjutnya</button>
-            </td>
-          </tr>
-        `;
-      }).join("");
-
-      blokUjiHtml += `
-        <div style="margin-top:12px;">
-          <div style="font-weight:700;font-size:13px;color:#28483f;margin-bottom:4px;">${judulUji} (${barisUji.length})</div>
-          <div style="overflow-x:auto;">
-            <table style="width:100%;border-collapse:collapse;">
-              <thead>
-                <tr style="background:#f1f5f9;text-align:left;font-size:11px;">
-                  <th style="padding:6px;">Waktu</th>
-                  <th style="padding:6px;">Target &amp; Ringkasan</th>
-                  <th style="padding:6px;">Status</th>
-                  <th style="padding:6px;">Petugas</th>
-                  <th style="padding:6px;">Aksi</th>
-                </tr>
-              </thead>
-              <tbody>${rowsHtml}</tbody>
-            </table>
-          </div>
-        </div>
-      `;
-    }
-    return blokUjiHtml;
+  if (!daftarData || daftarData.length === 0) {
+    return `<p class="muted-ui" style="font-size:13px;margin:8px 0;">${pesanKosong || "Belum ada data uji mutu."}</p>`;
   }
+
+  let blokUjiHtml = "";
+  for (let no = 1; no <= 12; no++) {
+    const barisUji = daftarData.filter(x => String(x.kodeUji) === String(no));
+    if (barisUji.length === 0) continue;
+
+    const optEl = selJenis ? selJenis.querySelector(`option[value="${no}"]`) : null;
+    const judulUji = optEl ? optEl.textContent : `Uji ${no}`;
+
+    const rowsHtml = barisUji.map(item => {
+      const waktuTampil = typeof fmtWaktuId === "function"
+        ? fmtWaktuId(item.waktuUji)
+        : (item.waktuUji || "-");
+
+      const detailHtml = (Array.isArray(item.detail) && item.detail.length > 0)
+        ? item.detail.map(d => `<div style="margin-bottom:2px;">• <span style="color:#475569;">${d.label}:</span> <strong>${d.nilai || "-"}</strong></div>`).join("")
+        : `<span style="color:#94a3b8;">-</span>`;
+
+      const hasilStr = item.hasilUji || "-";
+      const hasilWarna = hasilStr === "Tidak Sesuai" ? "#991b1b" : "#166534";
+
+      const st = item.statusTiket || (item.hasilUji === "Tidak Sesuai" ? "Open" : "Close");
+      const badgeStyle = st === "Open"
+        ? "background:#fee2e2;color:#991b1b;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;display:inline-block;"
+        : "background:#dcfce7;color:#166534;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;display:inline-block;";
+
+      const riwayatHtml = (Array.isArray(item.riwayat) && item.riwayat.length > 0)
+        ? item.riwayat.map(r => {
+            const wktR = typeof fmtWaktuId === "function" ? fmtWaktuId(r.waktu) : (r.waktu || "-");
+            return `<div style="margin-bottom:3px;border-left:2px solid #cbd5e1;padding-left:6px;">
+              <div style="font-size:10px;color:#64748b;">${wktR} • <strong>${r.petugas || "-"}</strong></div>
+              <div>${r.aksi || "-"}</div>
+            </div>`;
+          }).join("")
+        : `<span style="color:#94a3b8;">-</span>`;
+
+      const tombolUbahStatus = `<button type="button" class="no-print" onclick="window.bukaDetailUjiMutuGlobal('${item.id}')" style="margin-top:4px;padding:3px 7px;font-size:10px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;cursor:pointer;">Kelola / Ubah Status</button>`;
+
+      return `
+        <tr>
+          <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;white-space:nowrap;vertical-align:top;">
+            <div><strong>${waktuTampil}</strong></div>
+            <div style="font-size:11px;color:#64748b;margin-top:2px;">Bukti: <strong>${item.kodeFisik || "-"}</strong></div>
+          </td>
+          <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;min-width:140px;vertical-align:top;">
+            <strong>${item.target || "-"}</strong>
+          </td>
+          <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;min-width:210px;font-size:11px;line-height:1.4;vertical-align:top;">
+            ${detailHtml}
+          </td>
+          <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;white-space:nowrap;vertical-align:top;">
+            <div style="font-weight:700;color:${hasilWarna};margin-bottom:4px;">${hasilStr}</div>
+            <span style="${badgeStyle}">${st}</span>
+          </td>
+          <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;white-space:nowrap;vertical-align:top;">
+            <strong>${item.petugas || "-"}</strong>
+          </td>
+          <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;min-width:150px;font-size:11px;vertical-align:top;">
+            ${item.catatan || '<span style="color:#94a3b8;">-</span>'}
+          </td>
+          <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;min-width:200px;font-size:11px;line-height:1.35;vertical-align:top;">
+            ${riwayatHtml}
+            ${tombolUbahStatus}
+          </td>
+        </tr>
+      `;
+    }).join("");
+
+    blokUjiHtml += `
+      <div style="margin-top:14px;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">
+        <div style="background:#f8fafc;padding:8px 10px;font-weight:700;font-size:13px;color:#1e293b;border-bottom:1px solid #e2e8f0;">
+          ${judulUji} (${barisUji.length})
+        </div>
+        <div style="overflow-x:auto;">
+          <table style="width:100%;border-collapse:collapse;font-size:12px;">
+            <thead>
+              <tr style="background:#f1f5f9;text-align:left;color:#334155;">
+                <th style="padding:7px 8px;white-space:nowrap;">Waktu &amp; Kode Bukti</th>
+                <th style="padding:7px 8px;white-space:nowrap;">Target / Mesin / Set</th>
+                <th style="padding:7px 8px;white-space:nowrap;">Parameter Spesifik Uji</th>
+                <th style="padding:7px 8px;white-space:nowrap;">Hasil &amp; Status</th>
+                <th style="padding:7px 8px;white-space:nowrap;">Petugas</th>
+                <th style="padding:7px 8px;white-space:nowrap;">Catatan</th>
+                <th style="padding:7px 8px;white-space:nowrap;">Riwayat Tindak Lanjut</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  return blokUjiHtml;
+}
+
 
   window.renderTabelRekapUjiMutuLaporan = function(dataTerfilter, periodeLabel){
     return bangunHtmlTabelRingkas(
