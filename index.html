@@ -9142,18 +9142,20 @@ async function renderTabelRekapMonitoringReuse() {
       <td colspan="14" style="padding:14px; text-align:center; color:#6b7280;">Memuat data Monitoring Reuse...</td>
     </tr>
   `;
+    try {
+      const fs = window._cssdFs;
+      if (!fs || !fs.db || !fs.getDocs || !fs.collection) {
+        tbodyEl.innerHTML = `
+          <tr>
+            <td colspan="14" style="padding:14px; text-align:center; color:#dc2626;">Koneksi database Firestore belum siap.</td>
+          </tr>
+        `;
+        return;
+      }
 
-  try {
-    if (!firebaseDb) {
-      tbodyEl.innerHTML = `
-        <tr>
-          <td colspan="14" style="padding:14px; text-align:center; color:#dc2626;">Koneksi database Firestore belum siap.</td>
-        </tr>
-      `;
-      return;
-    }
+      const snap = await fs.getDocs(fs.collection(fs.db, "monitoringReuse"));
 
-    const snap = await getDocs(collection(firebaseDb, "monitoringReuse"));
+  
     const rows = [];
     snap.forEach((docSnap) => {
       rows.push({ id: docSnap.id, ...docSnap.data() });
