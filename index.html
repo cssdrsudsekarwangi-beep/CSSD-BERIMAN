@@ -2396,11 +2396,6 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
           <button class="rekap-sec-btn" id="btnExportCsvRekap" type="button">⬇️ Export CSV</button>
         </div>
       </div>
-
-      <div id="hasilLaporan" style="margin-top:14px"></div>
-      <button class="logout" id="tutupLaporan" type="button">Kembali ke Menu Utama</button>
-   <div id="hasilLaporan" style="margin-top:14px;"></div>
-
 <!-- ==================== TABEL REKAPAN MONITORING REUSE ==================== -->
 <div id="rekapMonitoringReuseBox" class="subcard-ui" style="display:none; margin-top:14px;">
   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
@@ -2442,11 +2437,12 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
       </tbody>
     </table>
   </div>
+  </div>
+  <div id="hasilLaporan" style="margin-top:14px;"></div>
+  <button class="logout" id="tutupLaporan" type="button">Kembali ke Menu Utama</button>
 </div>
 
-<button class="logout" id="tutupLaporan" type="button">Kembali ke Menu Utama</button>
 
-    </div>
     <!-- ==================== MENU PENDUKUNG: MONITORING & UJI MUTU ==================== -->
     <div id="isiUjiMutu" style="display:none;">
       <h3>🧪 Monitoring &amp; Uji Mutu Sterilisasi (1–12)</h3>
@@ -9163,11 +9159,28 @@ async function renderTabelRekapMonitoringReuse() {
       rows.push({ id: docSnap.id, ...docSnap.data() });
     });
 
-    const filtered = rows.filter((item) => {
-      if (!periodeVal) return true;
-      const tgl = (item.tanggal || "").toString();
-      return tgl.startsWith(periodeVal) || tgl.includes(periodeVal);
-    });
+    const BULAN_ID = [
+  "januari", "februari", "maret", "april", "mei", "juni",
+  "juli", "agustus", "september", "oktober", "november", "desember"
+];
+
+function cocokPeriodeReuse(tanggalStr, periodeVal) {
+  if (!periodeVal) return true;
+  const p = periodeVal.toString().trim().toLowerCase();
+  const t = (tanggalStr || "").toString().trim().toLowerCase();
+  if (!t) return false;
+  if (t.startsWith(p) || t.includes(p)) return true;
+
+  const idxBulan = BULAN_ID.indexOf(p);
+  if (idxBulan !== -1) {
+    const mm = String(idxBulan + 1).padStart(2, "0");
+    return t.includes(`-${mm}-`) || t.startsWith(`${mm}-`);
+  }
+  return false;
+}
+
+const filtered = rows.filter((item) => cocokPeriodeReuse(item.tanggal, periodeVal));
+
 
     filtered.sort((a, b) => {
       const aMs = Number(a.createdAtMs || 0);
