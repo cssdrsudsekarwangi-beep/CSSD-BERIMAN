@@ -7559,6 +7559,48 @@ window.renderLaporanRekap = function(){
     let sesuaiCount = 0;
     let bermasalahCount = 0;
 
+          const fsReuse = window._cssdFs;
+      if (fsReuse && fsReuse.db && fsReuse.getDocs && fsReuse.collection) {
+        try {
+          const snapReuse = await fsReuse.getDocs(fsReuse.collection(fsReuse.db, "monitoringReuse"));
+          const bulanList = ["januari","februari","maret","april","mei","juni","juli","agustus","september","oktober","november","desember"];
+          const pFilter = String(periodeVal || "").trim().toLowerCase();
+          const idxBln = bulanList.indexOf(pFilter);
+          const mmFilter = idxBln !== -1 ? String(idxBln + 1).padStart(2, "0") : "";
+
+          snapReuse.forEach((docSnap) => {
+            const d = docSnap.data() || {};
+            const tglStr = String(d.tanggal || "").trim();
+            const tglLow = tglStr.toLowerCase();
+            const cocokPeriode = !pFilter
+              || tglLow.startsWith(pFilter)
+              || tglLow.includes(pFilter)
+              || (mmFilter && (tglLow.includes(`-${mmFilter}-`) || tglLow.startsWith(`${mmFilter}-`)));
+
+            if (cocokPeriode) {
+              const statusPasca = String(d.statusPascaSteril || d.status || "Layak").trim();
+              const isLayak = !statusPasca.toLowerCase().includes("tidak");
+              reuseBulan.push({
+                id: docSnap.id,
+                tanggal: tglStr,
+                jam: String(d.jam || d.waktu || "").trim(),
+                jenisMonitoring: "Alat / Set / Reuse",
+                ruang: String(d.ruangan || d.ruang || d.userRuangan || "-").trim(),
+                daftarAlat: [d.namaAlat || d.alat || d.item || "-"],
+                siklusLot: [d.siklusLot, d.lot, d.kodeKemasan].filter(Boolean).join(" • ") || "-",
+                catatan: String(d.catatan || "").trim(),
+                statusKartu: isLayak ? "Sesuai / Normal" : "Tidak Sesuai / Bermasalah",
+                kondisi: isLayak ? "Sesuai / Normal" : "Tidak Sesuai / Bermasalah",
+                createdAtMs: Number(d.createdAtMs || 0)
+              });
+            }
+          });
+        } catch (errReuse) {
+          console.warn("Gagal gabung data monitoringReuse ke riwayat:", errReuse);
+        }
+      }
+
+
     reuseBulan.forEach(r => {
       const rg = normNamaRuanganRekap(r.ruang || "-");
       ruangMap.set(rg, (ruangMap.get(rg) || 0) + 1);
