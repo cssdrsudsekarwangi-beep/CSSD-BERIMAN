@@ -2399,6 +2399,53 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
 
       <div id="hasilLaporan" style="margin-top:14px"></div>
       <button class="logout" id="tutupLaporan" type="button">Kembali ke Menu Utama</button>
+   <div id="hasilLaporan" style="margin-top:14px;"></div>
+
+<!-- ==================== TABEL REKAPAN MONITORING REUSE ==================== -->
+<div id="rekapMonitoringReuseBox" class="subcard-ui" style="display:none; margin-top:14px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+    <div>
+      <h4 style="margin:0; font-size:16px;">📋 Tabel Rekapan Monitoring Reuse</h4>
+      <small id="rekapReusePeriodeLabel" style="color:#6b7280;">Menampilkan data Monitoring Reuse sesuai periode &amp; filter terpilih</small>
+    </div>
+    <div id="rekapReuseRingkasanChip" style="display:flex; gap:6px; flex-wrap:wrap; font-size:12px; font-weight:700;">
+      <span id="reuseStatTotal">Total: 0</span>
+      <span id="reuseStatLayak">Layak: 0</span>
+      <span id="reuseStatTidakLayak">Tidak Layak: 0</span>
+    </div>
+  </div>
+
+  <div style="overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid #e5e7eb; border-radius:12px;">
+    <table id="tabelRekapMonitoringReuse" style="width:100%; border-collapse:collapse; font-size:12.5px; min-width:1180px;">
+      <thead>
+        <tr style="background:#f3f4f6; text-align:left;">
+          <th style="padding:10px; border-bottom:1px solid #d1d5db;">No</th>
+          <th style="padding:10px; border-bottom:1px solid #d1d5db;">Tanggal &amp; Jam</th>
+          <th style="padding:10px; border-bottom:1px solid #d1d5db;">Petugas CSSD</th>
+          <th style="padding:10px; border-bottom:1px solid #d1d5db;">1. Nama Alat</th>
+          <th style="padding:10px; border-bottom:1px solid #d1d5db;">2. Ruangan / User</th>
+          <th style="padding:10px; border-bottom:1px solid #d1d5db;">3. Setuju Dokter</th>
+          <th style="padding:10px; border-bottom:1px solid #d1d5db;">4. Fisik Alat</th>
+          <th style="padding:10px; border-bottom:1px solid #d1d5db;">5. Uji Visual</th>
+          <th style="padding:10px; border-bottom:1px solid #d1d5db;">6. Uji Fungsi</th>
+          <th style="padding:10px; border-bottom:1px solid #d1d5db;">7. Siklus &amp; Warna</th>
+          <th style="padding:10px; border-bottom:1px solid #d1d5db;">8. Kode Kemasan</th>
+          <th style="padding:10px; border-bottom:1px solid #d1d5db;">9. LOT &amp; Siklus LOT</th>
+          <th style="padding:10px; border-bottom:1px solid #d1d5db;">10. Status Pasca Steril</th>
+          <th style="padding:10px; border-bottom:1px solid #d1d5db;">11. Catatan</th>
+        </tr>
+      </thead>
+      <tbody id="tbodyRekapMonitoringReuse">
+        <tr>
+          <td colspan="14" style="padding:14px; text-align:center; color:#6b7280;">Belum ada data Monitoring Reuse ditampilkan.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<button class="logout" id="tutupLaporan" type="button">Kembali ke Menu Utama</button>
+
     </div>
     <!-- ==================== MENU PENDUKUNG: MONITORING & UJI MUTU ==================== -->
     <div id="isiUjiMutu" style="display:none;">
@@ -9042,6 +9089,185 @@ function evaluasiStatusReuse() {
   if (!statusSelect || !bridgeBox) return;
   bridgeBox.style.display = (statusSelect.value === "Tidak Layak") ? "flex" : "none";
 }
+/* ===== STEP 2: RENDER TABEL REKAPAN MONITORING REUSE ===== */
+function formatSiklusWarnaReuse(docData) {
+  const siklus = (docData?.siklusReuse || "").toString().trim();
+  const warna = (docData?.warnaReuse || "").toString().trim();
+  if (siklus && warna) return `${siklus} — ${warna}`;
+  if (siklus) return siklus;
+  if (warna) return warna;
+  return "-";
+}
+
+function formatStatusPascaSterilReuse(docData) {
+  const raw = (docData?.statusKartu || docData?.kondisi || "").toString().trim();
+  if (!raw) return "-";
+  if (raw === "Sesuai / Normal") return "Layak";
+  if (raw === "Tidak Sesuai / Bermasalah") return "Tidak Layak";
+  return raw;
+}
+
+function escapeHtmlReuse(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+async function renderTabelRekapMonitoringReuse() {
+  const boxEl = document.getElementById("rekapMonitoringReuseBox");
+  const tbodyEl = document.getElementById("tbodyRekapMonitoringReuse");
+  const periodeEl = document.getElementById("periodeLaporan");
+  const jenisEl = document.getElementById("jenisRekapanSelect");
+  const labelPeriodeEl = document.getElementById("rekapReusePeriodeLabel");
+  const totalEl = document.getElementById("reuseStatTotal");
+  const layakEl = document.getElementById("reuseStatLayak");
+  const tidakLayakEl = document.getElementById("reuseStatTidakLayak");
+
+  if (!boxEl || !tbodyEl) return;
+
+  const jenisTerpilih = jenisEl?.value || "";
+  if (jenisTerpilih !== "monitoring") {
+    boxEl.style.display = "none";
+    return;
+  }
+
+  boxEl.style.display = "block";
+  const periodeVal = (periodeEl?.value || "").trim();
+  if (labelPeriodeEl) {
+    labelPeriodeEl.textContent = periodeVal
+      ? `Periode: ${periodeVal} • Sumber: koleksi monitoringReuse`
+      : "Semua periode • Sumber: koleksi monitoringReuse";
+  }
+
+  tbodyEl.innerHTML = `
+    <tr>
+      <td colspan="14" style="padding:14px; text-align:center; color:#6b7280;">Memuat data Monitoring Reuse...</td>
+    </tr>
+  `;
+
+  try {
+    if (!firebaseDb) {
+      tbodyEl.innerHTML = `
+        <tr>
+          <td colspan="14" style="padding:14px; text-align:center; color:#dc2626;">Koneksi database Firestore belum siap.</td>
+        </tr>
+      `;
+      return;
+    }
+
+    const snap = await getDocs(collection(firebaseDb, "monitoringReuse"));
+    const rows = [];
+    snap.forEach((docSnap) => {
+      rows.push({ id: docSnap.id, ...docSnap.data() });
+    });
+
+    const filtered = rows.filter((item) => {
+      if (!periodeVal) return true;
+      const tgl = (item.tanggal || "").toString();
+      return tgl.startsWith(periodeVal) || tgl.includes(periodeVal);
+    });
+
+    filtered.sort((a, b) => {
+      const aMs = Number(a.createdAtMs || 0);
+      const bMs = Number(b.createdAtMs || 0);
+      if (aMs !== bMs) return bMs - aMs;
+      return String(b.tanggal || "").localeCompare(String(a.tanggal || ""));
+    });
+
+    let countLayak = 0;
+    let countTidakLayak = 0;
+
+    if (filtered.length === 0) {
+      if (totalEl) totalEl.textContent = "Total: 0";
+      if (layakEl) layakEl.textContent = "Layak: 0";
+      if (tidakLayakEl) tidakLayakEl.textContent = "Tidak Layak: 0";
+      tbodyEl.innerHTML = `
+        <tr>
+          <td colspan="14" style="padding:14px; text-align:center; color:#6b7280;">Belum ada data Monitoring Reuse pada periode ini.</td>
+        </tr>
+      `;
+      return;
+    }
+
+    tbodyEl.innerHTML = filtered.map((item, idx) => {
+      const statusNorm = formatStatusPascaSterilReuse(item);
+      if (statusNorm === "Layak") countLayak += 1;
+      else if (statusNorm === "Tidak Layak") countTidakLayak += 1;
+
+      const namaAlat = item.namaAlat || (Array.isArray(item.daftarAlat) ? item.daftarAlat.join(", ") : "") || "-";
+      const ruang = item.ruang || "-";
+      const tglJam = [item.tanggal, item.jam].filter(Boolean).join(" ") || "-";
+      const petugas = item.petugas || "-";
+      const setujuDokter = item.persetujuanDokter || "-";
+      const fisikAlat = item.kelayakanFisik || "-";
+      const ujiVisual = item.ujiVisual || "-";
+      const ujiFungsi = item.ujiFungsi || "-";
+      const siklusWarna = formatSiklusWarnaReuse(item);
+      const kodeKemasan = item.kodeKemasan || "-";
+      const lotSiklus = item.siklusLot || "-";
+      const catatan = item.catatan || "-";
+
+      const badgeStyle = statusNorm === "Layak"
+        ? "background:#dcfce7; color:#166534; padding:3px 8px; border-radius:999px; font-weight:700; display:inline-block;"
+        : statusNorm === "Tidak Layak"
+          ? "background:#fee2e2; color:#991b1b; padding:3px 8px; border-radius:999px; font-weight:700; display:inline-block;"
+          : "background:#f3f4f6; color:#374151; padding:3px 8px; border-radius:999px; font-weight:700; display:inline-block;";
+
+      return `
+        <tr>
+          <td style="padding:9px 10px; border-bottom:1px solid #e5e7eb;">${idx + 1}</td>
+          <td style="padding:9px 10px; border-bottom:1px solid #e5e7eb; white-space:nowrap;">${escapeHtmlReuse(tglJam)}</td>
+          <td style="padding:9px 10px; border-bottom:1px solid #e5e7eb;">${escapeHtmlReuse(petugas)}</td>
+          <td style="padding:9px 10px; border-bottom:1px solid #e5e7eb; font-weight:600;">${escapeHtmlReuse(namaAlat)}</td>
+          <td style="padding:9px 10px; border-bottom:1px solid #e5e7eb;">${escapeHtmlReuse(ruang)}</td>
+          <td style="padding:9px 10px; border-bottom:1px solid #e5e7eb;">${escapeHtmlReuse(setujuDokter)}</td>
+          <td style="padding:9px 10px; border-bottom:1px solid #e5e7eb;">${escapeHtmlReuse(fisikAlat)}</td>
+          <td style="padding:9px 10px; border-bottom:1px solid #e5e7eb;">${escapeHtmlReuse(ujiVisual)}</td>
+          <td style="padding:9px 10px; border-bottom:1px solid #e5e7eb;">${escapeHtmlReuse(ujiFungsi)}</td>
+          <td style="padding:9px 10px; border-bottom:1px solid #e5e7eb; white-space:nowrap;">${escapeHtmlReuse(siklusWarna)}</td>
+          <td style="padding:9px 10px; border-bottom:1px solid #e5e7eb;">${escapeHtmlReuse(kodeKemasan)}</td>
+          <td style="padding:9px 10px; border-bottom:1px solid #e5e7eb;">${escapeHtmlReuse(lotSiklus)}</td>
+          <td style="padding:9px 10px; border-bottom:1px solid #e5e7eb; white-space:nowrap;"><span style="${badgeStyle}">${escapeHtmlReuse(statusNorm)}</span></td>
+          <td style="padding:9px 10px; border-bottom:1px solid #e5e7eb;">${escapeHtmlReuse(catatan)}</td>
+        </tr>
+      `;
+    }).join("");
+
+    if (totalEl) totalEl.textContent = `Total: ${filtered.length}`;
+    if (layakEl) layakEl.textContent = `Layak: ${countLayak}`;
+    if (tidakLayakEl) tidakLayakEl.textContent = `Tidak Layak: ${countTidakLayak}`;
+  } catch (err) {
+    console.error("Gagal render tabel Monitoring Reuse:", err);
+    tbodyEl.innerHTML = `
+      <tr>
+        <td colspan="14" style="padding:14px; text-align:center; color:#dc2626;">Gagal memuat data Monitoring Reuse.</td>
+      </tr>
+    `;
+  }
+}
+
+document.addEventListener("click", (e) => {
+  if (e.target.closest("#btnTampilkanRekap")) {
+    setTimeout(() => {
+      renderTabelRekapMonitoringReuse();
+    }, 150);
+  }
+  if (e.target.closest("#tutupLaporan")) {
+    const boxEl = document.getElementById("rekapMonitoringReuseBox");
+    if (boxEl) boxEl.style.display = "none";
+  }
+});
+
+document.addEventListener("change", (e) => {
+  if (e.target.id === "jenisRekapanSelect") {
+    const boxEl = document.getElementById("rekapMonitoringReuseBox");
+    if (boxEl && e.target.value !== "monitoring") {
+      boxEl.style.display = "none";
+    }
+  }
+});
 
  
 </script>
