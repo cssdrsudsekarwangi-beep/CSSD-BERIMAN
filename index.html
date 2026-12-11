@@ -2224,6 +2224,12 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
       <label for="monCatatanUmum" id="labelMonCatatan">11. Catatan</label>
       <textarea id="monCatatanUmum" rows="3" placeholder="Keterangan tambahan (opsional)"></textarea>
     </div>
+    <!-- 12. Verifikasi & Hasil Tindak Lanjut (muncul saat Tidak Layak, opsional saat awal) -->
+<div class="field-ui" id="wrapMonVerifikasi" style="display:none;margin-top:12px;margin-bottom:0;">
+  <label for="monVerifikasiTindakLanjut">12. Verifikasi &amp; Hasil Tindak Lanjut <span style="font-weight:400;color:#64748b;">(Opsional saat awal, bisa di-update)</span></label>
+  <textarea id="monVerifikasiTindakLanjut" rows="2" placeholder="Contoh: Menunggu respon unit / Ditarik dari penggunaan / Selesai diperbaiki &amp; lolos uji ulang"></textarea>
+</div>
+
 
     <button class="primary" id="simpanReuse" type="button">Simpan Monitoring Reuse</button>
     <div id="pesanReuse" style="margin-top:10px;color:#0f766e;font-weight:700;"></div>
@@ -2442,11 +2448,13 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
           <th style="padding:10px; border-bottom:1px solid #d1d5db;">9. LOT &amp; Siklus LOT</th>
           <th style="padding:10px; border-bottom:1px solid #d1d5db;">10. Status Pasca Steril</th>
           <th style="padding:10px; border-bottom:1px solid #d1d5db;">11. Catatan Tindak Lanjut</th>
+          <th style="padding:10px; border-bottom:1px solid #d1d5db; text-align:left;">12. Verifikasi & Hasil Tindak Lanjut</th>
+
         </tr>
       </thead>
       <tbody id="tbodyRekapMonitoringReuse">
         <tr>
-          <td colspan="14" style="padding:14px; text-align:center; color:#6b7280;">Belum ada data Monitoring Reuse ditampilkan.</td>
+          <td colspan="15" style="padding:14px; text-align:center; color:#6b7280;">Belum ada data Monitoring Reuse ditampilkan.</td>
         </tr>
       </tbody>
     </table>
@@ -4125,6 +4133,7 @@ function attachRealtimeListeners(){
         ruang: x.ruang || "-",
         kondisi: x.kondisi || "-",
         catatan: x.catatan || "",
+        verifikasiTindakLanjut: x.verifikasiTindakLanjut || x.hasilTindakLanjut || "",
         createdAtMs: Number(x.createdAtMs || extractMs(x.createdAt) || 0)
       };
     }).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
@@ -6252,6 +6261,7 @@ window.evaluasiAturanMutu = function(){
 window.evaluasiMonitoringCssd = function(){
   const jenis = document.getElementById("monJenisSelect")?.value || "";
   const status = document.getElementById("monStatusSelect")?.value || "Sesuai / Normal";
+  const wrapVerif = document.getElementById("wrapMonVerifikasi");
   const lblSiklus = document.getElementById("labelMonSiklusLot");
   const lblCat = document.getElementById("labelMonCatatan");
   const bridge = document.getElementById("bridgeMonKeMutu");
@@ -6261,13 +6271,15 @@ window.evaluasiMonitoringCssd = function(){
       ? "Nomor Siklus / Lot (Disarankan/Wajib untuk Mesin/Proses) *"
       : "Nomor Siklus / Lot (Opsional)";
   }
-  const tidakSesuai = status === "Tidak Sesuai / Bermasalah";
+  const tidakSesuai = status === "Tidak Layak" || status === "Tidak Sesuai / Bermasalah";
   if(lblCat){
     lblCat.textContent = tidakSesuai
       ? "Catatan / Tindakan Awal (WAJIB diisi saat Tidak Sesuai) *"
       : "Catatan / Tindakan Awal (Opsional)";
   }
   if(bridge) bridge.style.display = tidakSesuai ? "block" : "none";
+  if(wrapVerif) wrapVerif.style.display = tidakSesuai ? "block" : "none";
+
 };
 
 function bukaFormMutuDenganPrefill(prefill){
@@ -8306,6 +8318,8 @@ document.getElementById("simpanReuse").onclick = async () => {
     statusKartu: statusKondisi,
     kondisi: statusKondisi,
     catatan,
+    verifikasiTindakLanjut: (document.getElementById("monVerifikasiTindakLanjut")?.value || "").trim(),
+
     createdAtMs: nowMs
   };
 
@@ -8328,6 +8342,9 @@ document.getElementById("simpanReuse").onclick = async () => {
   if(siklusLotEl) siklusLotEl.value = "";
   if(statusEl) statusEl.value = "Layak";
   if(catEl) catEl.value = "";
+  const verifEl = document.getElementById("monVerifikasiTindakLanjut");
+if(verifEl) verifEl.value = "";
+
 
   if(typeof updateReuseBadgePreview === "function") updateReuseBadgePreview();
   if(typeof evaluasiStatusReuse === "function") evaluasiStatusReuse();
@@ -9151,7 +9168,7 @@ async function renderTabelRekapMonitoringReuse() {
 
   tbodyEl.innerHTML = `
     <tr>
-      <td colspan="14" style="padding:14px; text-align:center; color:#6b7280;">Memuat data Monitoring Reuse...</td>
+      <td colspan="15" style="padding:14px; text-align:center; color:#6b7280;">Memuat data Monitoring Reuse...</td>
     </tr>
   `;
     try {
@@ -9159,7 +9176,7 @@ async function renderTabelRekapMonitoringReuse() {
       if (!fs || !fs.db || !fs.getDocs || !fs.collection) {
         tbodyEl.innerHTML = `
           <tr>
-            <td colspan="14" style="padding:14px; text-align:center; color:#dc2626;">Koneksi database Firestore belum siap.</td>
+            <td colspan="15" style="padding:14px; text-align:center; color:#dc2626;">Koneksi database Firestore belum siap.</td>
           </tr>
         `;
         return;
@@ -9212,7 +9229,7 @@ const filtered = rows.filter((item) => cocokPeriodeReuse(item.tanggal, periodeVa
       if (tidakLayakEl) tidakLayakEl.textContent = "Tidak Layak: 0";
       tbodyEl.innerHTML = `
         <tr>
-          <td colspan="14" style="padding:14px; text-align:center; color:#6b7280;">Belum ada data Monitoring Reuse pada periode ini.</td>
+          <td colspan="15" style="padding:14px; text-align:center; color:#6b7280;">Belum ada data Monitoring Reuse pada periode ini.</td>
         </tr>
       `;
       return;
@@ -9235,6 +9252,7 @@ const filtered = rows.filter((item) => cocokPeriodeReuse(item.tanggal, periodeVa
       const kodeKemasan = item.kodeKemasan || "-";
       const lotSiklus = item.siklusLot || "-";
       const catatan = item.catatan || "-";
+      const verifikasiTindakLanjut = item.verifikasiTindakLanjut || item.hasilTindakLanjut || "-";
 
       const badgeStyle = statusNorm === "Layak"
         ? "background:#dcfce7; color:#166534; padding:3px 8px; border-radius:999px; font-weight:700; display:inline-block;"
@@ -9258,6 +9276,8 @@ const filtered = rows.filter((item) => cocokPeriodeReuse(item.tanggal, periodeVa
           <td style="padding:9px 10px; border-bottom:1px solid #e5e7eb;">${escapeHtmlReuse(lotSiklus)}</td>
           <td style="padding:9px 10px; border-bottom:1px solid #e5e7eb; white-space:nowrap;"><span style="${badgeStyle}">${escapeHtmlReuse(statusNorm)}</span></td>
           <td style="padding:9px 10px; border-bottom:1px solid #e5e7eb;">${escapeHtmlReuse(catatan)}</td>
+          <td style="padding:9px 10px; border-bottom:1px solid #e5e7eb; text-align:left;">${escapeHtmlReuse(verifikasiTindakLanjut)}</td>
+
         </tr>
       `;
     }).join("");
@@ -9270,7 +9290,7 @@ const filtered = rows.filter((item) => cocokPeriodeReuse(item.tanggal, periodeVa
       const errMsg = escapeHtmlReuse(err?.code || err?.message || "Unknown error");
       tbodyEl.innerHTML = `
         <tr>
-          <td colspan="14" style="padding:14px; text-align:center; color:#dc2626;">Gagal memuat data Monitoring Reuse (${errMsg}).</td>
+          <td colspan="15" style="padding:14px; text-align:center; color:#dc2626;">Gagal memuat data Monitoring Reuse (${errMsg}).</td>
         </tr>
       `;
     }
