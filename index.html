@@ -5801,21 +5801,23 @@ window.konfirmasiKembaliCssd = async function(reqId){
   }
 };
 window.editCatatanRiwayatKotor = async function(rowId, catatanLama = "") {
-  const inputBaru = prompt("Edit catatan / update pengembalian instrumen:", catatanLama || "");
+  const listRiwayat = Array.isArray(state?.pengembalianKotor) ? state.pengembalianKotor : [];
+  const target = listRiwayat.find(item => String(item.id || item.docId || "") === String(rowId || ""));
+  const nilaiAwal = String(target?.selisih ?? catatanLama ?? "");
+  const inputBaru = prompt("Edit catatan / update pengembalian instrumen:", nilaiAwal);
   if (inputBaru === null) return;
   const catatanTrim = String(inputBaru).trim();
 
-  const listRiwayat = Array.isArray(state?.pengembalianKotor) ? state.pengembalianKotor : [];
-  const target = listRiwayat.find(item => String(item.id || item.docId || "") === String(rowId));
-
   const sudahSelesai = /(sudah\s*(dikembalikan|dilengkapi|selesai|lunas)|tuntas|lengkap)/i.test(catatanTrim);
-  const statusBaru = (sudahSelesai && Number(target?.sisaTotal || 0) === 0)
+  const statusBaru = (sudahSelesai && Number(target?.sisaTotal || 0) <= 0)
     ? "Lengkap"
     : (catatanTrim ? "Parsial / Belum Lengkap" : (target?.tipePenerimaan || "Lengkap"));
+  const pernahParsialFlag = Boolean(target?.pernahParsial || catatanTrim || statusBaru === "Parsial / Belum Lengkap");
 
   if (target) {
     target.selisih = catatanTrim;
     target.tipePenerimaan = statusBaru;
+    target.pernahParsial = pernahParsialFlag;
   }
 
   try {
@@ -5823,7 +5825,8 @@ window.editCatatanRiwayatKotor = async function(rowId, catatanLama = "") {
     if (docId && typeof firebaseDb !== "undefined" && typeof doc === "function" && typeof updateDoc === "function") {
       await updateDoc(doc(firebaseDb, "pengembalian_kotor", docId), {
         selisih: catatanTrim,
-        tipePenerimaan: statusBaru
+        tipePenerimaan: statusBaru,
+        pernahParsial: pernahParsialFlag
       });
     }
   } catch (err) {
@@ -5833,6 +5836,7 @@ window.editCatatanRiwayatKotor = async function(rowId, catatanLama = "") {
   if (typeof renderRekap === "function") renderRekap();
   else if (typeof renderAll === "function") renderAll();
 };
+
 
 /* ===== PROSES STERILISASI ALAT ===== */
 function getTotalItemTerisiSteril(){
@@ -7164,15 +7168,18 @@ const detailUnitParsial = new Map();
       }
       const catatanRow = String(r.selisih || "").trim();
     const sudahTuntasRow = /(sudah\s*(dikembalikan|dilengkapi|selesai|lunas)|tuntas|lengkap)/i.test(catatanRow);
-    const isParsialRow = Number(r.sisaTotal || 0) > 0 || Boolean(catatanRow && !sudahTuntasRow);
-    if (isParsialRow) {
+        const isParsialRow = Number(r.sisaTotal || 0) > 0 || Boolean(catatanRow && !sudahTuntasRow);
+    const pernahParsialRow = Boolean(r.pernahParsial) || isParsialRow;
+    if (pernahParsialRow) {
       perUnitParsial.set(unitNorm, (perUnitParsial.get(unitNorm) || 0) + 1);
       const catatanList = detailUnitParsial.get(unitNorm) || [];
       const infoItem = r.ringkasanAlat || r.namaAlat || "Set/Instrumen";
+      const statusSingkat = isParsialRow ? "Belum Lengkap" : "Sudah Lengkap";
       const ketSingkat = catatanRow || `Sisa ${Number(r.sisaTotal || 0)}`;
-      catatanList.push(`${infoItem} (${ketSingkat})`);
+      catatanList.push(`${infoItem} [${statusSingkat}] (${ketSingkat})`);
       detailUnitParsial.set(unitNorm, catatanList);
-      }
+    }
+
     });
     const sortedUnit = Array.from(perUnit.entries()).sort((a, b) => b[1] - a[1]);
     const sortedItem = Array.from(perItem.entries()).sort((a, b) => b[1] - a[1]).slice(0, 12);
@@ -7222,11 +7229,17 @@ const detailUnitParsial = new Map();
       <strong>${r.unit}</strong> — ${r.ringkasanAlat || r.namaAlat}
       <div class="muted-ui tabular-nums">${r.tanggal} ${r.jam} • Pengirim: ${r.pengirim || "-"} • CSSD: ${r.petugasCssd || "-"}</div>
       ${r.selisih ? `<div style="color:#b91c1c;font-size:12px;">Selisih: ${r.selisih}</div>` : ""}
-          ${statusBadge === "Parsial / Belum Lengkap"
-        ? `<button type="button" class="btn-ui" style="padding:3px 8px;font-size:11px;margin-top:4px;" onclick="window.editCatatanRiwayatKotor('${r.id || r.docId || ""}', ${JSON.stringify(String(r.selisih || ""))})">Edit Catatan</button>`
+            ${statusBadge === "Parsial / Belum Lengkap"
+        ? `<button type="button" class="btn-ui" data-kotor-id="${String(r.id || r.docId || "").replace(/"/g, "&quot;")}" style="padding:3px 8px;font-size:11px;margin-top:4px;position:relative;z-index:2;" onclick="window.editCatatanRiwayatKotor(this.dataset.kotorId)">Edit Catatan</button>`
         : ""}
-     </div>
-    <span class="rekap-item-badge">${statusBadge}</span>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+      <span class="rekap-item-badge">${statusBadge}</span>
+      ${(r.pernahParsial || statusBadge === "Parsial / Belum Lengkap") && statusBadge === "Lengkap"
+        ? `<span class="rekap-item-badge" style="background:#fef3c7;color:#92400e;font-size:11px;">Pernah Parsial</span>`
+        : ""}
+    </div>
+
   </div>
   `;
 
