@@ -8981,6 +8981,13 @@ document.addEventListener("click", (e) => {
             </div>`;
           }).join("")
         : `<span style="color:#94a3b8;">-</span>`;
+                        const verifUmTeks = String(item.verifikasiTindakLanjut || "").trim();
+                  const docKeyUm = String(item._docId || item.id || "").replace(/'/g, "\\'");
+                  const verifUmEsc = verifUmTeks.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\n/g, " ");
+                  const btnEditVerifUm = (isTidakSesuai && docKeyUm)
+                    ? `<button type="button" class="no-print" onclick="editVerifikasiUjiMutu('${docKeyUm}', '${verifUmEsc}')" style="margin-top:4px;display:inline-block;padding:2px 7px;font-size:11px;border:1px solid #cbd5e1;border-radius:6px;background:#fefce8;color:#854d0e;cursor:pointer;">✏️ Edit</button>`
+                    : "";
+
  
       return `
         <tr>
@@ -9006,6 +9013,10 @@ document.addEventListener("click", (e) => {
           </td>
           <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;min-width:210px;font-size:11px;line-height:1.35;vertical-align:top;">
             ${riwayatHtml}
+            </td>
+            <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;min-width:160px;vertical-align:top;">
+            <div>${verifUmTeks || (isTidakSesuai ? '<span style="color:#b45309;">Menunggu verifikasi</span>' : '<span style="color:#94a3b8;">-</span>')}</div>
+            ${btnEditVerifUm}
           </td>
         </tr>
       `;
@@ -9027,6 +9038,8 @@ document.addEventListener("click", (e) => {
                 <th style="padding:7px 8px;white-space:nowrap;">Petugas</th>
                 <th style="padding:7px 8px;white-space:nowrap;">Catatan</th>
                 <th style="padding:7px 8px;white-space:nowrap;">Riwayat Tindak Lanjut</th>
+               <th style="padding:7px 8px;white-space:nowrap;">Verifikasi &amp; Hasil Tindak Lanjut</th>
+
               </tr>
             </thead>
             <tbody>${rowsHtml}</tbody>
@@ -9049,6 +9062,28 @@ document.addEventListener("click", (e) => {
   function renderRekapUjiMutu(){
     if (wrapRekap) wrapRekap.innerHTML = "";
   }
+        window.editVerifikasiUjiMutu = async function(docKey, nilaiLama) {
+          const baru = prompt("Masukkan Verifikasi & Hasil Tindak Lanjut:", nilaiLama || "");
+          if (baru === null) return;
+          const teksBaru = baru.trim();
+          const list = window._dataUjiMutuGlobal || ambilLokalUm();
+          const idx = list.findIndex(x => x._docId === docKey || x.id === docKey);
+          if (idx !== -1) {
+            list[idx].verifikasiTindakLanjut = teksBaru;
+            simpanLokalUm(list);
+          }
+          const fs = window._cssdFs;
+          if (fs && fs.db && fs.setDoc && fs.doc && docKey) {
+            try {
+              await fs.setDoc(fs.doc(fs.db, KOLEKSI_UM_FS, docKey), {
+                verifikasiTindakLanjut: teksBaru
+              }, { merge: true });
+            } catch (err) {
+              console.error("Gagal simpan verifikasi Uji Mutu:", err);
+            }
+          }
+          if (typeof window.renderLaporanRekap === "function") window.renderLaporanRekap();
+        };
 
   
   // Sinkronisasi filter tambahan & diagram pada menu Laporan & Rekap
