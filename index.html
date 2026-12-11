@@ -3782,25 +3782,35 @@ function extractMs(val){
   return 0;
 }
 
-/* ===== NORMALISASI ITEM PERMINTAAN (DUKUNGAN PARSIAL & SELISIH) ===== */
-function normalisasiItemPermintaan(item){
-  const jumlahDiminta = Number(item.jumlahDiminta || 0);
-  const targetKembali = Number(item.jumlahDikonfirmasi ?? jumlahDiminta ?? 0);
-  const jumlahSudahKembali = Math.max(0, Math.min(targetKembali, Number(item.jumlahSudahKembali ?? 0)));
-  const sisaBelumKembali = Math.max(0, targetKembali - jumlahSudahKembali);
-  const selisihCatatan = String(item.selisihCatatan || "").trim();
-  const kekuranganAktif = Boolean(item.kekuranganAktif ?? Boolean(selisihCatatan));
-  return {
-    ...item,
-    isBhp: Boolean(item.isBhp ?? isItemBhpTidakKembali(item.namaAlat)),
-    jumlahDiminta,
-    jumlahDikonfirmasi: targetKembali,
-    jumlahSudahKembali,
-    sisaBelumKembali,
-    selisihCatatan,
-    kekuranganAktif
-  };
-}
+    /* ===== NORMALISASI ITEM PERMINTAAN (DUKUNGAN PARSIAL & SELISIH) ===== */
+    function bersihkanCatatanSelisih(raw){
+      const bagian = String(raw || "")
+        .split(";")
+        .map(s => s.trim())
+        .filter(Boolean)
+        .filter(s => !/(sudah\s*selesai|sudah\s*kembali|kembali\s*lengkap|kembali\s*semua|^selesai$)/i.test(s));
+      return Array.from(new Set(bagian)).join("; ");
+    }
+
+    function normalisasiItemPermintaan(item){
+      const jumlahDiminta = Number(item.jumlahDiminta || 0);
+      const targetKembali = Number(item.jumlahDikonfirmasi ?? jumlahDiminta);
+      const jumlahSudahKembali = Math.max(0, Math.min(targetKembali, Number(item.jumlahSudahKembali || 0)));
+      const sisaBelumKembali = Math.max(0, targetKembali - jumlahSudahKembali);
+      const selisihCatatan = bersihkanCatatanSelisih(item.selisihCatatan);
+      const kekuranganAktif = Boolean(selisihCatatan) && Boolean(item.kekuranganAktif ?? true);
+      return {
+        ...item,
+        isBhp: Boolean(item.isBhp ?? isItemBhpTidakKembali(item.namaAlat)),
+        jumlahDiminta,
+        jumlahDikonfirmasi: targetKembali,
+        jumlahSudahKembali,
+        sisaBelumKembali,
+        selisihCatatan,
+        kekuranganAktif
+      };
+    }
+
 
 
 function isPermintaanHanyaBhp(req){
