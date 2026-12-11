@@ -5216,7 +5216,7 @@ window.tambahBarisPermintaan = function(){
   const row = document.createElement("div");
   row.className = "item-row-ui";
   row.innerHTML = `
-    <select class="req-alat" required>${getOptionsAlatSetHtml()}</select>
+    <select class="req-alat">${getOptionsAlatSetHtml()}</select>
     <input type="number" class="req-qty tabular-nums" min="1" value="1" required />
     <button type="button" class="btn-remove-row" title="Hapus baris" onclick="this.parentElement.remove()">✕</button>
   `;
@@ -5261,11 +5261,16 @@ window.submitPermintaanRuangan = async function(e){
     const alatSel = r.querySelector(".req-alat");
     const qtyInp = r.querySelector(".req-qty");
     const qtyVal = Number(qtyInp.value);
-    if(!alatSel.value){
-      setFieldValidationError(alatSel, "Pilih alat / set / BHP terlebih dahulu.");
-      alatSel.focus();
-      return;
-    }
+            if(!alatSel.value){
+          const adaManualTerisi = [...document.querySelectorAll("#reqManualContainer .req-manual-alat")].some(inp => inp.value.trim().length > 0);
+          if(!adaManualTerisi){
+            setFieldValidationError(alatSel, "Pilih alat / set / BHP atau isi alat manual.");
+            alatSel.focus();
+            return;
+          }
+          continue;
+        }
+
     if(!Number.isFinite(qtyVal) || qtyVal < 1){
       setFieldValidationError(qtyInp, "Jumlah minimal 1.");
       qtyInp.focus();
