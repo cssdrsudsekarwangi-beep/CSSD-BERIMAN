@@ -5802,14 +5802,17 @@ window.konfirmasiKembaliCssd = async function(reqId){
 };
 window.editCatatanRiwayatKotor = async function(rowId, catatanLama = "") {
   const listRiwayat = Array.isArray(state?.pengembalianKotor) ? state.pengembalianKotor : [];
-  const target = listRiwayat.find(item => String(item.id || item.docId || "") === String(rowId || ""));
+  const target = listRiwayat.find(item =>
+    String(item.id || item.docId || "") === String(rowId || "")
+  );
   const nilaiAwal = String(target?.selisih ?? catatanLama ?? "");
   const inputBaru = prompt("Edit catatan / update pengembalian instrumen:", nilaiAwal);
   if (inputBaru === null) return;
   const catatanTrim = String(inputBaru).trim();
 
-  const sudahSelesai = /(sudah\s*(dikembalikan|dilengkapi|selesai|lunas)|tuntas|lengkap)/i.test(catatanTrim);
-  const statusBaru = (sudahSelesai && Number(target?.sisaTotal || 0) <= 0)
+  const sudahSelesai = /(sudah\s*(di\s*)?(kembali|dikembalikan|dilengkapi|selesai|lunas)|tuntas|lengkap)/i.test(catatanTrim);
+  const sisaBaru = sudahSelesai ? 0 : Number(target?.sisaTotal || 0);
+  const statusBaru = (sudahSelesai && sisaBaru <= 0)
     ? "Lengkap"
     : (catatanTrim ? "Parsial / Belum Lengkap" : (target?.tipePenerimaan || "Lengkap"));
   const pernahParsialFlag = Boolean(target?.pernahParsial || catatanTrim || statusBaru === "Parsial / Belum Lengkap");
@@ -5818,6 +5821,7 @@ window.editCatatanRiwayatKotor = async function(rowId, catatanLama = "") {
     target.selisih = catatanTrim;
     target.tipePenerimaan = statusBaru;
     target.pernahParsial = pernahParsialFlag;
+    target.sisaTotal = sisaBaru;
   }
 
   try {
@@ -5826,7 +5830,8 @@ window.editCatatanRiwayatKotor = async function(rowId, catatanLama = "") {
       await updateDoc(doc(firebaseDb, "pengembalian_kotor", docId), {
         selisih: catatanTrim,
         tipePenerimaan: statusBaru,
-        pernahParsial: pernahParsialFlag
+        pernahParsial: pernahParsialFlag,
+        sisaTotal: sisaBaru
       });
     }
   } catch (err) {
@@ -5836,6 +5841,7 @@ window.editCatatanRiwayatKotor = async function(rowId, catatanLama = "") {
   if (typeof renderRekap === "function") renderRekap();
   else if (typeof renderAll === "function") renderAll();
 };
+
 
 
 /* ===== PROSES STERILISASI ALAT ===== */
@@ -7167,8 +7173,8 @@ const detailUnitParsial = new Map();
         if(nm && q > 0) perItem.set(nm, (perItem.get(nm) || 0) + q);
       }
       const catatanRow = String(r.selisih || "").trim();
-    const sudahTuntasRow = /(sudah\s*(dikembalikan|dilengkapi|selesai|lunas)|tuntas|lengkap)/i.test(catatanRow);
-        const isParsialRow = Number(r.sisaTotal || 0) > 0 || Boolean(catatanRow && !sudahTuntasRow);
+      const sudahTuntasRow = /(sudah\s*(?:di\s*)?(kembali|dikembalikan|dilengkapi|selesai|lunas)|tuntas|lengkap)/i.test(catatanRow);
+      const isParsialRow = Number(r.sisaTotal || 0) > 0 || Boolean(catatanRow && !sudahTuntasRow);
     const pernahParsialRow = Boolean(r.pernahParsial) || isParsialRow;
     if (pernahParsialRow) {
       perUnitParsial.set(unitNorm, (perUnitParsial.get(unitNorm) || 0) + 1);
@@ -7218,7 +7224,7 @@ const detailUnitParsial = new Map();
     retBulan.forEach(r => lastExportRows.push([r.id, r.tanggal, r.jam, r.unit, r.ringkasanAlat || r.namaAlat, r.jumlahKembali, r.sisaSesudah ?? 0, r.tipePenerimaan || "Lengkap", r.selisih || "", r.petugasPengirim || "", r.petugasCssd || ""]));
   const listHtml = renderPaginatedList("rekap_pengembalian", retBulan, r => {
   const catatanStr = String(r.selisih || "").trim();
-  const sudahDilengkapi = /(sudah\s*(dikembalikan|dilengkapi|selesai|lunas)|tuntas|lengkap)/i.test(catatanStr);
+  const sudahDilengkapi = /(sudah\s*(?:di\s*)?(kembali|dikembalikan|dilengkapi|selesai|lunas)|tuntas|lengkap)/i.test(catatanStr);
   const adaKekurangan = Boolean(catatanStr && !sudahDilengkapi);
   const statusBadge = (Number(r.sisaTotal || 0) > 0 || adaKekurangan)
     ? "Parsial / Belum Lengkap"
