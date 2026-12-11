@@ -5801,15 +5801,10 @@ window.konfirmasiKembaliCssd = async function(reqId){
   }
 };
 window.editCatatanRiwayatKotor = async function(rowId, catatanLama = "") {
-  const listRiwayat = Array.isArray(state?.pengembalianKotor) ? state.pengembalianKotor : [];
+  const listRiwayat = Array.isArray(state?.pengembalian) ? state.pengembalian : [];
   const target = listRiwayat.find(item =>
-    String(item.id || item.docId || "") === String(rowId || "")
+    String(item?.id || item?.docId || "") === String(rowId || "")
   );
-    if (!target) {
-    alert("Data tidak ditemukan! rowId: " + rowId + " | total data: " + listRiwayat.length);
-    return;
-  }
-
   const nilaiAwal = String(target?.selisih ?? catatanLama ?? "");
   const inputBaru = prompt("Edit catatan / update pengembalian instrumen:", nilaiAwal);
   if (inputBaru === null) return;
@@ -5843,11 +5838,9 @@ window.editCatatanRiwayatKotor = async function(rowId, catatanLama = "") {
     console.warn("Gagal update catatan riwayat kotor:", err);
   }
 
-  if (typeof renderRekap === "function") renderRekap();
+  if (typeof renderLaporanRekap === "function") renderLaporanRekap();
   else if (typeof renderAll === "function") renderAll();
 };
-
-
 
 /* ===== PROSES STERILISASI ALAT ===== */
 function getTotalItemTerisiSteril(){
