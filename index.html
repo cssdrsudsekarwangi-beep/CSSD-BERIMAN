@@ -1496,6 +1496,16 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
               </button>
             </div>
           </div>
+          <div class="field-ui" id="fieldReqManualGroup">
+            <label>Alat / Instrumen Non-Inventaris / Tulis Manual (Opsional)</label>
+            <div class="req-items-shell">
+              <div id="reqManualContainer" class="req-items-list"></div>
+              <button type="button" class="btn-add-row-full" onclick="tambahBarisPermintaanManual()">
+                <span>+</span>
+                <span>Tambah Baris Alat Manual</span>
+              </button>
+            </div>
+          </div>
 
           <div class="field-ui">
             <label for="reqCatatanInput">Catatan Permintaan (Opsional)</label>
@@ -5212,6 +5222,18 @@ window.tambahBarisPermintaan = function(){
   `;
   document.getElementById("reqItemsContainer").appendChild(row);
 };
+    window.tambahBarisPermintaanManual = function(){
+      const container = document.getElementById("reqManualContainer");
+      if(!container) return;
+      const row = document.createElement("div");
+      row.className = "item-row-ui";
+      row.innerHTML = `
+        <input type="text" class="req-manual-alat" placeholder="Contoh: Ambubag, Laringoskop, CPAP set, IUD..." />
+        <input type="number" class="req-manual-qty tabular-nums" min="1" value="1" />
+        <button type="button" class="btn-remove-row" title="Hapus baris" onclick="this.parentElement.remove()">×</button>
+      `;
+      container.appendChild(row);
+    };
 
 window.submitPermintaanRuangan = async function(e){
   e.preventDefault();
@@ -5250,6 +5272,31 @@ window.submitPermintaanRuangan = async function(e){
       return;
     }
   }
+      const manualRows = [...document.querySelectorAll("#reqManualContainer .item-row-ui")];
+      const manualItems = [];
+      for (const r of manualRows) {
+        const alatInp = r.querySelector(".req-manual-alat");
+        const qtyInp = r.querySelector(".req-manual-qty");
+        const namaManual = (alatInp?.value || "").trim();
+        const qtyVal = Number(qtyInp?.value || 0);
+        if(!namaManual) continue;
+        if(!Number.isFinite(qtyVal) || qtyVal < 1){
+          setFieldValidationError(qtyInp, "Jumlah minimal 1.");
+          qtyInp.focus();
+          return;
+        }
+        const jumlahDiminta = Math.floor(qtyVal);
+        manualItems.push({
+          namaAlat: namaManual,
+          isBhp: typeof isItemBhpTidakKembali === "function" ? Boolean(isItemBhpTidakKembali(namaManual)) : false,
+          jumlahDiminta,
+          jumlahDikonfirmasi: jumlahDiminta,
+          jumlahSudahKembali: 0,
+          sisaBelumKembali: jumlahDiminta,
+          selisihCatatan: "",
+          kekuranganAktif: false
+        });
+      }
 
   const items = rows.map(r => {
     const namaAlat = r.querySelector(".req-alat").value;
@@ -5265,7 +5312,7 @@ window.submitPermintaanRuangan = async function(e){
       kekuranganAktif: false
     };
   }).filter(i => i.namaAlat && i.jumlahDiminta > 0);
-
+      items.push(...manualItems);
   if(!items.length){
     const firstAlat = document.querySelector("#reqItemsContainer .req-alat");
     if(firstAlat){
@@ -5318,7 +5365,11 @@ window.submitPermintaanRuangan = async function(e){
   setLocalDatetime("reqWaktuInput");
   document.getElementById("reqItemsContainer").innerHTML = "";
   tambahBarisPermintaan();
-
+      const manualCont = document.getElementById("reqManualContainer");
+      if(manualCont){
+        manualCont.innerHTML = "";
+        tambahBarisPermintaanManual();
+      }
   tutupPanelRuangan();
   document.getElementById("panelR_Status").style.display = "block";
   document.getElementById("cardR_Status")?.classList.add("is-selected");
