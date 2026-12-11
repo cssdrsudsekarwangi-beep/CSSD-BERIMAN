@@ -5721,39 +5721,28 @@ window.konfirmasiKembaliCssd = async function(reqId){
     return;
   }
 
-        const updatedItems = (req.items || []).map(i => {
+         const updatedItems = (req.items || []).map(i => {
         const it = normalisasiItemPermintaan(i);
         if(it.isBhp) return it;
         const tambahKembali = kembaliPerNamaMap.get(it.namaAlat) || 0;
         const baruSudahKembali = Math.min(it.jumlahDikonfirmasi, it.jumlahSudahKembali + tambahKembali);
         const baruSisa = Math.max(0, it.jumlahDikonfirmasi - baruSudahKembali);
-        const selisihTanpaSalahKetikSet = bersihkanCatatanSelisih(
-          String(selisihText || "").replace(/\bset(?:\s+[a-z0-9_-]+){0,3}\s+kurang\s+\d+\b/gi, "")
-        );
-        const gabunganSelisih = bersihkanCatatanSelisih(
-          [it.selisihCatatan, selisihTanpaSalahKetikSet].filter(Boolean).join("; ")
-        );
-        const catatanSelisihBaru = baruSisa === 0 && !selisihTanpaSalahKetikSet ? "" : gabunganSelisih;
-        const kekuranganAktifBaru = Boolean(catatanSelisihBaru);
         return {
           ...it,
           jumlahSudahKembali: baruSudahKembali,
           sisaBelumKembali: baruSisa,
-          selisihCatatan: catatanSelisihBaru,
-          kekuranganAktif: kekuranganAktifBaru
+          selisihCatatan: selisihText || it.selisihCatatan || "",
+          kekuranganAktif: false
         };
       });
 
-      const sisaTotalSetelah = updatedItems
+           const sisaTotalSetelah = updatedItems
         .filter(x => !x.isBhp)
         .reduce((acc, x) => acc + Number(x.sisaBelumKembali || 0), 0);
-      const adaSelisihAktifSetelah = updatedItems
-        .filter(x => !x.isBhp)
-        .some(x => Boolean(x.kekuranganAktif && x.selisihCatatan));
 
-      const tuntasLengkap = sisaTotalSetelah === 0 && !adaSelisihAktifSetelah;
+      const tuntasLengkap = sisaTotalSetelah === 0;
       const tipePenerimaan = tuntasLengkap ? "Lengkap" : "Parsial / Belum Lengkap";
-
+ 
   const nowMs = Date.now();
   const jamSekarang = nowJamWib();
   const tglSekarang = todayISO();
