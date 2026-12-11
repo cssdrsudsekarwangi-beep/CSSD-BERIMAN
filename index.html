@@ -7134,6 +7134,7 @@ window.renderLaporanRekap = function(){
         </div>
         <div class="muted-ui">Penanggung Jawab: <strong>${pj}</strong></div>
       </div>
+    
       ${renderChartContainerHtml(chartTitle, chartType)}
       ${renderChartContainerHtml(`Permintaan per Item Instrumen (${periodeLabel})`, chartType, "rekapPermintaanItemCanvas", "rekapPermintaanItemLegend")}
       <div class="rekap-chart-card">
@@ -7144,6 +7145,9 @@ window.renderLaporanRekap = function(){
   }else if(jenis === "pengembalian"){
     const perUnit = new Map();
     const perItem = new Map();
+    const perUnitParsial = new Map();
+const detailUnitParsial = new Map();
+
     retBulan.forEach(r => {
       const unitNorm = normNamaRuanganRekap(r.unit);
       perUnit.set(unitNorm, (perUnit.get(unitNorm) || 0) + 1);
@@ -7158,10 +7162,36 @@ window.renderLaporanRekap = function(){
         const q = Number(r.jumlahKembali || 0);
         if(nm && q > 0) perItem.set(nm, (perItem.get(nm) || 0) + q);
       }
+      const catatanRow = String(r.selisih || "").trim();
+    const sudahTuntasRow = /(sudah\s*(dikembalikan|dilengkapi|selesai|lunas)|tuntas|lengkap)/i.test(catatanRow);
+    const isParsialRow = Number(r.sisaTotal || 0) > 0 || Boolean(catatanRow && !sudahTuntasRow);
+    if (isParsialRow) {
+      perUnitParsial.set(unitNorm, (perUnitParsial.get(unitNorm) || 0) + 1);
+      const catatanList = detailUnitParsial.get(unitNorm) || [];
+      const infoItem = r.ringkasanAlat || r.namaAlat || "Set/Instrumen";
+      const ketSingkat = catatanRow || `Sisa ${Number(r.sisaTotal || 0)}`;
+      catatanList.push(`${infoItem} (${ketSingkat})`);
+      detailUnitParsial.set(unitNorm, catatanList);
+      }
     });
     const sortedUnit = Array.from(perUnit.entries()).sort((a, b) => b[1] - a[1]);
     const sortedItem = Array.from(perItem.entries()).sort((a, b) => b[1] - a[1]).slice(0, 12);
-
+       const sortedUnitParsial = Array.from(perUnitParsial.entries()).sort((a, b) => b[1] - a[1]);
+    const rekapParsialBulananHtml = sortedUnitParsial.length
+      ? sortedUnitParsial.map(([namaRuang, jmlKali]) => {
+          const ringkasKet = (detailUnitParsial.get(namaRuang) || []).slice(0, 3).join("; ");
+          return `
+            <div class="rekap-kassa-row" style="align-items:flex-start;">
+              <div>
+                <strong>${namaRuang}</strong>
+                <div class="muted-ui" style="font-size:12px;">${ringkasKet || "Pengembalian parsial / kurang instrumen"}</div>
+              </div>
+              <span class="rekap-item-badge tabular-nums">${jmlKali}x parsial/kurang</span>
+            </div>
+          `;
+        }).join("")
+      : `<div class="muted-ui" style="padding:8px 0;">Tidak ada pengembalian parsial / kurang pada ${periodeLabel}.</div>`;
+ 
     labels = sortedUnit.map(x => x[0]);
     values = sortedUnit.map(x => x[1]);
     chartTitle = `Penerimaan Alat Kotor per Ruangan (${periodeLabel})`;
@@ -7192,8 +7222,10 @@ window.renderLaporanRekap = function(){
       <strong>${r.unit}</strong> — ${r.ringkasanAlat || r.namaAlat}
       <div class="muted-ui tabular-nums">${r.tanggal} ${r.jam} • Pengirim: ${r.pengirim || "-"} • CSSD: ${r.petugasCssd || "-"}</div>
       ${r.selisih ? `<div style="color:#b91c1c;font-size:12px;">Selisih: ${r.selisih}</div>` : ""}
-      <button type="button" class="btn-ui" style="padding:3px 8px;font-size:11px;margin-top:4px;" onclick="window.editCatatanRiwayatKotor('${r.id || r.docId || ""}', ${JSON.stringify(String(r.selisih || ""))})">Edit Catatan</button>
-    </div>
+          ${statusBadge === "Parsial / Belum Lengkap"
+        ? `<button type="button" class="btn-ui" style="padding:3px 8px;font-size:11px;margin-top:4px;" onclick="window.editCatatanRiwayatKotor('${r.id || r.docId || ""}', ${JSON.stringify(String(r.selisih || ""))})">Edit Catatan</button>`
+        : ""}
+     </div>
     <span class="rekap-item-badge">${statusBadge}</span>
   </div>
   `;
@@ -7210,6 +7242,11 @@ window.renderLaporanRekap = function(){
       </div>
       ${renderChartContainerHtml(chartTitle, chartType)}
       ${renderChartContainerHtml(`Penerimaan Alat Kotor per Item Instrumen (${periodeLabel})`, chartType, "rekapKotorItemCanvas", "rekapKotorItemLegend")}
+         <div class="rekap-chart-card" style="margin-bottom:12px;">
+      <div class="rekap-chart-title"><span>Rekap Ruangan Sering Parsial / Kurang (${periodeLabel})</span></div>
+      ${rekapParsialBulananHtml}
+    </div>
+
       <div class="rekap-chart-card">
         <div class="rekap-chart-title"><span>Riwayat Penerimaan Alat Kotor</span><span class="rekap-item-badge tabular-nums">${retBulan.length} data</span></div>
         ${listHtml}
