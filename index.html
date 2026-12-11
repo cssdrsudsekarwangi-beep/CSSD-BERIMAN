@@ -5800,6 +5800,39 @@ window.konfirmasiKembaliCssd = async function(reqId){
     console.error("Gagal konfirmasi pengembalian alat kotor:", err);
   }
 };
+window.editCatatanRiwayatKotor = async function(rowId, catatanLama = "") {
+  const inputBaru = prompt("Edit catatan / update pengembalian instrumen:", catatanLama || "");
+  if (inputBaru === null) return;
+  const catatanTrim = String(inputBaru).trim();
+
+  const listRiwayat = Array.isArray(state?.pengembalianKotor) ? state.pengembalianKotor : [];
+  const target = listRiwayat.find(item => String(item.id || item.docId || "") === String(rowId));
+
+  const sudahSelesai = /(sudah\s*(dikembalikan|dilengkapi|selesai|lunas)|tuntas|lengkap)/i.test(catatanTrim);
+  const statusBaru = (sudahSelesai && Number(target?.sisaTotal || 0) === 0)
+    ? "Lengkap"
+    : (catatanTrim ? "Parsial / Belum Lengkap" : (target?.tipePenerimaan || "Lengkap"));
+
+  if (target) {
+    target.selisih = catatanTrim;
+    target.tipePenerimaan = statusBaru;
+  }
+
+  try {
+    const docId = String(target?.docId || rowId || "");
+    if (docId && typeof firebaseDb !== "undefined" && typeof doc === "function" && typeof updateDoc === "function") {
+      await updateDoc(doc(firebaseDb, "pengembalian_kotor", docId), {
+        selisih: catatanTrim,
+        tipePenerimaan: statusBaru
+      });
+    }
+  } catch (err) {
+    console.warn("Gagal update catatan riwayat kotor:", err);
+  }
+
+  if (typeof renderRekap === "function") renderRekap();
+  else if (typeof renderAll === "function") renderAll();
+};
 
 /* ===== PROSES STERILISASI ALAT ===== */
 function getTotalItemTerisiSteril(){
@@ -7146,19 +7179,28 @@ window.renderLaporanRekap = function(){
     lastExportFilename = `rekap-penerimaan-kotor-${ym}.csv`;
     lastExportRows = [["ID", "Tanggal", "Jam", "Ruangan", "Alat Kembali", "Jumlah Kembali", "Sisa", "Tipe", "Selisih", "Pengirim Unit", "Petugas CSSD"]];
     retBulan.forEach(r => lastExportRows.push([r.id, r.tanggal, r.jam, r.unit, r.ringkasanAlat || r.namaAlat, r.jumlahKembali, r.sisaSesudah ?? 0, r.tipePenerimaan || "Lengkap", r.selisih || "", r.petugasPengirim || "", r.petugasCssd || ""]));
+  const listHtml = renderPaginatedList("rekap_pengembalian", retBulan, r => {
+  const catatanStr = String(r.selisih || "").trim();
+  const sudahDilengkapi = /(sudah\s*(dikembalikan|dilengkapi|selesai|lunas)|tuntas|lengkap)/i.test(catatanStr);
+  const adaKekurangan = Boolean(catatanStr && !sudahDilengkapi);
+  const statusBadge = (Number(r.sisaTotal || 0) > 0 || adaKekurangan)
+    ? "Parsial / Belum Lengkap"
+    : (r.tipePenerimaan || "Lengkap");
+  return `
+  <div class="rekap-kassa-row">
+    <div>
+      <strong>${r.unit}</strong> — ${r.ringkasanAlat || r.namaAlat}
+      <div class="muted-ui tabular-nums">${r.tanggal} ${r.jam} • Pengirim: ${r.pengirim || "-"} • CSSD: ${r.petugasCssd || "-"}</div>
+      ${r.selisih ? `<div style="color:#b91c1c;font-size:12px;">Selisih: ${r.selisih}</div>` : ""}
+      <button type="button" class="btn-ui" style="padding:3px 8px;font-size:11px;margin-top:4px;" onclick="window.editCatatanRiwayatKotor('${r.id || r.docId || ""}', ${JSON.stringify(String(r.selisih || ""))})">Edit Catatan</button>
+    </div>
+    <span class="rekap-item-badge">${statusBadge}</span>
+  </div>
+  `;
 
-    const listHtml = renderPaginatedList("rekap_pengembalian", retBulan, r => `
-      <div class="rekap-kassa-row">
-        <div>
-          <strong>${r.unit}</strong> — ${r.ringkasanAlat || r.namaAlat} (<span class="tabular-nums">${r.jumlahKembali} kembali</span> • <span class="tabular-nums">sisa ${r.sisaSesudah ?? 0}</span>)
-          <div class="muted-ui tabular-nums">${r.tanggal} ${r.jam || ""} • Pengirim: <strong>${r.petugasPengirim || "-"}</strong> • CSSD: <strong>${r.petugasCssd || "-"}</strong></div>
-          ${r.selisih ? `<div style="color:#b91c1c;font-size:12px;font-weight:700;">Selisih: ${r.selisih}</div>` : ""}
-        </div>
-        <span class="rekap-item-badge">${r.tipePenerimaan || "Lengkap"}</span>
-      </div>
-    `, "Belum ada penerimaan alat kotor pada periode ini.");
+}, "Belum ada penerimaan alat kotor pada periode ini.");
 
-    html = `
+      html = `
       <div class="master-card">
         <div class="master-card-head">
           <div class="master-card-title">3. Rekapan Penerimaan Alat Kotor — ${periodeLabel}</div>
