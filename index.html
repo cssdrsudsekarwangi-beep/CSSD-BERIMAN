@@ -9352,28 +9352,112 @@ document.addEventListener("click", (e) => {
   function renderRekapUjiMutu(){
     if (wrapRekap) wrapRekap.innerHTML = "";
   }
-        window.editVerifikasiUjiMutu = async function(docKey, nilaiLama) {
-          const baru = prompt("Masukkan Verifikasi & Hasil Tindak Lanjut:", nilaiLama || "");
-          if (baru === null) return;
-          const teksBaru = baru.trim();
-          const list = window._dataUjiMutuGlobal || ambilLokalUm();
-          const idx = list.findIndex(x => x._docId === docKey || x.id === docKey);
-          if (idx !== -1) {
-            list[idx].verifikasiTindakLanjut = teksBaru;
-            simpanLokalUm(list);
+      window.bukaModalVerifikasiUjiMutu = function(nilaiAwal){
+      return new Promise((resolve) => {
+        let overlay = document.getElementById("modalVerifikasiUjiMutuOverlay");
+        if(!overlay){
+          overlay = document.createElement("div");
+          overlay.id = "modalVerifikasiUjiMutuOverlay";
+          overlay.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.52);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;padding:16px;";
+          overlay.innerHTML = `
+            <div id="modalVerifikasiUjiMutuBox" style="width:100%;max-width:430px;background:#ffffff;border-radius:18px;padding:18px;box-shadow:0 20px 45px rgba(15,23,42,0.28);border:1px solid #e2e8f0;font-family:inherit;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+                <strong style="font-size:16px;color:#0f172a;">Verifikasi & Hasil Tindak Lanjut</strong>
+                <button type="button" id="btnCloseModalUjiMutuX" aria-label="Tutup" style="border:none;background:#f1f5f9;color:#475569;width:30px;height:30px;border-radius:999px;font-size:16px;cursor:pointer;">✕</button>
+              </div>
+              <p style="margin:0 0 12px 0;font-size:13px;color:#475569;line-height:1.45;">
+                Catat hasil verifikasi dan tindak lanjut ketidaksesuaian uji mutu sterilisasi.
+              </p>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+                <button type="button" data-um-chip="Perbaikan mesin, dan alat/barang di steril ulang" class="chip-um-modern" style="border:1px solid #fde68a;background:#fffbeb;color:#b45309;font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;cursor:pointer;">✓ Perbaikan & Steril Ulang</button>
+                <button type="button" data-um-chip="Sterilisasi ulang selesai" class="chip-um-modern" style="border:1px solid #bae6fd;background:#f0f9ff;color:#0369a1;font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;cursor:pointer;">✓ Steril Ulang Selesai</button>
+                <button type="button" data-um-chip="Lulus uji ulang & layak distribusi" class="chip-um-modern" style="border:1px solid #bbf7d0;background:#f0fdf4;color:#15803d;font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;cursor:pointer;">✓ Lulus Uji Ulang</button>
+              </div>
+              <input type="text" id="inputModalVerifikasiUjiMutu" placeholder="Contoh: Perbaikan mesin dan steril ulang" style="width:100%;box-sizing:border-box;padding:11px 12px;border-radius:12px;border:1.5px solid #cbd5e1;font-size:14px;color:#0f172a;outline:none;background:#f8fafc;" />
+              <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+                <button type="button" id="btnBatalModalUjiMutu" style="padding:10px 16px;border-radius:12px;border:1px solid #cbd5e1;background:#ffffff;color:#475569;font-weight:700;font-size:13px;cursor:pointer;">Batal</button>
+                <button type="button" id="btnSimpanModalUjiMutu" style="padding:10px 18px;border-radius:12px;border:none;background:#0f766e;color:#ffffff;font-weight:700;font-size:13px;cursor:pointer;">Simpan</button>
+              </div>
+            </div>
+          `;
+          document.body.appendChild(overlay);
+        }
+
+        const inputEl = document.getElementById("inputModalVerifikasiUjiMutu");
+        const btnSimpan = document.getElementById("btnSimpanModalUjiMutu");
+        const btnBatal = document.getElementById("btnBatalModalUjiMutu");
+        const btnCloseX = document.getElementById("btnCloseModalUjiMutuX");
+        const chips = overlay.querySelectorAll(".chip-um-modern");
+
+        inputEl.value = String(nilaiAwal || "");
+        overlay.style.display = "flex";
+
+        let selesai = false;
+        const tutupDanSelesai = (hasil) => {
+          if(selesai) return;
+          selesai = true;
+          inputEl.blur();
+          if(document.activeElement && typeof document.activeElement.blur === "function"){
+            document.activeElement.blur();
           }
-          const fs = window._cssdFs;
-          if (fs && fs.db && fs.setDoc && fs.doc && docKey) {
-            try {
-              await fs.setDoc(fs.doc(fs.db, KOLEKSI_UM_FS, docKey), {
-                verifikasiTindakLanjut: teksBaru
-              }, { merge: true });
-            } catch (err) {
-              console.error("Gagal simpan verifikasi Uji Mutu:", err);
-            }
-          }
-          if (typeof window.renderLaporanRekap === "function") window.renderLaporanRekap();
+          overlay.style.display = "none";
+          resolve(hasil);
         };
+
+        chips.forEach((chip) => {
+          chip.onclick = () => {
+            inputEl.value = chip.getAttribute("data-um-chip") || "";
+            inputEl.blur();
+          };
+        });
+
+        btnSimpan.onclick = () => tutupDanSelesai(inputEl.value);
+        btnBatal.onclick = () => tutupDanSelesai(null);
+        btnCloseX.onclick = () => tutupDanSelesai(null);
+        overlay.onclick = (e) => {
+          if(e.target === overlay) tutupDanSelesai(null);
+        };
+        inputEl.onkeydown = (e) => {
+          if(e.key === "Enter"){
+            e.preventDefault();
+            tutupDanSelesai(inputEl.value);
+          }else if(e.key === "Escape"){
+            e.preventDefault();
+            tutupDanSelesai(null);
+          }
+        };
+
+        setTimeout(() => {
+          inputEl.focus();
+          const len = inputEl.value.length;
+          try { inputEl.setSelectionRange(len, len); } catch(_) {}
+        }, 40);
+      });
+    };
+
+    window.editVerifikasiUjiMutu = async function(docKey, nilaiLama) {
+      const awal = (nilaiLama && nilaiLama !== "-") ? nilaiLama : "";
+      const baru = await window.bukaModalVerifikasiUjiMutu(awal);
+      if (baru === null) return;
+      const teksBaru = baru.trim();
+      const list = window._dataUjiMutuGlobal || ambilLokalUm();
+      const idx = list.findIndex(x => x._docId === docKey || x.id === docKey);
+      if (idx !== -1) {
+        list[idx].verifikasiTindakLanjut = teksBaru;
+        simpanLokalUm(list);
+      }
+      const fs = window._cssdFs;
+      if (fs && fs.db && fs.setDoc && fs.doc && docKey) {
+        try {
+          await fs.setDoc(fs.doc(fs.db, KOLEKSI_UM_FS, docKey), {
+            verifikasiTindakLanjut: teksBaru
+          }, { merge: true });
+        } catch (err) {
+          console.error("Gagal simpan verifikasi Uji Mutu:", err);
+        }
+      }
+      if (typeof window.renderLaporanRekap === "function") window.renderLaporanRekap();
+    };
 
   
   // Sinkronisasi filter tambahan & diagram pada menu Laporan & Rekap
