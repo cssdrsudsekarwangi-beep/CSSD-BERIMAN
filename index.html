@@ -5910,47 +5910,126 @@ window.konfirmasiKembaliCssd = async function(reqId){
     console.error("Gagal konfirmasi pengembalian alat kotor:", err);
   }
 };
-window.editCatatanRiwayatKotor = async function(rowId, catatanLama = "") {
-  const listRiwayat = Array.isArray(state?.pengembalian) ? state.pengembalian : [];
-  const target = listRiwayat.find(item =>
-    String(item?.id || item?.docId || "") === String(rowId || "")
-  );
-  const nilaiAwal = String(target?.selisih ?? catatanLama ?? "");
-  const inputBaru = prompt("Edit catatan / update pengembalian instrumen:", nilaiAwal);
-  if (inputBaru === null) return;
-  const catatanTrim = String(inputBaru).trim();
+  window.bukaModalEditCatatanKotor = function(nilaiAwal){
+    return new Promise((resolve) => {
+      let overlay = document.getElementById("modalEditCatatanKotorOverlay");
+      if(!overlay){
+        overlay = document.createElement("div");
+        overlay.id = "modalEditCatatanKotorOverlay";
+        overlay.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.52);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;padding:16px;";
+        overlay.innerHTML = `
+          <div id="modalEditCatatanKotorBox" style="width:100%;max-width:420px;background:#ffffff;border-radius:18px;padding:18px;box-shadow:0 20px 45px rgba(15,23,42,0.28);border:1px solid #e2e8f0;font-family:inherit;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+              <strong style="font-size:16px;color:#0f172a;">Edit Catatan Pengembalian</strong>
+              <button type="button" id="btnCloseModalCatatanX" aria-label="Tutup" style="border:none;background:#f1f5f9;color:#475569;width:30px;height:30px;border-radius:999px;font-size:16px;cursor:pointer;">✕</button>
+            </div>
+            <p style="margin:0 0 12px 0;font-size:13px;color:#475569;line-height:1.45;">
+              Perbarui catatan selisih atau ketik <strong>Lengkap</strong> jika instrumen sudah kembali utuh.
+            </p>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+              <button type="button" id="btnQuickLengkapCatatan" style="border:1px solid #bbf7d0;background:#f0fdf4;color:#15803d;font-size:12px;font-weight:700;padding:6px 12px;border-radius:999px;cursor:pointer;">✓ Tandai Lengkap</button>
+            </div>
+            <input type="text" id="inputModalEditCatatanKotor" placeholder="Contoh: Lengkap / Kurang gunting 1" style="width:100%;box-sizing:border-box;padding:11px 12px;border-radius:12px;border:1.5px solid #cbd5e1;font-size:14px;color:#0f172a;outline:none;background:#f8fafc;" />
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+              <button type="button" id="btnBatalModalCatatan" style="padding:10px 16px;border-radius:12px;border:1px solid #cbd5e1;background:#ffffff;color:#475569;font-weight:700;font-size:13px;cursor:pointer;">Batal</button>
+              <button type="button" id="btnSimpanModalCatatan" style="padding:10px 18px;border-radius:12px;border:none;background:#0f766e;color:#ffffff;font-weight:700;font-size:13px;cursor:pointer;">Simpan</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(overlay);
+      }
 
-  const sudahSelesai = /(sudah\s*(di\s*)?(kembali|dikembalikan|dilengkapi|selesai|lunas)|tuntas|lengkap)/i.test(catatanTrim);
-  const sisaBaru = sudahSelesai ? 0 : Number(target?.sisaTotal || 0);
-  const statusBaru = (sudahSelesai && sisaBaru <= 0)
-    ? "Lengkap"
-    : (catatanTrim ? "Parsial / Belum Lengkap" : (target?.tipePenerimaan || "Lengkap"));
-  const pernahParsialFlag = Boolean(target?.pernahParsial || catatanTrim || statusBaru === "Parsial / Belum Lengkap");
+      const inputEl = document.getElementById("inputModalEditCatatanKotor");
+      const btnSimpan = document.getElementById("btnSimpanModalCatatan");
+      const btnBatal = document.getElementById("btnBatalModalCatatan");
+      const btnCloseX = document.getElementById("btnCloseModalCatatanX");
+      const btnQuickLengkap = document.getElementById("btnQuickLengkapCatatan");
 
-  if (target) {
-    target.selisih = catatanTrim;
-    target.tipePenerimaan = statusBaru;
-    target.pernahParsial = pernahParsialFlag;
-    target.sisaTotal = sisaBaru;
-  }
+      inputEl.value = String(nilaiAwal || "");
+      overlay.style.display = "flex";
 
-  try {
-    const docId = String(target?.docId || rowId || "");
-    if (docId && typeof firebaseDb !== "undefined" && typeof doc === "function" && typeof updateDoc === "function") {
-      await updateDoc(doc(firebaseDb, "pengembalian_kotor", docId), {
-        selisih: catatanTrim,
-        tipePenerimaan: statusBaru,
-        pernahParsial: pernahParsialFlag,
-        sisaTotal: sisaBaru
-      });
+      let selesai = false;
+      const tutupDanSelesai = (hasil) => {
+        if(selesai) return;
+        selesai = true;
+        inputEl.blur();
+        if(document.activeElement && typeof document.activeElement.blur === "function"){
+          document.activeElement.blur();
+        }
+        overlay.style.display = "none";
+        resolve(hasil);
+      };
+
+      btnQuickLengkap.onclick = () => {
+        inputEl.value = "Lengkap";
+        inputEl.blur();
+      };
+      btnSimpan.onclick = () => tutupDanSelesai(inputEl.value);
+      btnBatal.onclick = () => tutupDanSelesai(null);
+      btnCloseX.onclick = () => tutupDanSelesai(null);
+      overlay.onclick = (e) => {
+        if(e.target === overlay) tutupDanSelesai(null);
+      };
+      inputEl.onkeydown = (e) => {
+        if(e.key === "Enter"){
+          e.preventDefault();
+          tutupDanSelesai(inputEl.value);
+        }else if(e.key === "Escape"){
+          e.preventDefault();
+          tutupDanSelesai(null);
+        }
+      };
+
+      setTimeout(() => {
+        inputEl.focus();
+        const len = inputEl.value.length;
+        try { inputEl.setSelectionRange(len, len); } catch(_) {}
+      }, 40);
+    });
+  };
+
+  window.editCatatanRiwayatKotor = async function(rowId, catatanLama){
+    const listRiwayat = Array.isArray(state?.pengembalian) ? state.pengembalian : [];
+    const target = listRiwayat.find(item =>
+      String(item?.id || item?.docId || "") === String(rowId || "")
+    );
+    const nilaiAwal = String(target?.selisih ?? catatanLama ?? "");
+    const inputBaru = await window.bukaModalEditCatatanKotor(nilaiAwal);
+    if (inputBaru === null) return;
+    const catatanTrim = String(inputBaru).trim();
+
+    const sudahSelesai = /(sudah\s*(di\s*)?(kembali|dikembalikan|dilengkapi)|lengkap|tuntas|selesai)/i.test(catatanTrim);
+    const sisaBaru = sudahSelesai ? 0 : Number(target?.sisaTotal || 0);
+    const statusBaru = (sudahSelesai && sisaBaru <= 0)
+      ? "Lengkap"
+      : (catatanTrim ? "Parsial / Belum Lengkap" : (target?.tipePenerimaan || "Lengkap"));
+    const pernahParsialFlag = Boolean(target?.pernahParsial || catatanTrim);
+
+    if (target) {
+      target.selisih = catatanTrim;
+      target.tipePenerimaan = statusBaru;
+      target.pernahParsial = pernahParsialFlag;
+      target.sisaTotal = sisaBaru;
     }
-  } catch (err) {
-    console.warn("Gagal update catatan riwayat kotor:", err);
-  }
 
-  if (typeof renderLaporanRekap === "function") renderLaporanRekap();
-  else if (typeof renderAll === "function") renderAll();
-};
+    try {
+      const docId = String(target?.docId || rowId || "");
+      if (docId && typeof firebaseDb !== "undefined" && typeof doc === "function" && typeof updateDoc === "function") {
+        await updateDoc(doc(firebaseDb, "pengembalian_kotor", docId), {
+          selisih: catatanTrim,
+          tipePenerimaan: statusBaru,
+          pernahParsial: pernahParsialFlag,
+          sisaTotal: sisaBaru
+        });
+      }
+    } catch (err) {
+      console.warn("Gagal update catatan riwayat kotor:", err);
+    }
+
+    if (typeof renderLaporanRekap === "function") renderLaporanRekap();
+    else if (typeof renderAll === "function") renderAll();
+  };
+
 
 /* ===== PROSES STERILISASI ALAT ===== */
 function getTotalItemTerisiSteril(){
