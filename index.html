@@ -7837,26 +7837,57 @@ const detailUnitParsial = new Map();
       ? sortedRuangMutu.map(([k, v]) => `<span class="rekap-room-chip">${k}: <strong>${v}</strong></span>`).join("")
       : `<span class="muted-ui">Belum ada data ruangan.</span>`;
 
-    const listHtml = renderPaginatedList("rekap_mutu", mutuBulan, m => {
+       const rowsMutuHtml = mutuBulan.map(m => {
       const isSelesai = String(m.statusTindakLanjut || "").trim().toLowerCase() === "selesai";
+      const safeDocId = String(m.docId || "").replace(/'/g, "\\'");
       return `
-        <div class="rekap-kassa-row">
-          <div>
-            <strong>${m.jenisTemuan}</strong>
-            <div class="muted-ui tabular-nums">${m.tanggal} ${m.jam || ""} • Ruangan: <strong>${m.ruangan || "-"}</strong> • Item: <strong>${m.namaItem || "-"}</strong></div>
-            ${m.siklusLot ? `<div class="muted-ui">Siklus/Lot: <strong>${m.siklusLot}</strong></div>` : ""}
-            <div class="muted-ui">Akar: ${m.akarMasalah} • Tindakan: ${m.tindakanMasalah} • Rencana: ${m.rencanaTindakan}</div>
-            ${m.catatan ? `<div class="muted-ui">Catatan: ${m.catatan}</div>` : ""}
-            <div class="rekap-action-row">
-              <button type="button" class="btn-ui btn-ui-sm ${isSelesai ? "btn-ui-outline" : "btn-ui-primary"}" onclick="toggleStatusTindakLanjutMutu('${m.docId}', '${isSelesai ? "Open / Proses" : "Selesai"}')">
-                ${isSelesai ? "↩ Buka Kembali (Open / Proses)" : "✓ Tandai Selesai"}
-              </button>
-            </div>
-          </div>
-          <span class="pill-ui ${isSelesai ? "pill-ok" : "pill-wait"}">${m.statusTindakLanjut || "Open / Proses"}</span>
-        </div>
+        <tr>
+          <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;font-size:12px;">
+            <strong>${m.tanggal || "-"}</strong><br><span class="muted-ui">${m.jam || ""}</span>
+          </td>
+          <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;font-size:12px;"><strong>${m.ruangan || "-"}</strong></td>
+          <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;min-width:130px;font-size:12px;">
+            <strong>${m.namaItem || "-"}</strong>
+            ${m.siklusLot ? `<div class="muted-ui" style="font-size:11px;">Siklus/Lot: ${m.siklusLot}</div>` : ""}
+          </td>
+          <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;min-width:180px;font-size:12px;"><strong>${m.jenisTemuan || "-"}</strong></td>
+          <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;min-width:210px;font-size:12px;">
+            <div><strong>Akar:</strong> ${m.akarMasalah || "-"}</div>
+            <div><strong>Tindakan:</strong> ${m.tindakanMasalah || "-"}</div>
+            <div><strong>Rencana:</strong> ${m.rencanaTindakan || "-"}</div>
+            ${m.catatan ? `<div class="muted-ui" style="margin-top:2px;">Catatan: ${m.catatan}</div>` : ""}
+          </td>
+          <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;">
+            <span class="pill-ui ${isSelesai ? "pill-ok" : "pill-wait"}">${m.statusTindakLanjut || "Open / Proses"}</span>
+          </td>
+          <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;">
+            <button type="button" class="btn-ui btn-ui-sm ${isSelesai ? "btn-ui-outline" : "btn-ui-primary"}" onclick="toggleStatusTindakLanjutMutu('${safeDocId}', '${isSelesai ? "Open / Proses" : "Selesai"}')">
+              ${isSelesai ? "↩ Buka Kembali" : "✓ Tandai Selesai"}
+            </button>
+          </td>
+        </tr>
       `;
-    }, "Belum ada temuan mutu pada periode ini.");
+    }).join("");
+
+    const listHtml = mutuBulan.length
+      ? `<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e2e8f0;border-radius:10px;margin-top:8px;">
+          <table style="width:100%;border-collapse:collapse;text-align:left;background:#fff;">
+            <thead>
+              <tr style="background:#f8fafc;color:#475569;font-size:11px;text-transform:uppercase;">
+                <th style="padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;">Waktu</th>
+                <th style="padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;">Ruangan</th>
+                <th style="padding:8px 10px;border-bottom:1px solid #e2e8f0;">Item &amp; Lot</th>
+                <th style="padding:8px 10px;border-bottom:1px solid #e2e8f0;">Jenis Temuan</th>
+                <th style="padding:8px 10px;border-bottom:1px solid #e2e8f0;">Akar &amp; Tindak Lanjut</th>
+                <th style="padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;">Status</th>
+                <th style="padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>${rowsMutuHtml}</tbody>
+          </table>
+        </div>`
+      : `<div class="muted-ui" style="padding:8px 0;">Belum ada temuan mutu pada periode ini.</div>`;
+ 
 
     html = `
       <div class="master-card">
