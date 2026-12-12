@@ -5290,17 +5290,17 @@ window.submitPermintaanRuangan = async function(e){
           qtyInp.focus();
           return;
         }
-        const jumlahDiminta = Math.floor(qtyVal);
+                const jumlahInput = Math.floor(qtyVal);
+        const jumlahRekap = typeof getNonInvRekapQty === "function" ? getNonInvRekapQty(namaManual, jumlahInput) : jumlahInput;
         manualItems.push({
           namaAlat: namaManual,
-          isBhp: typeof isItemBhpTidakKembali === "function" ? Boolean(isItemBhpTidakKembali(namaManual)) : false,
-          jumlahDiminta,
-          jumlahDikonfirmasi: jumlahDiminta,
-          jumlahSudahKembali: 0,
-          sisaBelumKembali: jumlahDiminta,
-          selisihCatatan: "",
-          kekuranganAktif: false
+          jenisInput: "MANUAL",
+          jumlahInput,
+          disetujuiQty: jumlahInput,
+          jumlahRekap,
+          pengali10: jumlahRekap !== jumlahInput
         });
+
       }
 
   const items = rows.map(r => {
@@ -5317,8 +5317,7 @@ window.submitPermintaanRuangan = async function(e){
       kekuranganAktif: false
     };
   }).filter(i => i.namaAlat && i.jumlahDiminta > 0);
-      items.push(...manualItems);
-  if(!items.length){
+         if(!items.length && !manualItems.length){
     const firstAlat = document.querySelector("#reqItemsContainer .req-alat");
     if(firstAlat){
       setFieldValidationError(firstAlat, "Pilih minimal 1 alat / set / BHP.");
@@ -5336,33 +5335,58 @@ window.submitPermintaanRuangan = async function(e){
   const jamBagian = nowSubmit.toLocaleTimeString("id-ID", { hour12: false }) + " WIB";
   const nowMs = nowSubmit.getTime();
 
-  const newReq = {
-    id: "REQ-" + String(nowMs).slice(-6),
-    docId: "",
-    tanggal: tglBagian,
-    jam: jamBagian,
-    unit: currentSession.unit,
-    prioritas: "Prioritas",
-    pemohon: pemohonInput.value.trim(),
-    petugasPenerima: "",
-    catatan: document.getElementById("reqCatatanInput").value.trim(),
-    items,
-    status: "Menunggu Konfirmasi",
-    petugasKonfirmasi: "",
-    waktuKonfirmasi: "",
-    sudahKembali: false,
-    createdAtMs: nowMs
-  };
+        const catatanStr = document.getElementById("reqCatatanInput").value.trim();
 
-  try{
-    if(firebaseDb){
-      await addDoc(collection(firebaseDb, "permintaan_ruangan"), { ...newReq, createdAt: serverTimestamp() });
-    }
-  }catch(err){
-    console.error("Gagal kirim permintaan ke Firestore:", err);
-    setFieldValidationError(pemohonInput, "Gagal menyimpan ke server database. Periksa koneksi atau Firestore Rules.");
-    return;
-  }
+      try{
+        if(firebaseDb){
+          if(items.length){
+            const newReq = {
+              id: "REQ-" + String(nowMs).slice(-6),
+              docId: "",
+              tanggal: tglBagian,
+              jam: jamBagian,
+              unit: currentSession.unit,
+              prioritas: "Prioritas",
+              pemohon: pemohonInput.value.trim(),
+              petugasPenerima: "",
+              catatan: catatanStr,
+              items,
+              status: "Menunggu Konfirmasi",
+              petugasKonfirmasi: "",
+              waktuKonfirmasi: "",
+              sudahKembali: false,
+              createdAtMs: nowMs
+            };
+            await addDoc(collection(firebaseDb, "permintaan_ruangan"), newReq);
+          }
+
+          if(manualItems.length){
+            const newNonInv = {
+              id: "NONINV-" + String(nowMs + 1).slice(-6),
+              docId: "",
+              tanggal: tglBagian,
+              jam: jamBagian,
+              unitScan: currentSession.unit,
+              unitAsal: currentSession.unit,
+              petugasPengirim: pemohonInput.value.trim(),
+              items: manualItems,
+              catatan: catatanStr,
+              tahap: "MENUNGGU_PENERIMAAN",
+              statusPortal: "PERMINTAAN STERILISASI",
+              tanggalTerimaCssd: "",
+              jamTerimaCssd: "",
+              petugasKonfirmasiCssd: "",
+              createdAtMs: nowMs + 1
+            };
+            await addDoc(collection(firebaseDb, "non_inventaris_antrean"), newNonInv);
+          }
+        }
+      }catch(err){
+        console.error("Gagal kirim permintaan ke Firestore:", err);
+        setFieldValidationError(pemohonInput, "Gagal menyimpan ke server. Periksa koneksi internet lalu coba lagi.");
+        return;
+      }
+
 
   formEl.reset();
   clearValidationInContainer(formEl);
@@ -5497,16 +5521,46 @@ window.renderStatusRuangan = function(){
     })
     .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
 
+    const uKeyBiasa = unitName.trim().toUpperCase();
+    const myNonInvRuangan = (state.nonInvAntrean || [])
+      .filter(x => {
+        const scanU = String(x.unitScan || "").trim().toUpperCase();
+        const asalU = String(x.unitAsal || "").trim().toUpperCase();
+        return scanU === uKeyBiasa || asalU === uKeyBiasa;
+      })
+      .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
 
-  const badgeR = document.getElementById("badgeCountRuangan");
-  if(badgeR) badgeR.textContent = myReqs.length;
+    const badgeR = document.getElementById("badgeCountRuangan");
+    if(badgeR) badgeR.textContent = myReqs.length + myNonInvRuangan.length;
 
-  if(!myReqs.length){
-    container.innerHTML = `<p class="muted-ui" style="text-align:center;">Belum ada permintaan aktif untuk ruangan ${unitName}.</p>`;
-    return;
-  }
+    if(!myReqs.length && !myNonInvRuangan.length){
+      container.innerHTML = '<p class="muted-ui" style="text-align:center;padding:12px 0;">Belum ada permintaan aktif.</p>';
+      return;
+    }
 
-  container.innerHTML = myReqs.map(r => {
+    const nonInvCardsHtml = myNonInvRuangan.map(item => {
+      const sudahKonfNonInv = item.tahap === "MENUNGGU_PENGAMBILAN";
+      const statusBadgeText = sudahKonfNonInv ? "SIAP DIAMBIL (NON-INVENTARIS)" : "MENUNGGU PENERIMAAN CSSD";
+      const statusBadgeCls = sudahKonfNonInv ? "pill-ok" : "pill-wait";
+      const itemsText = (item.items || []).map(i => {
+        const qtyIn = Number(i.jumlahInput || 0);
+        const qtySetuju = Number(i.disetujuiQty ?? qtyIn);
+        return qtySetuju !== qtyIn ? `${i.namaAlat} (kirim ${qtyIn}, diterima ${qtySetuju})` : `${i.namaAlat} (${qtyIn})`;
+      }).join(", ");
+      return `
+        <div class="req-box">
+          <div class="req-top">
+            <strong>${item.id || "NONINV"} • <span class="tabular-nums">${item.tanggal || "-"} ${item.jam || ""}</span></strong>
+            <span class="pill-ui ${statusBadgeCls}">${statusBadgeText}</span>
+          </div>
+          <div class="muted-ui">Pengirim: <strong>${item.petugasPengirim || "-"}</strong> • Jalur: <strong>Alat Non-Inventaris</strong></div>
+          <div style="margin-top:6px;font-size:13px;"><strong>Alat Titipan:</strong> ${itemsText || "-"}</div>
+          ${item.catatan ? `<div class="muted-ui" style="margin-top:4px;">Catatan: ${item.catatan}</div>` : ""}
+        </div>
+      `;
+    }).join("");
+
+    container.innerHTML = nonInvCardsHtml + myReqs.map(r => {
     const s = String(r.status || "");
     const sudahDikonfirmasiCssd = s.includes("Terkonfirmasi") || s.includes("Disetujui Sebagian") || s.includes("Stok Tidak Tersedia");
     const statusTampilRuangan = (sudahDikonfirmasiCssd && isPermintaanHanyaBhp(r)) ? "PENGAMBILAN ALAT STERIL" : r.status;
