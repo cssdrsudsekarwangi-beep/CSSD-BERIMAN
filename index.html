@@ -9259,7 +9259,9 @@ document.addEventListener("click", (e) => {
           const hasilStr = item.hasilUji || "-";
           const hasilWarna = hasilStr === "Tidak Sesuai" ? "#991b1b" : "#166534";
 
-          const st = item.statusTiket || (item.hasilUji === "Tidak Sesuai" ? "Open" : "Close");
+          const verifUmTeks = String(item.verifikasiTindakLanjut || "").trim();
+          const sudahLulusVerif = /\b(lulus|layak|selesai|close|tuntas)\b/i.test(verifUmTeks);
+          const st = sudahLulusVerif ? "Close" : (item.statusTiket || (item.hasilUji === "Tidak Sesuai" ? "Open" : "Close"));
           const badgeStyle = st === "Open"
             ? "background:#fee2e2;color:#991b1b;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;display:inline-block;"
             : "background:#dcfce7;color:#166534;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;display:inline-block;";
@@ -9282,9 +9284,11 @@ document.addEventListener("click", (e) => {
               }).join("")
             : `<span style="color:#94a3b8;">-</span>`;
 
-          const verifUmTeks = String(item.verifikasiTindakLanjut || "").trim();
           const docKeyUm = String(item._docId || item.id || "").trim();
           const verifUmEsc = verifUmTeks.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
+          const badgeVerifClose = (isTidakSesuai && st === "Close" && verifUmTeks)
+            ? `<div style="margin-top:4px;"><span style="background:#dcfce7;color:#166534;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;display:inline-block;">✓ Close</span></div>`
+            : "";
           const btnEditVerifUm = (isTidakSesuai && docKeyUm)
             ? `<button type="button" class="no-print" onclick="window.editVerifikasiUjiMutu('${docKeyUm}', '${verifUmEsc}')" style="margin-top:4px;padding:3px 8px;font-size:11px;border-radius:6px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;cursor:pointer;">✏️ Edit</button>`
             : "";
@@ -9316,9 +9320,11 @@ document.addEventListener("click", (e) => {
               </td>
               <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;vertical-align:top;word-break:break-word;">
                 <div>${verifUmTeks || (isTidakSesuai ? '<span style="color:#b45309;font-style:italic;">Menunggu verifikasi</span>' : '<span style="color:#94a3b8;">-</span>')}</div>
+                ${badgeVerifClose}
                 ${btnEditVerifUm}
               </td>
             </tr>
+
           `;
         }).join("");
 
@@ -9443,23 +9449,27 @@ document.addEventListener("click", (e) => {
       });
     };
 
-    window.editVerifikasiUjiMutu = async function(docKey, nilaiLama) {
+    window.editVerifikasiUjiMutu = async function(docKey, nilaiLama){
       const awal = (nilaiLama && nilaiLama !== "-") ? nilaiLama : "";
       const baru = await window.bukaModalVerifikasiUjiMutu(awal);
       if (baru === null) return;
       const teksBaru = baru.trim();
+      const isSelesaiVerif = /\b(lulus|layak|selesai|close|tuntas)\b/i.test(teksBaru);
+      const statusBaru = teksBaru === "" ? "Open" : (isSelesaiVerif ? "Close" : null);
+
       const list = window._dataUjiMutuGlobal || ambilLokalUm();
       const idx = list.findIndex(x => x._docId === docKey || x.id === docKey);
       if (idx !== -1) {
         list[idx].verifikasiTindakLanjut = teksBaru;
+        if (statusBaru) list[idx].statusTiket = statusBaru;
         simpanLokalUm(list);
       }
       const fs = window._cssdFs;
       if (fs && fs.db && fs.setDoc && fs.doc && docKey) {
         try {
-          await fs.setDoc(fs.doc(fs.db, KOLEKSI_UM_FS, docKey), {
-            verifikasiTindakLanjut: teksBaru
-          }, { merge: true });
+          const payloadUpdate = { verifikasiTindakLanjut: teksBaru };
+          if (statusBaru) payloadUpdate.statusTiket = statusBaru;
+          await fs.setDoc(fs.doc(fs.db, KOLEKSI_UM_FS, docKey), payloadUpdate, { merge: true });
         } catch (err) {
           console.error("Gagal simpan verifikasi Uji Mutu:", err);
         }
@@ -9467,7 +9477,6 @@ document.addEventListener("click", (e) => {
       if (typeof window.renderLaporanRekap === "function") window.renderLaporanRekap();
     };
 
-  
   // Sinkronisasi filter tambahan & diagram pada menu Laporan & Rekap
   const selJenisRekap = document.getElementById("jenisRekapanSelect");
   const boxFilterUm = document.getElementById("filterTambahanUjiMutu");
