@@ -4419,10 +4419,9 @@ window.renderNonInvTerimaCssd = function(){
         <div class="permintaan-item-row">
           <div class="permintaan-item-info">
             <strong class="permintaan-alat-big">${it.namaAlat || "-"}</strong>
-            <small>Diminta: <strong class="tabular-nums">${qtyIn}</strong>${infoKali10}</small>
           </div>
           <div class="permintaan-disetujui">
-            <label for="noninvSetuju_${item.id}_${idx}">Disetujui</label>
+            <label for="noninvSetuju_${item.id}_${idx}">Jumlah Alat</label>
             <input type="number" id="noninvSetuju_${item.id}_${idx}" class="noninv-setuju-qty tabular-nums" data-idx="${idx}" min="0" value="${qtySetujuDefault}">
           </div>
         </div>
@@ -4554,15 +4553,21 @@ window.renderNonInvAmbilCssd = function(){
           </div>
         `;
       }
-      return `
-        <div class="permintaan-item-row">
-          <div class="permintaan-item-info">
-            <strong class="permintaan-alat-big">${it.namaAlat || "-"}</strong>
-            <small>Diminta: <strong class="tabular-nums">${qtyIn}</strong> • Disetujui: <strong class="tabular-nums">${qtySetuju}</strong>${infoKali10}</small>
-          </div>
-          <span class="pill-ui pill-ok tabular-nums">${qtySetuju}</span>
-        </div>
-      `;
+        const sudahAmbil = Number(it.jumlahSudahDiambil || 0);
+  const sisaAmbil = Math.max(0, qtySetuju - sudahAmbil);
+  return `
+    <div class="permintaan-item-row">
+      <div class="permintaan-item-info">
+        <strong class="permintaan-alat-big">${it.namaAlat || "-"}</strong>
+        <small>Jumlah: <strong class="tabular-nums">${qtySetuju}</strong> • Diambil: <strong class="tabular-nums">${sudahAmbil}</strong> • Sisa: <strong class="tabular-nums">${sisaAmbil}</strong></small>
+      </div>
+      <div class="permintaan-disetujui">
+        <label for="noninvAmbilQty_${item.id}_${idx}">Diambil</label>
+        <input type="number" id="noninvAmbilQty_${item.id}_${idx}" class="noninv-ambil-qty tabular-nums" min="0" max="${sisaAmbil}" value="${sisaAmbil}">
+      </div>
+    </div>
+  `;
+
     }).join("");
 
     return `
@@ -4610,6 +4615,83 @@ window.konfirmasiNonInvAmbil = async function(itemId){
   const tanggalAmbil = localDateISO(now);
   const jamAmbil = now.toLocaleTimeString("id-ID", { hour12: false }) + " WIB";
   const petugasPenyerahanCssd = getNamaPetugasCssdAktif();
+  const ambilQtyInputs = [...document.querySelectorAll(`#cardNonInvAmbil_${itemId} .noninv-ambil-qty`)];
+  if(ambilQtyInputs.length > 0){
+    const itemsList = Array.isArray(rec.items) ? rec.items : [];
+    const ambilPerIdx = [];
+    let totalAmbilSekarang = 0;
+    for(let idx = 0; idx < ambilQtyInputs.length; idx++){
+      const inp = ambilQtyInputs[idx];
+      const it = itemsList[idx] || {};
+      const qtySetuju = Number(it.disetujuiQty ?? it.jumlahInput ?? 0);
+      const sudahAmbil = Number(it.jumlahSudahDiambil || 0);
+      const sisaMax = Math.max(0, qtySetuju - sudahAmbil);
+      const rawVal = Number(inp.value);
+      if(!Number.isFinite(rawVal) || rawVal < 0){
+        setFieldValidationError(inp, "Jumlah diambil tidak boleh negatif.");
+        inp.focus();
+        return;
+      }
+      if(rawVal > sisaMax){
+        setFieldValidationError(inp, `Maksimal diambil saat ini ${sisaMax}.`);
+        inp.focus();
+        return;
+      }
+      const cleanVal = Math.floor(rawVal);
+      totalAmbilSekarang += cleanVal;
+      ambilPerIdx[idx] = cleanVal;
+    }
+    if(totalAmbilSekarang <= 0){
+      setFieldValidationError(ambilQtyInputs[0], "Isi minimal 1 alat yang diambil.");
+      ambilQtyInputs[0]?.focus();
+      return;
+    }
+    const updatedItems = itemsList.map((it, idx) => {
+      const qtySetuju = Number(it.disetujuiQty ?? it.jumlahInput ?? 0);
+      const sudahAmbil = Number(it.jumlahSudahDiambil || 0);
+      const tambah = ambilPerIdx[idx] || 0;
+      const baruSudah = Math.min(qtySetuju, sudahAmbil + tambah);
+      return {
+        ...it,
+        jumlahSudahDiambil: baruSudah,
+        sisaBelumDiambil: Math.max(0, qtySetuju - baruSudah)
+      };
+    });
+    const sisaTotal = updatedItems.reduce((acc, it) => {
+      const qtySetuju = Number(it.disetujuiQty ?? it.jumlahInput ?? 0);
+      const sudahAmbil = Number(it.jumlahSudahDiambil || 0);
+      return acc + Math.max(0, qtySetuju - sudahAmbil);
+    }, 0);
+    if(sisaTotal > 0){
+      try{
+        if(firebaseDb && rec.docId){
+          await updateDoc(doc(firebaseDb, "non_inventaris_antrean", rec.docId), {
+            items: updatedItems,
+            statusPortal: `PENGAMBILAN PARSIAL (SISA ${sisaTotal})`,
+            petugasPenyerahanCssd,
+            petugasPengambilUnit
+          });
+        }
+        const idxLocal = (state.nonInvAntrean || []).findIndex(x => x.id === itemId);
+        if(idxLocal >= 0){
+          state.nonInvAntrean[idxLocal] = {
+            ...state.nonInvAntrean[idxLocal],
+            items: updatedItems,
+            statusPortal: `PENGAMBILAN PARSIAL (SISA ${sisaTotal})`,
+            petugasPenyerahanCssd,
+            petugasPengambilUnit
+          };
+        }
+        if(typeof renderNonInvAmbilCssd === "function") renderNonInvAmbilCssd();
+        if(typeof renderStatusRuangan === "function") renderStatusRuangan();
+      }catch(err){
+        console.error("Gagal simpan pengambilan parsial non-inventaris:", err);
+        setFieldValidationError(pengambilInput, "Gagal menyimpan pengambilan parsial.");
+      }
+      return;
+    }
+    rec.items = updatedItems;
+  }
 
   const ambilSetujuInputs = [...document.querySelectorAll(`#cardNonInvAmbil_${itemId} .noninv-ambil-setuju-qty`)];
   let hasInvalidQty = false;
