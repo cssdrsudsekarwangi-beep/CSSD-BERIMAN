@@ -4350,29 +4350,58 @@ window.submitNonInvRuangan = async function(e){
   const jam = now.toLocaleTimeString("id-ID", { hour12: false }) + " WIB";
   const catatan = (document.getElementById("nonInvCatatanInput")?.value || "").trim();
 
-  const isHanyaBhpSaja = items.length > 0 && items.every(i => i.jenisInput === "BHP" || isItemBhpTidakKembali(i.namaAlat));
-  const recordNonInv = {
-    id: "NONINV-" + String(nowMs).slice(-6),
-    docId: "",
-    tanggal,
-    jam,
-    unitScan,
-    unitAsal,
-    petugasPengirim,
-    items,
-    catatan,
-    tahap: isHanyaBhpSaja ? "MENUNGGU_PENGAMBILAN" : "MENUNGGU_PENERIMAAN",
-    statusPortal: isHanyaBhpSaja ? "PENGAMBILAN ALAT STERIL" : "PERMINTAAN STERILISASI",
-    tanggalTerimaCssd: isHanyaBhpSaja ? tanggal : "",
-    jamTerimaCssd: isHanyaBhpSaja ? jam : "",
-    petugasKonfirmasiCssd: isHanyaBhpSaja ? "Otomatis (BHP)" : "",
-    createdAtMs: nowMs
-  };
+  const bhpItems = items.filter(i => i.jenisInput === "BHP");
+  const manualItems = items.filter(i => i.jenisInput !== "BHP");
+  const baseId = "NONINV-" + String(nowMs).slice(-6);
+  const recordsToSave = [];
+
+  if(bhpItems.length > 0){
+    recordsToSave.push({
+      id: baseId + (manualItems.length > 0 ? "-B" : ""),
+      docId: "",
+      tanggal,
+      jam,
+      unitScan,
+      unitAsal,
+      petugasPengirim,
+      items: bhpItems,
+      catatan,
+      tahap: "MENUNGGU_PENGAMBILAN",
+      statusPortal: "PENGAMBILAN ALAT STERIL",
+      tanggalTerimaCssd: tanggal,
+      jamTerimaCssd: jam,
+      petugasKonfirmasiCssd: "Otomatis (BHP)",
+      createdAtMs: nowMs
+    });
+  }
+
+  if(manualItems.length > 0){
+    recordsToSave.push({
+      id: baseId + (bhpItems.length > 0 ? "-M" : ""),
+      docId: "",
+      tanggal,
+      jam,
+      unitScan,
+      unitAsal,
+      petugasPengirim,
+      items: manualItems,
+      catatan,
+      tahap: "MENUNGGU_PENERIMAAN",
+      statusPortal: "MENUNGGU KONFIRMASI CSSD",
+      tanggalTerimaCssd: "",
+      jamTerimaCssd: "",
+      petugasKonfirmasiCssd: "",
+      createdAtMs: nowMs + (bhpItems.length > 0 ? 1 : 0)
+    });
+  }
 
   try{
     if(firebaseDb){
-      await addDoc(collection(firebaseDb, "non_inventaris_antrean"), { ...recordNonInv, createdAt: serverTimestamp() });
+      for(const rec of recordsToSave){
+        await addDoc(collection(firebaseDb, "non_inventaris_antrean"), rec);
+      }
     }
+
   }catch(err){
     console.error("Gagal simpan non_inventaris_antrean:", err);
     setFieldValidationError(pengirimInput, "Gagal mengirim permintaan ke server. Periksa koneksi.");
