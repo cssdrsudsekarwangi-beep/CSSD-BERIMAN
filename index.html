@@ -6680,8 +6680,8 @@ window.toggleStatusTindakLanjutMutu = async function(docId, statusBaru){
     };
   }
 
-  if(Array.isArray(window.state?.mutuLog)){
-    window.state.mutuLog = window.state.mutuLog.map(item => {
+    if(typeof state !== "undefined" && Array.isArray(state.mutuLog)){
+    state.mutuLog = state.mutuLog.map(item => {
       const matchId = String(item.docId || item.id || "") === String(docId);
       return matchId ? { ...item, statusTindakLanjut: targetStatus, ...extraUpdate } : item;
     });
@@ -7950,12 +7950,12 @@ const detailUnitParsial = new Map();
       ? sortedRuangMutu.map(([k, v]) => `<span class="rekap-room-chip">${k}: <strong>${v}</strong></span>`).join("")
       : `<span class="muted-ui">Belum ada data ruangan.</span>`;
 
-    const rowsMutuHtml = mutuBulan.map(m => {
+     const rowsMutuHtml = mutuBulan.map(m => {
       const isSelesai = String(m.statusTindakLanjut || "").trim().toLowerCase() === "selesai";
       const safeDocId = String(m.docId || m.id || "").replace(/'/g, "\\'");
       const verifText = m.verifikasiHasil
         ? `<div><strong>${m.verifikasiHasil}</strong></div><div class="muted-ui" style="font-size:11px;">Verifikator: ${m.verifikator || "-"}${m.tanggalVerifikasi ? ` (${m.tanggalVerifikasi})` : ""}</div>`
-        : `<div class="muted-ui">${m.catatan ? m.catatan : "Menunggu hasil / verifikasi"}</div>`;
+        : `<div class="muted-ui" style="font-style:italic;">Menunggu hasil / verifikasi</div>`;
 
       return `
         <tr>
@@ -7970,7 +7970,10 @@ const detailUnitParsial = new Map();
             ${m.siklusLot ? `<div class="muted-ui" style="font-size:11px;">Lot/Siklus: ${m.siklusLot}</div>` : ""}
           </td>
           <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;min-width:130px;font-size:12px;">${m.akarMasalah || "-"}</td>
-          <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;min-width:140px;font-size:12px;">${m.tindakanMasalah || "-"}</td>
+          <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;min-width:165px;font-size:12px;">
+            <div><strong>${m.tindakanMasalah || "-"}</strong></div>
+            ${m.catatan ? `<div class="muted-ui" style="font-size:11px;margin-top:2px;">Uraian: ${m.catatan}</div>` : ""}
+          </td>
           <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;min-width:140px;font-size:12px;">${m.rencanaTindakan || "-"}</td>
           <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;min-width:185px;font-size:12px;">
             ${verifText}
