@@ -6664,37 +6664,51 @@ function bukaModalVerifikasiMutu(defaultVerifikator){
   });
 }
 
-window.toggleStatusTindakLanjutMutu = async function(docId, statusBaru){
+window.toggleStatusTindakLanjutMutu = async function(docId, statusBaru, btnEl){
   if(!docId) return;
   const targetStatus = statusBaru || "Selesai";
-  let extraUpdate = {};
+  if(String(targetStatus).toLowerCase() !== "selesai") return;
 
-  if(String(targetStatus).toLowerCase() === "selesai"){
-    const autoVerif = typeof getNamaPetugasCssdAktif === "function" ? getNamaPetugasCssdAktif() : "";
-    const hasilModal = await bukaModalVerifikasiMutu(autoVerif);
-    if(!hasilModal) return;
-    extraUpdate = {
-      verifikasiHasil: hasilModal.verifikasiHasil,
-      verifikator: hasilModal.verifikator,
-      tanggalVerifikasi: hasilModal.tanggalVerifikasi
-    };
+  const autoVerif = typeof getNamaPetugasCssdAktif === "function" ? getNamaPetugasCssdAktif() : "";
+  const hasilModal = await bukaModalVerifikasiMutu(autoVerif);
+  if(!hasilModal) return;
+
+  const extraUpdate = {
+    verifikasiHasil: hasilModal.verifikasiHasil,
+    verifikator: hasilModal.verifikator,
+    tanggalVerifikasi: hasilModal.tanggalVerifikasi
+  };
+
+  // Update langsung tampilan baris tabel di layar agar seketika berubah tanpa refresh
+  const tr = btnEl?.closest ? btnEl.closest("tr") : null;
+  if(tr){
+    const tds = tr.querySelectorAll("td");
+    if(tds[8]){
+      tds[8].innerHTML = `
+        <div><strong>${extraUpdate.verifikasiHasil}</strong></div>
+        <div class="muted-ui" style="font-size:11px;margin-top:2px;">✓ Verifikator: ${extraUpdate.verifikator}${extraUpdate.tanggalVerifikasi ? ` (${extraUpdate.tanggalVerifikasi})` : ""}</div>
+      `;
+    }
+    if(tds[9]){
+      tds[9].innerHTML = `<span class="pill-ui pill-ok">Selesai</span>`;
+    }
   }
 
-    if(typeof state !== "undefined" && Array.isArray(state.mutuLog)){
-    state.mutuLog = state.mutuLog.map(item => {
-      const matchId = String(item.docId || item.id || "") === String(docId);
-      return matchId ? { ...item, statusTindakLanjut: targetStatus, ...extraUpdate } : item;
-    });
-  }
-
-  if(typeof renderLaporanRekap === "function"){
-    renderLaporanRekap();
-  }
+  // Sinkronkan juga ke array memori jika tersedia
+  [window.mutuTindakLanjutList, window.mutuLogs, window.state?.mutuLog].forEach(arr => {
+    if(Array.isArray(arr)){
+      arr.forEach(item => {
+        if(String(item.docId || item.id || "") === String(docId)){
+          Object.assign(item, { statusTindakLanjut: "Selesai", ...extraUpdate });
+        }
+      });
+    }
+  });
 
   if(!firebaseDb) return;
   try{
     await updateDoc(doc(firebaseDb, "mutuTindakLanjut", docId), {
-      statusTindakLanjut: targetStatus,
+      statusTindakLanjut: "Selesai",
       ...extraUpdate,
       updatedAt: serverTimestamp()
     });
@@ -7977,16 +7991,21 @@ const detailUnitParsial = new Map();
           <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;min-width:140px;font-size:12px;">${m.rencanaTindakan || "-"}</td>
           <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;min-width:185px;font-size:12px;">
             ${verifText}
-            <div style="margin-top:6px;">
-              <button type="button" class="btn-ui btn-ui-sm ${isSelesai ? "btn-ui-outline" : "btn-ui-primary"}" onclick="toggleStatusTindakLanjutMutu('${safeDocId}', '${isSelesai ? "Open / Proses" : "Selesai"}')">
-                ${isSelesai ? "↩ Buka Kembali" : "✓ Tandai Selesai"}
-              </button>
-            </div>
+            ${!isSelesai ? `
+              <div style="margin-top:6px;">
+                <button type="button" class="btn-ui btn-ui-sm btn-ui-primary" onclick="toggleStatusTindakLanjutMutu('${safeDocId}', 'Selesai', this)">
+                  ✓ Tandai Selesai
+                </button>
+              </div>
+            ` : `
+              <div class="muted-ui" style="font-size:11px;margin-top:4px;">🔒 Status Selesai terkunci</div>
+            `}
           </td>
           <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;">
             <span class="pill-ui ${isSelesai ? "pill-ok" : "pill-wait"}">${m.statusTindakLanjut || "Open / Proses"}</span>
           </td>
         </tr>
+ 
       `;
     }).join("");
 
