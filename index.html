@@ -6679,41 +6679,37 @@ window.toggleStatusTindakLanjutMutu = async function(docId, statusBaru, btnEl){
     tanggalVerifikasi: hasilModal.tanggalVerifikasi
   };
 
-  // Update langsung tampilan baris tabel di layar agar seketika berubah tanpa refresh
-  const tr = btnEl?.closest ? btnEl.closest("tr") : null;
+  // Update langsung elemen kolom 9 & 10 pada baris terkait
+  const tr = btnEl?.closest ? btnEl.closest("tr") : document.querySelector(`tr[data-mutu-id="${docId}"]`);
   if(tr){
-    const tds = tr.querySelectorAll("td");
-    if(tds[8]){
-      tds[8].innerHTML = `
+    const col9 = tr.querySelector('[data-col="verif"]');
+    const col10 = tr.querySelector('[data-col="status"]');
+    if(col9){
+      col9.innerHTML = `
         <div><strong>${extraUpdate.verifikasiHasil}</strong></div>
         <div class="muted-ui" style="font-size:11px;margin-top:2px;">✓ Verifikator: ${extraUpdate.verifikator}${extraUpdate.tanggalVerifikasi ? ` (${extraUpdate.tanggalVerifikasi})` : ""}</div>
+        <div class="muted-ui" style="font-size:11px;margin-top:4px;">🔒 Status Selesai terkunci</div>
       `;
     }
-    if(tds[9]){
-      tds[9].innerHTML = `<span class="pill-ui pill-ok">Selesai</span>`;
+    if(col10){
+      col10.innerHTML = `<span class="pill-ui pill-ok">Selesai</span>`;
     }
   }
 
-  // Sinkronkan juga ke array memori jika tersedia
-  [window.mutuTindakLanjutList, window.mutuLogs, window.state?.mutuLog].forEach(arr => {
-    if(Array.isArray(arr)){
-      arr.forEach(item => {
-        if(String(item.docId || item.id || "") === String(docId)){
-          Object.assign(item, { statusTindakLanjut: "Selesai", ...extraUpdate });
-        }
+  if(firebaseDb){
+    try{
+      await updateDoc(doc(firebaseDb, "mutuTindakLanjut", docId), {
+        statusTindakLanjut: "Selesai",
+        ...extraUpdate,
+        updatedAt: serverTimestamp()
       });
+    }catch(err){
+      console.warn("Gagal update status tindak lanjut mutu:", err);
     }
-  });
+  }
 
-  if(!firebaseDb) return;
-  try{
-    await updateDoc(doc(firebaseDb, "mutuTindakLanjut", docId), {
-      statusTindakLanjut: "Selesai",
-      ...extraUpdate,
-      updatedAt: serverTimestamp()
-    });
-  }catch(err){
-    console.warn("Gagal update status tindak lanjut mutu:", err);
+  if(typeof renderLaporanRekap === "function"){
+    try{ renderLaporanRekap(); }catch(_){}
   }
 };
 
@@ -7964,15 +7960,16 @@ const detailUnitParsial = new Map();
       ? sortedRuangMutu.map(([k, v]) => `<span class="rekap-room-chip">${k}: <strong>${v}</strong></span>`).join("")
       : `<span class="muted-ui">Belum ada data ruangan.</span>`;
 
-     const rowsMutuHtml = mutuBulan.map(m => {
-      const isSelesai = String(m.statusTindakLanjut || "").trim().toLowerCase() === "selesai";
+         const rowsMutuHtml = mutuBulan.map(m => {
+      const hasVerif = Boolean(String(m.verifikasiHasil || "").trim());
+      const isSelesai = hasVerif;
       const safeDocId = String(m.docId || m.id || "").replace(/'/g, "\\'");
-      const verifText = m.verifikasiHasil
-        ? `<div><strong>${m.verifikasiHasil}</strong></div><div class="muted-ui" style="font-size:11px;">Verifikator: ${m.verifikator || "-"}${m.tanggalVerifikasi ? ` (${m.tanggalVerifikasi})` : ""}</div>`
-        : `<div class="muted-ui" style="font-style:italic;">Menunggu hasil / verifikasi</div>`;
+      const verifText = hasVerif
+        ? `<div><strong>${m.verifikasiHasil}</strong></div><div class="muted-ui" style="font-size:11px;margin-top:2px;">✓ Verifikator: ${m.verifikator || "-"}${m.tanggalVerifikasi ? ` (${m.tanggalVerifikasi})` : ""}</div>`
+        : `<div class="muted-ui" style="font-style:italic;">Belum ada hasil verifikasi</div>`;
 
       return `
-        <tr>
+        <tr data-mutu-id="${safeDocId}">
           <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;font-size:12px;">
             <strong>${m.tanggal || "-"}</strong><br><span class="muted-ui">${m.jam || ""}</span>
           </td>
@@ -7989,7 +7986,7 @@ const detailUnitParsial = new Map();
             ${m.catatan ? `<div class="muted-ui" style="font-size:11px;margin-top:2px;">Uraian: ${m.catatan}</div>` : ""}
           </td>
           <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;min-width:140px;font-size:12px;">${m.rencanaTindakan || "-"}</td>
-          <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;min-width:185px;font-size:12px;">
+          <td data-col="verif" style="padding:8px 10px;border-bottom:1px solid #e2e8f0;min-width:185px;font-size:12px;">
             ${verifText}
             ${!isSelesai ? `
               <div style="margin-top:6px;">
@@ -8001,11 +7998,10 @@ const detailUnitParsial = new Map();
               <div class="muted-ui" style="font-size:11px;margin-top:4px;">🔒 Status Selesai terkunci</div>
             `}
           </td>
-          <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;">
-            <span class="pill-ui ${isSelesai ? "pill-ok" : "pill-wait"}">${m.statusTindakLanjut || "Open / Proses"}</span>
+          <td data-col="status" style="padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;">
+            <span class="pill-ui ${isSelesai ? "pill-ok" : "pill-wait"}">${isSelesai ? "Selesai" : "Open / Proses"}</span>
           </td>
         </tr>
- 
       `;
     }).join("");
 
