@@ -10031,20 +10031,18 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
     [petugasAktif, "Dudung", "Yana"].map(x => String(x || "").trim()).filter(Boolean)
   ));
 
+  window._mutuSelectedVerifikator = petugasAktif || "Dudung";
   const hasil = await modalFn("");
   if (hasil === null || hasil === undefined) return;
 
-  let teksBaru = typeof hasil === "object"
+  const rawInput = typeof hasil === "object"
     ? String(hasil.verifikasiHasil || "").trim()
     : String(hasil || "").trim();
 
-  // Jika user mengklik chip verifikator tanpa menulis tambahan, tetap anggap kosong agar status tetap Open
-  const adalahNamaSaja = daftarVerifikator.some(n => n.toLowerCase() === teksBaru.toLowerCase());
-  if (!teksBaru || teksBaru === "-" || adalahNamaSaja) {
-    teksBaru = "";
-  }
-
-  const verifikator = petugasAktif || (adalahNamaSaja ? teksBaru : "Petugas CSSD");
+  const verifikatorDipilih = String(window._mutuSelectedVerifikator || petugasAktif || "Dudung").trim();
+  const isChipNama = daftarVerifikator.some(n => n.toLowerCase() === rawInput.toLowerCase());
+  const teksBaru = (!rawInput || rawInput === "-" || isChipNama) ? "" : rawInput;
+  const verifikator = isChipNama ? rawInput : verifikatorDipilih;
   const tanggalVerifikasi = typeof todayISO === "function" ? todayISO() : "";
   const isClose = Boolean(teksBaru);
   const statusBaru = isClose ? "Close" : "Open";
@@ -10073,6 +10071,14 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
       }
     }
 
+    if (Array.isArray(window.mutuTindakLanjutData)) {
+      window.mutuTindakLanjutData = window.mutuTindakLanjutData.map((item, i) => {
+        const matchDoc = realDocId && String(item.docId || item.id || "") === String(realDocId);
+        const matchIdx = typeof rowIdx === "number" && i === rowIdx;
+        return (matchDoc || matchIdx) ? { ...item, ...payloadUpdate } : item;
+      });
+    }
+
     if (tr) {
       const col9 = tr.querySelector('[data-col="verif"]');
       const col10 = tr.querySelector('[data-col="status"]');
@@ -10098,7 +10104,6 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
   }
 };
 
-// Ganti label chip pada modal saat modal dibuka untuk Mutu agar menampilkan nama verifikator
 (function() {
   const origModal = window.bukaModalReuseModern;
   if (typeof origModal !== "function" || window._mutuChipPatched) return;
@@ -10110,17 +10115,24 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
       if (!overlay) return;
       const chipBtns = Array.from(overlay.querySelectorAll("button[data-reuse-chip]"));
       const petugasAktif = (typeof getNamaPetugasCssdAktif === "function" ? getNamaPetugasCssdAktif() : "").trim();
-      const names = Array.from(new Set([petugasAktif, "Dudung", "Yana"].filter(Boolean))).slice(0, 3);
+      const names = Array.from(new Set([petugasAktif, "Dudung", "Yana"].filter(Boolean)));
       chipBtns.forEach((btn, i) => {
-        const nama = names[i] || `Verifikator ${i + 1}`;
-        btn.setAttribute("data-reuse-chip", nama);
-        btn.textContent = `✓ ${nama}`;
+        if (names[i]) {
+          const nama = names[i];
+          btn.style.display = "";
+          btn.setAttribute("data-reuse-chip", nama);
+          btn.textContent = `✓ ${nama}`;
+          btn.addEventListener("click", () => {
+            window._mutuSelectedVerifikator = nama;
+          }, { once: true });
+        } else {
+          btn.style.display = "none";
+        }
       });
     }, 10);
     return p;
   };
 })();
- 
 
  
 </script>
