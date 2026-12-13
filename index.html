@@ -7970,21 +7970,28 @@ const detailUnitParsial = new Map();
       ? sortedRuangMutu.map(([k, v]) => `<span class="rekap-room-chip">${k}: <strong>${v}</strong></span>`).join("")
       : `<span class="muted-ui">Belum ada data ruangan.</span>`;
 
-       const rowsMutuHtml = mutuBulan.map(m => {
+      const rowsMutuHtml = mutuBulan.map((m, idx) => {
       const verifVal = String(m.verifikasiHasil || "").trim();
       const hasVerif = Boolean(verifVal && verifVal !== "-");
-      const statusAsli = String(m.statusTindakLanjut || "").trim();
-      const isSelesai = hasVerif || statusAsli.toLowerCase() === "selesai";
+      const statusAsli = String(m.statusTindakLanjut || "").trim().toLowerCase();
+      const isClose = hasVerif || statusAsli === "close" || statusAsli === "selesai";
       const safeDocId = String(m.docId || m.id || "").replace(/'/g, "\\'");
-      const safeVerifEncoded = encodeURIComponent(hasVerif ? verifVal : "");
       const verifText = hasVerif
         ? `<div><strong>${verifVal}</strong></div><div class="muted-ui" style="font-size:11px;margin-top:2px;">✓ Verifikator: ${m.verifikator || "-"}${m.tanggalVerifikasi ? ` (${m.tanggalVerifikasi})` : ""}</div>`
-        : (isSelesai
-            ? `<div class="muted-ui" style="font-style:italic;">Selesai (data sebelum fitur verifikasi)</div>`
-            : `<div class="muted-ui" style="font-style:italic;">-</div>`);
+        : (isClose
+            ? `<div class="muted-ui" style="font-style:italic;">Selesai (data lama)</div>`
+            : `<div class="muted-ui" style="font-style:italic;">Menunggu verifikasi</div>`);
+
+      const tombolEditHtml = !isClose
+        ? `<div class="no-print" style="margin-top:6px;">
+             <button type="button" class="btn-ui btn-ui-sm" onclick="editVerifikasiMutu('${safeDocId}', ${idx})">
+               ✏️ Edit
+             </button>
+           </div>`
+        : "";
 
       return `
-        <tr data-mutu-id="${safeDocId}">
+        <tr data-mutu-idx="${idx}" data-mutu-doc="${safeDocId}">
           <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;font-size:12px;">
             <strong>${m.tanggal || "-"}</strong><br><span class="muted-ui">${m.jam || ""}</span>
           </td>
@@ -8003,19 +8010,14 @@ const detailUnitParsial = new Map();
           <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;min-width:140px;font-size:12px;">${m.rencanaTindakan || "-"}</td>
           <td data-col="verif" style="padding:8px 10px;border-bottom:1px solid #e2e8f0;min-width:185px;font-size:12px;">
             ${verifText}
-            <div class="no-print" style="margin-top:6px;">
-              <button type="button" class="btn-ui btn-ui-sm" onclick="editVerifikasiMutu('${safeDocId}', decodeURIComponent('${safeVerifEncoded}'))">
-                ✏️ Edit
-              </button>
-            </div>
+            ${tombolEditHtml}
           </td>
           <td data-col="status" style="padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;">
-            <span class="pill-ui ${isSelesai ? "pill-ok" : "pill-wait"}">${isSelesai ? "Selesai" : "Open / Proses"}</span>
+            <span class="pill-ui ${isClose ? "pill-ok" : "pill-wait"}">${isClose ? "Close" : "Open"}</span>
           </td>
         </tr>
       `;
     }).join("");
-       
 
     const listHtml = mutuBulan.length
       ? `<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e2e8f0;border-radius:10px;margin-top:8px;">
@@ -10013,101 +10015,112 @@ const filtered = rows.filter((item) => cocokPeriodeReuse(item.tanggal, periodeVa
       alert("Gagal update verifikasi: " + (err?.message || err));
     }
   };
- window.editVerifikasiMutu = async function(docId, nilaiLama) {
-  if (!docId) return;
-  const awal = (nilaiLama && nilaiLama !== "-") ? nilaiLama : "";
+window.editVerifikasiMutu = async function(docId, rowIdx) {
+  const tr = typeof rowIdx === "number"
+    ? document.querySelector(`tr[data-mutu-idx="${rowIdx}"]`)
+    : (docId ? document.querySelector(`tr[data-mutu-doc="${String(docId)}"]`) : null);
+
+  const realDocId = docId || tr?.getAttribute("data-mutu-doc") || "";
   const modalFn = typeof window.bukaModalReuseModern === "function"
     ? window.bukaModalReuseModern
     : (typeof bukaModalVerifikasiMutu === "function" ? bukaModalVerifikasiMutu : null);
   if (!modalFn) return;
 
-  const hasil = await modalFn(awal);
+  const petugasAktif = (typeof getNamaPetugasCssdAktif === "function" ? getNamaPetugasCssdAktif() : "").trim();
+  const daftarVerifikator = Array.from(new Set(
+    [petugasAktif, "Dudung", "Yana"].map(x => String(x || "").trim()).filter(Boolean)
+  ));
+
+  const hasil = await modalFn("");
   if (hasil === null || hasil === undefined) return;
 
-  const teksBaru = typeof hasil === "object"
+  let teksBaru = typeof hasil === "object"
     ? String(hasil.verifikasiHasil || "").trim()
     : String(hasil || "").trim();
 
-  const verifikator = (typeof hasil === "object" && hasil.verifikator)
-    ? hasil.verifikator
-    : (typeof getNamaPetugasCssdAktif === "function" ? getNamaPetugasCssdAktif() : "-");
-  const tanggalVerifikasi = (typeof hasil === "object" && hasil.tanggalVerifikasi)
-    ? hasil.tanggalVerifikasi
-    : (typeof todayISO === "function" ? todayISO() : "");
+  // Jika user mengklik chip verifikator tanpa menulis tambahan, tetap anggap kosong agar status tetap Open
+  const adalahNamaSaja = daftarVerifikator.some(n => n.toLowerCase() === teksBaru.toLowerCase());
+  if (!teksBaru || teksBaru === "-" || adalahNamaSaja) {
+    teksBaru = "";
+  }
 
-  const adaIsi = Boolean(teksBaru && teksBaru !== "-");
-  const statusBaru = adaIsi ? "Selesai" : "Open / Proses";
+  const verifikator = petugasAktif || (adalahNamaSaja ? teksBaru : "Petugas CSSD");
+  const tanggalVerifikasi = typeof todayISO === "function" ? todayISO() : "";
+  const isClose = Boolean(teksBaru);
+  const statusBaru = isClose ? "Close" : "Open";
 
-  const payloadUpdate = adaIsi
+  const payloadUpdate = isClose
     ? {
         verifikasiHasil: teksBaru,
         verifikator,
         tanggalVerifikasi,
-        statusTindakLanjut: "Selesai",
+        statusTindakLanjut: "Close",
         updatedAt: Date.now()
       }
     : {
         verifikasiHasil: "",
-        statusTindakLanjut: "Open / Proses",
+        statusTindakLanjut: "Open",
         updatedAt: Date.now()
       };
 
   try {
-    const fs = window._cssdFs;
-    if (fs && fs.db && fs.doc && fs.updateDoc) {
-      await fs.updateDoc(fs.doc(fs.db, "mutuTindakLanjut", String(docId)), payloadUpdate);
-    } else if (typeof updateDoc === "function" && typeof doc === "function" && typeof firebaseDb !== "undefined" && firebaseDb) {
-      await updateDoc(doc(firebaseDb, "mutuTindakLanjut", String(docId)), payloadUpdate);
+    if (realDocId) {
+      const fs = window._cssdFs;
+      if (fs && fs.db && fs.doc && fs.updateDoc) {
+        await fs.updateDoc(fs.doc(fs.db, "mutuTindakLanjut", String(realDocId)), payloadUpdate);
+      } else if (typeof updateDoc === "function" && typeof doc === "function" && typeof firebaseDb !== "undefined" && firebaseDb) {
+        await updateDoc(doc(firebaseDb, "mutuTindakLanjut", String(realDocId)), payloadUpdate);
+      }
     }
 
-    const tr = document.querySelector(`tr[data-mutu-id="${CSS.escape ? CSS.escape(String(docId)) : String(docId)}"]`)
-      || document.querySelector(`tr[data-mutu-id="${String(docId)}"]`);
     if (tr) {
       const col9 = tr.querySelector('[data-col="verif"]');
       const col10 = tr.querySelector('[data-col="status"]');
       if (col9) {
-        const verifHtml = adaIsi
-          ? `<div><strong>${teksBaru}</strong></div><div class="muted-ui" style="font-size:11px;margin-top:2px;">✓ Verifikator: ${verifikator || "-"}${tanggalVerifikasi ? ` (${tanggalVerifikasi})` : ""}</div>`
-          : `<div class="muted-ui" style="font-style:italic;">-</div>`;
-        col9.innerHTML = `
-          ${verifHtml}
-          <div class="no-print" style="margin-top:6px;">
-            <button type="button" class="btn-ui btn-ui-sm" onclick="editVerifikasiMutu('${String(docId).replace(/'/g, "\\'")}', decodeURIComponent('${encodeURIComponent(adaIsi ? teksBaru : "")}'))">
-              ✏️ Edit
-            </button>
-          </div>
-        `;
+        const verifHtml = isClose
+          ? `<div><strong>${teksBaru}</strong></div><div class="muted-ui" style="font-size:11px;margin-top:2px;">✓ Verifikator: ${verifikator}${tanggalVerifikasi ? ` (${tanggalVerifikasi})` : ""}</div>`
+          : `<div class="muted-ui" style="font-style:italic;">Menunggu verifikasi</div>`;
+        const editBtnHtml = !isClose
+          ? `<div class="no-print" style="margin-top:6px;">
+               <button type="button" class="btn-ui btn-ui-sm" onclick="editVerifikasiMutu('${String(realDocId).replace(/'/g, "\\'")}', ${typeof rowIdx === "number" ? rowIdx : "undefined"})">
+                 ✏️ Edit
+               </button>
+             </div>`
+          : "";
+        col9.innerHTML = `${verifHtml}${editBtnHtml}`;
       }
       if (col10) {
-        col10.innerHTML = `<span class="pill-ui ${adaIsi ? "pill-ok" : "pill-wait"}">${statusBaru}</span>`;
+        col10.innerHTML = `<span class="pill-ui ${isClose ? "pill-ok" : "pill-wait"}">${statusBaru}</span>`;
       }
     }
   } catch (err) {
     alert("Gagal update verifikasi mutu: " + (err?.message || err));
   }
 };
- 
 
-document.addEventListener("click", (e) => {
-  if (e.target.closest("#btnTampilkanRekap")) {
+// Ganti label chip pada modal saat modal dibuka untuk Mutu agar menampilkan nama verifikator
+(function() {
+  const origModal = window.bukaModalReuseModern;
+  if (typeof origModal !== "function" || window._mutuChipPatched) return;
+  window._mutuChipPatched = true;
+  window.bukaModalReuseModern = function(nilaiAwal) {
+    const p = origModal.call(this, nilaiAwal);
     setTimeout(() => {
-      renderTabelRekapMonitoringReuse();
-    }, 150);
-  }
-  if (e.target.closest("#tutupLaporan")) {
-    const boxEl = document.getElementById("rekapMonitoringReuseBox");
-    if (boxEl) boxEl.style.display = "none";
-  }
-});
-
-document.addEventListener("change", (e) => {
-  if (e.target.id === "jenisRekapanSelect") {
-    const boxEl = document.getElementById("rekapMonitoringReuseBox");
-    if (boxEl && e.target.value !== "monitoring") {
-      boxEl.style.display = "none";
-    }
-  }
-});
+      const overlay = document.getElementById("modalReuseModernOverlay");
+      if (!overlay) return;
+      const chipBtns = Array.from(overlay.querySelectorAll("button[data-reuse-chip]"));
+      const petugasAktif = (typeof getNamaPetugasCssdAktif === "function" ? getNamaPetugasCssdAktif() : "").trim();
+      const names = Array.from(new Set([petugasAktif, "Dudung", "Yana"].filter(Boolean))).slice(0, 3);
+      chipBtns.forEach((btn, i) => {
+        const nama = names[i] || `Verifikator ${i + 1}`;
+        btn.setAttribute("data-reuse-chip", nama);
+        btn.textContent = `✓ ${nama}`;
+      });
+    }, 10);
+    return p;
+  };
+})();
+ 
 
  
 </script>
