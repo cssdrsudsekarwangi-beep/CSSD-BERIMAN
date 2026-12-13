@@ -7970,15 +7970,18 @@ const detailUnitParsial = new Map();
       ? sortedRuangMutu.map(([k, v]) => `<span class="rekap-room-chip">${k}: <strong>${v}</strong></span>`).join("")
       : `<span class="muted-ui">Belum ada data ruangan.</span>`;
 
-          const rowsMutuHtml = mutuBulan.map(m => {
-      const hasVerif = Boolean(String(m.verifikasiHasil || "").trim());
-      const isSelesai = String(m.statusTindakLanjut || "").trim().toLowerCase() === "selesai" || hasVerif;
+       const rowsMutuHtml = mutuBulan.map(m => {
+      const verifVal = String(m.verifikasiHasil || "").trim();
+      const hasVerif = Boolean(verifVal && verifVal !== "-");
+      const statusAsli = String(m.statusTindakLanjut || "").trim();
+      const isSelesai = hasVerif || statusAsli.toLowerCase() === "selesai";
       const safeDocId = String(m.docId || m.id || "").replace(/'/g, "\\'");
+      const safeVerifEncoded = encodeURIComponent(hasVerif ? verifVal : "");
       const verifText = hasVerif
-        ? `<div><strong>${m.verifikasiHasil}</strong></div><div class="muted-ui" style="font-size:11px;margin-top:2px;">✓ Verifikator: ${m.verifikator || "-"}${m.tanggalVerifikasi ? ` (${m.tanggalVerifikasi})` : ""}</div>`
+        ? `<div><strong>${verifVal}</strong></div><div class="muted-ui" style="font-size:11px;margin-top:2px;">✓ Verifikator: ${m.verifikator || "-"}${m.tanggalVerifikasi ? ` (${m.tanggalVerifikasi})` : ""}</div>`
         : (isSelesai
             ? `<div class="muted-ui" style="font-style:italic;">Selesai (data sebelum fitur verifikasi)</div>`
-            : `<div class="muted-ui" style="font-style:italic;">Belum ada hasil verifikasi</div>`);
+            : `<div class="muted-ui" style="font-style:italic;">-</div>`);
 
       return `
         <tr data-mutu-id="${safeDocId}">
@@ -8000,16 +8003,11 @@ const detailUnitParsial = new Map();
           <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;min-width:140px;font-size:12px;">${m.rencanaTindakan || "-"}</td>
           <td data-col="verif" style="padding:8px 10px;border-bottom:1px solid #e2e8f0;min-width:185px;font-size:12px;">
             ${verifText}
-                        ${!isSelesai ? `
-              <div class="no-print-mutu" style="margin-top:6px;">
-                <button type="button" class="btn-ui btn-ui-sm btn-ui-primary" onclick="toggleStatusTindakLanjutMutu('${safeDocId}', 'Selesai')">
-                  ✓ Tandai Selesai
-                </button>
-              </div>
-            ` : `
-              <div class="muted-ui no-print-mutu" style="font-size:11px;margin-top:4px;">🔒 Status Selesai terkunci</div>
-            `}
-
+            <div class="no-print" style="margin-top:6px;">
+              <button type="button" class="btn-ui btn-ui-sm" onclick="editVerifikasiMutu('${safeDocId}', decodeURIComponent('${safeVerifEncoded}'))">
+                ✏️ Edit
+              </button>
+            </div>
           </td>
           <td data-col="status" style="padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;">
             <span class="pill-ui ${isSelesai ? "pill-ok" : "pill-wait"}">${isSelesai ? "Selesai" : "Open / Proses"}</span>
@@ -8017,7 +8015,7 @@ const detailUnitParsial = new Map();
         </tr>
       `;
     }).join("");
-   
+       
 
     const listHtml = mutuBulan.length
       ? `<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e2e8f0;border-radius:10px;margin-top:8px;">
@@ -10015,7 +10013,80 @@ const filtered = rows.filter((item) => cocokPeriodeReuse(item.tanggal, periodeVa
       alert("Gagal update verifikasi: " + (err?.message || err));
     }
   };
-  
+ window.editVerifikasiMutu = async function(docId, nilaiLama) {
+  if (!docId) return;
+  const awal = (nilaiLama && nilaiLama !== "-") ? nilaiLama : "";
+  const modalFn = typeof window.bukaModalReuseModern === "function"
+    ? window.bukaModalReuseModern
+    : (typeof bukaModalVerifikasiMutu === "function" ? bukaModalVerifikasiMutu : null);
+  if (!modalFn) return;
+
+  const hasil = await modalFn(awal);
+  if (hasil === null || hasil === undefined) return;
+
+  const teksBaru = typeof hasil === "object"
+    ? String(hasil.verifikasiHasil || "").trim()
+    : String(hasil || "").trim();
+
+  const verifikator = (typeof hasil === "object" && hasil.verifikator)
+    ? hasil.verifikator
+    : (typeof getNamaPetugasCssdAktif === "function" ? getNamaPetugasCssdAktif() : "-");
+  const tanggalVerifikasi = (typeof hasil === "object" && hasil.tanggalVerifikasi)
+    ? hasil.tanggalVerifikasi
+    : (typeof todayISO === "function" ? todayISO() : "");
+
+  const adaIsi = Boolean(teksBaru && teksBaru !== "-");
+  const statusBaru = adaIsi ? "Selesai" : "Open / Proses";
+
+  const payloadUpdate = adaIsi
+    ? {
+        verifikasiHasil: teksBaru,
+        verifikator,
+        tanggalVerifikasi,
+        statusTindakLanjut: "Selesai",
+        updatedAt: Date.now()
+      }
+    : {
+        verifikasiHasil: "",
+        statusTindakLanjut: "Open / Proses",
+        updatedAt: Date.now()
+      };
+
+  try {
+    const fs = window._cssdFs;
+    if (fs && fs.db && fs.doc && fs.updateDoc) {
+      await fs.updateDoc(fs.doc(fs.db, "mutuTindakLanjut", String(docId)), payloadUpdate);
+    } else if (typeof updateDoc === "function" && typeof doc === "function" && typeof firebaseDb !== "undefined" && firebaseDb) {
+      await updateDoc(doc(firebaseDb, "mutuTindakLanjut", String(docId)), payloadUpdate);
+    }
+
+    const tr = document.querySelector(`tr[data-mutu-id="${CSS.escape ? CSS.escape(String(docId)) : String(docId)}"]`)
+      || document.querySelector(`tr[data-mutu-id="${String(docId)}"]`);
+    if (tr) {
+      const col9 = tr.querySelector('[data-col="verif"]');
+      const col10 = tr.querySelector('[data-col="status"]');
+      if (col9) {
+        const verifHtml = adaIsi
+          ? `<div><strong>${teksBaru}</strong></div><div class="muted-ui" style="font-size:11px;margin-top:2px;">✓ Verifikator: ${verifikator || "-"}${tanggalVerifikasi ? ` (${tanggalVerifikasi})` : ""}</div>`
+          : `<div class="muted-ui" style="font-style:italic;">-</div>`;
+        col9.innerHTML = `
+          ${verifHtml}
+          <div class="no-print" style="margin-top:6px;">
+            <button type="button" class="btn-ui btn-ui-sm" onclick="editVerifikasiMutu('${String(docId).replace(/'/g, "\\'")}', decodeURIComponent('${encodeURIComponent(adaIsi ? teksBaru : "")}'))">
+              ✏️ Edit
+            </button>
+          </div>
+        `;
+      }
+      if (col10) {
+        col10.innerHTML = `<span class="pill-ui ${adaIsi ? "pill-ok" : "pill-wait"}">${statusBaru}</span>`;
+      }
+    }
+  } catch (err) {
+    alert("Gagal update verifikasi mutu: " + (err?.message || err));
+  }
+};
+ 
 
 document.addEventListener("click", (e) => {
   if (e.target.closest("#btnTampilkanRekap")) {
