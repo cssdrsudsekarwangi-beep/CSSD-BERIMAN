@@ -6579,17 +6579,130 @@ window.lemparMonKeMutu = function(){
   });
 };
 
+function bukaModalVerifikasiMutu(defaultVerifikator){
+  return new Promise((resolve) => {
+    let overlay = document.getElementById("modalVerifikasiMutuOverlay");
+    if(!overlay){
+      overlay = document.createElement("div");
+      overlay.id = "modalVerifikasiMutuOverlay";
+      overlay.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.55);display:none;align-items:center;justify-content:center;padding:14px;";
+      overlay.innerHTML = `
+        <div style="width:100%;max-width:420px;background:#fff;border-radius:14px;padding:16px;box-shadow:0 18px 40px rgba(0,0,0,0.22);font-family:inherit;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <strong style="font-size:15px;color:#0f172a;">Verifikasi &amp; Hasil Tindak Lanjut</strong>
+            <button type="button" id="btnCloseVerifMutuX" style="border:none;background:transparent;font-size:18px;line-height:1;cursor:pointer;color:#64748b;">&times;</button>
+          </div>
+          <p style="margin:0 0 12px 0;font-size:12px;color:#475569;">Catat hasil verifikasi lapangan sebelum menandai temuan mutu sebagai <strong>Selesai</strong>.</p>
+          <div style="margin-bottom:10px;">
+            <label for="inputVerifikatorMutu" style="display:block;font-size:12px;font-weight:600;color:#334155;margin-bottom:4px;">Petugas Verifikator *</label>
+            <input type="text" id="inputVerifikatorMutu" placeholder="Nama petugas verifikator" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;">
+          </div>
+          <div style="margin-bottom:12px;">
+            <label for="inputHasilVerifMutu" style="display:block;font-size:12px;font-weight:600;color:#334155;margin-bottom:4px;">Hasil Verifikasi Tindak Lanjut *</label>
+            <textarea id="inputHasilVerifMutu" rows="3" placeholder="Contoh: Sudah dilakukan uji ulang & hasil steril memenuhi syarat" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;resize:vertical;"></textarea>
+            <div id="errVerifMutu" style="display:none;margin-top:4px;font-size:11px;color:#dc2626;">Isi hasil verifikasi terlebih dahulu.</div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;">
+            <button type="button" id="btnBatalVerifMutu" class="btn-ui btn-ui-outline btn-ui-sm">Batal</button>
+            <button type="button" id="btnSimpanVerifMutu" class="btn-ui btn-ui-primary btn-ui-sm">Simpan &amp; Selesai</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+    }
+
+    const verifInput = document.getElementById("inputVerifikatorMutu");
+    const hasilInput = document.getElementById("inputHasilVerifMutu");
+    const errEl = document.getElementById("errVerifMutu");
+    const btnSimpan = document.getElementById("btnSimpanVerifMutu");
+    const btnBatal = document.getElementById("btnBatalVerifMutu");
+    const btnCloseX = document.getElementById("btnCloseVerifMutuX");
+
+    verifInput.value = String(defaultVerifikator || "").trim();
+    hasilInput.value = "";
+    errEl.style.display = "none";
+    overlay.style.display = "flex";
+
+    let sudahTutup = false;
+    const selesaiModal = (payload) => {
+      if(sudahTutup) return;
+      sudahTutup = true;
+      try { document.activeElement?.blur(); } catch(_) {}
+      overlay.style.display = "none";
+      resolve(payload);
+    };
+
+    btnSimpan.onclick = () => {
+      const hasilTrim = String(hasilInput.value || "").trim();
+      const verifTrim = String(verifInput.value || "").trim();
+      if(!hasilTrim){
+        errEl.textContent = "Isi hasil verifikasi terlebih dahulu.";
+        errEl.style.display = "block";
+        hasilInput.focus();
+        return;
+      }
+      if(!verifTrim){
+        errEl.textContent = "Nama petugas verifikator wajib diisi.";
+        errEl.style.display = "block";
+        verifInput.focus();
+        return;
+      }
+      selesaiModal({
+        verifikasiHasil: hasilTrim,
+        verifikator: verifTrim,
+        tanggalVerifikasi: typeof todayISO === "function" ? todayISO() : ""
+      });
+    };
+
+    btnBatal.onclick = () => selesaiModal(null);
+    btnCloseX.onclick = () => selesaiModal(null);
+    overlay.onclick = (e) => { if(e.target === overlay) selesaiModal(null); };
+
+    setTimeout(() => {
+      try { hasilInput.focus(); } catch(_) {}
+    }, 40);
+  });
+}
+
 window.toggleStatusTindakLanjutMutu = async function(docId, statusBaru){
-  if(!firebaseDb || !docId) return;
+  if(!docId) return;
+  const targetStatus = statusBaru || "Selesai";
+  let extraUpdate = {};
+
+  if(String(targetStatus).toLowerCase() === "selesai"){
+    const autoVerif = typeof getNamaPetugasCssdAktif === "function" ? getNamaPetugasCssdAktif() : "";
+    const hasilModal = await bukaModalVerifikasiMutu(autoVerif);
+    if(!hasilModal) return;
+    extraUpdate = {
+      verifikasiHasil: hasilModal.verifikasiHasil,
+      verifikator: hasilModal.verifikator,
+      tanggalVerifikasi: hasilModal.tanggalVerifikasi
+    };
+  }
+
+  if(Array.isArray(window.state?.mutuLog)){
+    window.state.mutuLog = window.state.mutuLog.map(item => {
+      const matchId = String(item.docId || item.id || "") === String(docId);
+      return matchId ? { ...item, statusTindakLanjut: targetStatus, ...extraUpdate } : item;
+    });
+  }
+
+  if(typeof renderLaporanRekap === "function"){
+    renderLaporanRekap();
+  }
+
+  if(!firebaseDb) return;
   try{
     await updateDoc(doc(firebaseDb, "mutuTindakLanjut", docId), {
-      statusTindakLanjut: statusBaru || "Selesai",
+      statusTindakLanjut: targetStatus,
+      ...extraUpdate,
       updatedAt: serverTimestamp()
     });
   }catch(err){
-    console.error("Gagal update status tindak lanjut mutu:", err);
+    console.warn("Gagal update status tindak lanjut mutu:", err);
   }
 };
+
 
 /* ===== LAPORAN & REKAP (12 JENIS REKAPAN + 4 DIAGRAM + RINCIAN ITEM & KASSA ×10 + LIHAT SELANJUTNYA) ===== */
 let chartInstance = null;
@@ -7837,33 +7950,38 @@ const detailUnitParsial = new Map();
       ? sortedRuangMutu.map(([k, v]) => `<span class="rekap-room-chip">${k}: <strong>${v}</strong></span>`).join("")
       : `<span class="muted-ui">Belum ada data ruangan.</span>`;
 
-       const rowsMutuHtml = mutuBulan.map(m => {
+    const rowsMutuHtml = mutuBulan.map(m => {
       const isSelesai = String(m.statusTindakLanjut || "").trim().toLowerCase() === "selesai";
-      const safeDocId = String(m.docId || "").replace(/'/g, "\\'");
+      const safeDocId = String(m.docId || m.id || "").replace(/'/g, "\\'");
+      const verifText = m.verifikasiHasil
+        ? `<div><strong>${m.verifikasiHasil}</strong></div><div class="muted-ui" style="font-size:11px;">Verifikator: ${m.verifikator || "-"}${m.tanggalVerifikasi ? ` (${m.tanggalVerifikasi})` : ""}</div>`
+        : `<div class="muted-ui">${m.catatan ? m.catatan : "Menunggu hasil / verifikasi"}</div>`;
+
       return `
         <tr>
           <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;font-size:12px;">
             <strong>${m.tanggal || "-"}</strong><br><span class="muted-ui">${m.jam || ""}</span>
           </td>
+          <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;font-size:12px;">${m.petugas || "-"}</td>
+          <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;min-width:170px;font-size:12px;"><strong>${m.jenisTemuan || "-"}</strong></td>
           <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;font-size:12px;"><strong>${m.ruangan || "-"}</strong></td>
           <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;min-width:130px;font-size:12px;">
             <strong>${m.namaItem || "-"}</strong>
-            ${m.siklusLot ? `<div class="muted-ui" style="font-size:11px;">Siklus/Lot: ${m.siklusLot}</div>` : ""}
+            ${m.siklusLot ? `<div class="muted-ui" style="font-size:11px;">Lot/Siklus: ${m.siklusLot}</div>` : ""}
           </td>
-          <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;min-width:180px;font-size:12px;"><strong>${m.jenisTemuan || "-"}</strong></td>
-          <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;min-width:210px;font-size:12px;">
-            <div><strong>Akar:</strong> ${m.akarMasalah || "-"}</div>
-            <div><strong>Tindakan:</strong> ${m.tindakanMasalah || "-"}</div>
-            <div><strong>Rencana:</strong> ${m.rencanaTindakan || "-"}</div>
-            ${m.catatan ? `<div class="muted-ui" style="margin-top:2px;">Catatan: ${m.catatan}</div>` : ""}
+          <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;min-width:130px;font-size:12px;">${m.akarMasalah || "-"}</td>
+          <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;min-width:140px;font-size:12px;">${m.tindakanMasalah || "-"}</td>
+          <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;min-width:140px;font-size:12px;">${m.rencanaTindakan || "-"}</td>
+          <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;min-width:185px;font-size:12px;">
+            ${verifText}
+            <div style="margin-top:6px;">
+              <button type="button" class="btn-ui btn-ui-sm ${isSelesai ? "btn-ui-outline" : "btn-ui-primary"}" onclick="toggleStatusTindakLanjutMutu('${safeDocId}', '${isSelesai ? "Open / Proses" : "Selesai"}')">
+                ${isSelesai ? "↩ Buka Kembali" : "✓ Tandai Selesai"}
+              </button>
+            </div>
           </td>
           <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;">
             <span class="pill-ui ${isSelesai ? "pill-ok" : "pill-wait"}">${m.statusTindakLanjut || "Open / Proses"}</span>
-          </td>
-          <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;">
-            <button type="button" class="btn-ui btn-ui-sm ${isSelesai ? "btn-ui-outline" : "btn-ui-primary"}" onclick="toggleStatusTindakLanjutMutu('${safeDocId}', '${isSelesai ? "Open / Proses" : "Selesai"}')">
-              ${isSelesai ? "↩ Buka Kembali" : "✓ Tandai Selesai"}
-            </button>
           </td>
         </tr>
       `;
@@ -7874,20 +7992,23 @@ const detailUnitParsial = new Map();
           <table style="width:100%;border-collapse:collapse;text-align:left;background:#fff;">
             <thead>
               <tr style="background:#f8fafc;color:#475569;font-size:11px;text-transform:uppercase;">
-                <th style="padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;">Waktu</th>
-                <th style="padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;">Ruangan</th>
-                <th style="padding:8px 10px;border-bottom:1px solid #e2e8f0;">Item &amp; Lot</th>
-                <th style="padding:8px 10px;border-bottom:1px solid #e2e8f0;">Jenis Temuan</th>
-                <th style="padding:8px 10px;border-bottom:1px solid #e2e8f0;">Akar &amp; Tindak Lanjut</th>
-                <th style="padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;">Status</th>
-                <th style="padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;">Aksi</th>
+                <th style="padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;">1. Waktu</th>
+                <th style="padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;">2. Nama Petugas</th>
+                <th style="padding:8px 10px;border-bottom:1px solid #e2e8f0;">3. Jenis Temuan Mutu</th>
+                <th style="padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;">4. Ruangan Terkait</th>
+                <th style="padding:8px 10px;border-bottom:1px solid #e2e8f0;">5. Nama Item</th>
+                <th style="padding:8px 10px;border-bottom:1px solid #e2e8f0;">6. Akar Masalah</th>
+                <th style="padding:8px 10px;border-bottom:1px solid #e2e8f0;">7. Tindakan Awal</th>
+                <th style="padding:8px 10px;border-bottom:1px solid #e2e8f0;">8. Rencana Tindak Lanjut</th>
+                <th style="padding:8px 10px;border-bottom:1px solid #e2e8f0;">9. Verifikasi &amp; Hasil Tindak Lanjut</th>
+                <th style="padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;">10. Status</th>
               </tr>
             </thead>
             <tbody>${rowsMutuHtml}</tbody>
           </table>
         </div>`
       : `<div class="muted-ui" style="padding:8px 0;">Belum ada temuan mutu pada periode ini.</div>`;
- 
+
 
     html = `
       <div class="master-card">
