@@ -6664,8 +6664,11 @@ function bukaModalVerifikasiMutu(defaultVerifikator){
   });
 }
 
-window.toggleStatusTindakLanjutMutu = async function(docId, statusBaru, btnEl){
-  if(!docId) return;
+window.toggleStatusTindakLanjutMutu = async function(docId, statusBaru){
+  if(!docId){
+    console.warn("toggleStatusTindakLanjutMutu: docId kosong");
+    return;
+  }
   const targetStatus = statusBaru || "Selesai";
   if(String(targetStatus).toLowerCase() !== "selesai") return;
 
@@ -6674,14 +6677,16 @@ window.toggleStatusTindakLanjutMutu = async function(docId, statusBaru, btnEl){
   if(!hasilModal) return;
 
   const extraUpdate = {
+    statusTindakLanjut: "Selesai",
     verifikasiHasil: hasilModal.verifikasiHasil,
     verifikator: hasilModal.verifikator,
     tanggalVerifikasi: hasilModal.tanggalVerifikasi
   };
 
-  // Update langsung elemen kolom 9 & 10 pada baris terkait
-  const tr = btnEl?.closest ? btnEl.closest("tr") : document.querySelector(`tr[data-mutu-id="${docId}"]`);
-  if(tr){
+  const applyRowUpdate = () => {
+    const tr = document.querySelector(`tr[data-mutu-id="${CSS.escape(String(docId))}"]`)
+      || document.querySelector(`tr[data-mutu-id="${String(docId).replace(/"/g, '\\"')}"]`);
+    if(!tr) return;
     const col9 = tr.querySelector('[data-col="verif"]');
     const col10 = tr.querySelector('[data-col="status"]');
     if(col9){
@@ -6694,12 +6699,11 @@ window.toggleStatusTindakLanjutMutu = async function(docId, statusBaru, btnEl){
     if(col10){
       col10.innerHTML = `<span class="pill-ui pill-ok">Selesai</span>`;
     }
-  }
+  };
 
   if(firebaseDb){
     try{
-      await updateDoc(doc(firebaseDb, "mutuTindakLanjut", docId), {
-        statusTindakLanjut: "Selesai",
+      await updateDoc(doc(firebaseDb, "mutuTindakLanjut", String(docId)), {
         ...extraUpdate,
         updatedAt: serverTimestamp()
       });
@@ -6711,7 +6715,11 @@ window.toggleStatusTindakLanjutMutu = async function(docId, statusBaru, btnEl){
   if(typeof renderLaporanRekap === "function"){
     try{ renderLaporanRekap(); }catch(_){}
   }
+
+  applyRowUpdate();
+  setTimeout(applyRowUpdate, 150);
 };
+
 
 
 /* ===== LAPORAN & REKAP (12 JENIS REKAPAN + 4 DIAGRAM + RINCIAN ITEM & KASSA ×10 + LIHAT SELANJUTNYA) ===== */
@@ -7960,13 +7968,15 @@ const detailUnitParsial = new Map();
       ? sortedRuangMutu.map(([k, v]) => `<span class="rekap-room-chip">${k}: <strong>${v}</strong></span>`).join("")
       : `<span class="muted-ui">Belum ada data ruangan.</span>`;
 
-         const rowsMutuHtml = mutuBulan.map(m => {
+          const rowsMutuHtml = mutuBulan.map(m => {
       const hasVerif = Boolean(String(m.verifikasiHasil || "").trim());
-      const isSelesai = hasVerif;
+      const isSelesai = String(m.statusTindakLanjut || "").trim().toLowerCase() === "selesai" || hasVerif;
       const safeDocId = String(m.docId || m.id || "").replace(/'/g, "\\'");
       const verifText = hasVerif
         ? `<div><strong>${m.verifikasiHasil}</strong></div><div class="muted-ui" style="font-size:11px;margin-top:2px;">✓ Verifikator: ${m.verifikator || "-"}${m.tanggalVerifikasi ? ` (${m.tanggalVerifikasi})` : ""}</div>`
-        : `<div class="muted-ui" style="font-style:italic;">Belum ada hasil verifikasi</div>`;
+        : (isSelesai
+            ? `<div class="muted-ui" style="font-style:italic;">Selesai (data sebelum fitur verifikasi)</div>`
+            : `<div class="muted-ui" style="font-style:italic;">Belum ada hasil verifikasi</div>`);
 
       return `
         <tr data-mutu-id="${safeDocId}">
@@ -7990,7 +8000,7 @@ const detailUnitParsial = new Map();
             ${verifText}
             ${!isSelesai ? `
               <div style="margin-top:6px;">
-                <button type="button" class="btn-ui btn-ui-sm btn-ui-primary" onclick="toggleStatusTindakLanjutMutu('${safeDocId}', 'Selesai', this)">
+                <button type="button" class="btn-ui btn-ui-sm btn-ui-primary" onclick="toggleStatusTindakLanjutMutu('${safeDocId}', 'Selesai')">
                   ✓ Tandai Selesai
                 </button>
               </div>
@@ -8004,6 +8014,7 @@ const detailUnitParsial = new Map();
         </tr>
       `;
     }).join("");
+   
 
     const listHtml = mutuBulan.length
       ? `<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e2e8f0;border-radius:10px;margin-top:8px;">
