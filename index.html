@@ -5816,7 +5816,7 @@ window.konfirmasiKembaliCssd = async function(reqId){
   const qtyInputs = [...document.querySelectorAll(`#cardKotor_${reqId} .kotor-kembali-qty`)];
 
   let totalKembaliSekarang = 0;
-  const kembaliPerNamaMap = new Map();
+  const kembaliPerIdx = [];
 
   for (let idx = 0; idx < itemsKembali.length; idx++) {
     const it = itemsKembali[idx];
@@ -5834,7 +5834,7 @@ window.konfirmasiKembaliCssd = async function(reqId){
     }
     const qtyClean = Math.floor(rawVal);
     totalKembaliSekarang += qtyClean;
-    kembaliPerNamaMap.set(it.namaAlat, qtyClean);
+    kembaliPerIdx[idx] = qtyClean;
   }
 
   const selisihInput = document.getElementById(`selisihKotor_${reqId}`);
@@ -5846,11 +5846,12 @@ window.konfirmasiKembaliCssd = async function(reqId){
     firstInp?.focus();
     return;
   }
-
+        let nonBhpIdx = 0;
          const updatedItems = (req.items || []).map(i => {
         const it = normalisasiItemPermintaan(i);
         if(it.isBhp) return it;
-        const tambahKembali = kembaliPerNamaMap.get(it.namaAlat) || 0;
+        const tambahKembali = kembaliPerIdx[nonBhpIdx] || 0;
+        nonBhpIdx++;
         const baruSudahKembali = Math.min(it.jumlahDikonfirmasi, it.jumlahSudahKembali + tambahKembali);
         const baruSisa = Math.max(0, it.jumlahDikonfirmasi - baruSudahKembali);
         return {
@@ -5874,10 +5875,10 @@ window.konfirmasiKembaliCssd = async function(reqId){
   const tglSekarang = todayISO();
   const petugasCssd = getNamaPetugasCssdAktif();
 
-  const rincianItems = itemsKembali.map(it => ({
+  const rincianItems = itemsKembali.map((it, idx) => ({
     namaAlat: it.namaAlat,
-    jumlahKembaliSekarang: kembaliPerNamaMap.get(it.namaAlat) || 0,
-    sisaSesudah: Math.max(0, it.jumlahDikonfirmasi - Math.min(it.jumlahDikonfirmasi, it.jumlahSudahKembali + (kembaliPerNamaMap.get(it.namaAlat) || 0)))
+    jumlahKembaliSekarang: kembaliPerIdx[idx] || 0,
+    sisaSesudah: Math.max(0, it.jumlahDikonfirmasi - Math.min(it.jumlahDikonfirmasi, it.jumlahSudahKembali + (kembaliPerIdx[idx] || 0)))
   }));
 
   const ringkasanAlat = rincianItems
