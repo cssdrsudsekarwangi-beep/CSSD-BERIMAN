@@ -10027,12 +10027,6 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
     : (typeof bukaModalVerifikasiMutu === "function" ? bukaModalVerifikasiMutu : null);
   if (!modalFn) return;
 
-  const petugasAktif = (typeof getNamaPetugasCssdAktif === "function" ? getNamaPetugasCssdAktif() : "").trim();
-  const daftarVerifikator = Array.from(new Set(
-    [petugasAktif, "Dudung", "Yana"].map(x => String(x || "").trim()).filter(Boolean)
-  ));
-
-  window._mutuSelectedVerifikator = petugasAktif || "Dudung";
   const hasil = await modalFn("");
   if (hasil === null || hasil === undefined) return;
 
@@ -10041,7 +10035,8 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
     : String(hasil || "").trim();
 
  const teksBaru = (!rawInput || rawInput === "-") ? "" : rawInput;
- const verifikator = petugasAktif || "Dudung"; 
+ const verifikator = (typeof getNamaPetugasCssdAktif === "function" ? getNamaPetugasCssdAktif() : "") || "Dudung";
+
   const tanggalVerifikasi = typeof todayISO === "function" ? todayISO() : "";
   const isClose = Boolean(teksBaru);
   const statusBaru = isClose ? "Close" : "Open";
@@ -10102,37 +10097,6 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
     alert("Gagal update verifikasi mutu: " + (err?.message || err));
   }
 };
-
-(function() {
-  const origModal = window.bukaModalReuseModern;
-  if (typeof origModal !== "function" || window._mutuChipPatched) return;
-  window._mutuChipPatched = true;
-  window.bukaModalReuseModern = function(nilaiAwal) {
-    const p = origModal.call(this, nilaiAwal);
-    setTimeout(() => {
-      const overlay = document.getElementById("modalReuseModernOverlay");
-      if (!overlay) return;
-      const chipBtns = Array.from(overlay.querySelectorAll("button[data-reuse-chip]"));
-      const petugasAktif = (typeof getNamaPetugasCssdAktif === "function" ? getNamaPetugasCssdAktif() : "").trim();
-      const names = Array.from(new Set([petugasAktif, "Dudung", "Yana"].filter(Boolean)));
-      chipBtns.forEach((btn, i) => {
-        if (names[i]) {
-          const nama = names[i];
-          btn.style.display = "";
-          btn.setAttribute("data-reuse-chip", nama);
-          btn.textContent = `✓ ${nama}`;
-          btn.addEventListener("click", () => {
-            window._mutuSelectedVerifikator = nama;
-          }, { once: true });
-        } else {
-          btn.style.display = "none";
-        }
-      });
-    }, 10);
-    return p;
-  };
-})();
-
  
 </script>
 <!-- ==================== AKHIR SCRIPT UJI MUTU ==================== -->
