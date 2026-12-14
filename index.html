@@ -4539,6 +4539,14 @@ window.konfirmasiNonInvTerima = async function(itemId){
   const petugasKonfirmasiCssd = getNamaPetugasCssdAktif();
   const hanyaBhp = isNonInvHanyaBhp({ ...rec, items: updatedItems });
 
+   const btnKonf = cardEl?.querySelector("button.btn-ui-primary");
+  if(btnKonf?.disabled) return;
+  const prevBtnText = btnKonf ? btnKonf.textContent : "";
+  if(btnKonf){
+    btnKonf.disabled = true;
+    btnKonf.textContent = "Memproses...";
+  }
+
   try{
     if(firebaseDb && rec.docId){
       if(hanyaBhp){
@@ -4563,6 +4571,11 @@ window.konfirmasiNonInvTerima = async function(itemId){
     }
   }catch(err){
     console.error("Gagal konfirmasi penerimaan non-inventaris:", err);
+    }finally{
+    if(btnKonf){
+      btnKonf.disabled = false;
+      btnKonf.textContent = prevBtnText;
+    }
   }
 };
 
@@ -4656,6 +4669,8 @@ window.konfirmasiNonInvAmbil = async function(itemId){
 
   const cardEl = document.getElementById(`cardNonInvAmbil_${itemId}`);
   clearValidationInContainer(cardEl);
+  const btnKonf = cardEl?.querySelector("button.btn-ui-primary");
+  if(btnKonf?.disabled) return;
 
   const pengambilInput = document.getElementById(`pengambilNonInv_${itemId}`);
   const petugasPengambilUnit = (pengambilInput?.value || "").trim();
@@ -4718,6 +4733,12 @@ window.konfirmasiNonInvAmbil = async function(itemId){
       return acc + Math.max(0, qtySetuju - sudahAmbil);
     }, 0);
     if(sisaTotal > 0){
+           const prevBtnText = btnKonf ? btnKonf.textContent : "";
+      if(btnKonf){
+        btnKonf.disabled = true;
+        btnKonf.textContent = "Memproses...";
+      }
+ 
       try{
         if(firebaseDb && rec.docId){
           await updateDoc(doc(firebaseDb, "non_inventaris_antrean", rec.docId), {
@@ -4741,7 +4762,12 @@ window.konfirmasiNonInvAmbil = async function(itemId){
         if(typeof renderStatusRuangan === "function") renderStatusRuangan();
       }catch(err){
         console.error("Gagal simpan pengambilan parsial non-inventaris:", err);
-        setFieldValidationError(pengambilInput, "Gagal menyimpan pengambilan parsial.");
+      setFieldValidationError(pengambilInput, "Gagal menyimpan pengambilan parsial.");
+        }finally{
+        if(btnKonf){
+          btnKonf.disabled = false;
+          btnKonf.textContent = prevBtnText;
+        }
       }
       return;
     }
@@ -4806,6 +4832,11 @@ window.konfirmasiNonInvAmbil = async function(itemId){
     petugasPengambilUnit,
     createdAtMs: nowMs
   };
+  const prevBtnText = btnKonf ? btnKonf.textContent : "";
+  if(btnKonf){
+    btnKonf.disabled = true;
+    btnKonf.textContent = "Memproses...";
+  }
 
   try{
     if(firebaseDb){
@@ -4822,6 +4853,11 @@ window.konfirmasiNonInvAmbil = async function(itemId){
   }catch(err){
     console.error("Gagal menuntaskan pengambilan non-inventaris:", err);
     setFieldValidationError(pengambilInput, "Gagal menyimpan pengambilan ke Firestore. Periksa koneksi.");
+    }finally{
+    if(btnKonf){
+      btnKonf.disabled = false;
+      btnKonf.textContent = prevBtnText;
+    }
   }
 };
 
