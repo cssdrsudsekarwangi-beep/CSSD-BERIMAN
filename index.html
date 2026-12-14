@@ -2578,7 +2578,7 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js";
-import { getFirestore, collection, addDoc, getDocs, doc, setDoc, updateDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+import { getFirestore, collection, addDoc, getDocs, doc, setDoc, updateDoc, onSnapshot, query, orderBy, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
 
 
 const firebaseConfig = {
@@ -2601,6 +2601,10 @@ try {
   console.warn("Inisialisasi Firebase tertunda/gagal:", err);
 }
  window._cssdFs = { db: firebaseDb, collection, addDoc, getDocs, doc, setDoc, updateDoc, onSnapshot, serverTimestamp };
+function getBatasRiwayat2BulanMs(){
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth() - 1, 1, 0, 0, 0, 0).getTime();
+}
 
 
 /* ===== STORAGE AMAN ===== */
@@ -3911,6 +3915,7 @@ function isPermintaanMasihAktifDiKotor(req){
 function attachRealtimeListeners(){
   if(listenersAttached || !firebaseDb || !MASTER_KATALOG_DOC) return;
   listenersAttached = true;
+   const batasRiwayatMs = getBatasRiwayat2BulanMs(); 
 
   onSnapshot(MASTER_KATALOG_DOC, (snap) => {
     window.katalogSterilisasi = snap.exists() ? gabungKatalogSterilisasi(snap.data()) : cloneDefaultKatalog();
@@ -3945,7 +3950,7 @@ function attachRealtimeListeners(){
     if(isRekapSudahDitampilkan()) renderLaporanRekap();
   }, (err) => console.warn("Listener permintaan_ruangan error:", err));
 
-  const qPengembalian = query(collection(firebaseDb, "pengembalian_kotor"), orderBy("createdAtMs", "desc"));
+ const qPengembalian = query(collection(firebaseDb, "pengembalian_kotor"), where("createdAtMs", ">=", batasRiwayatMs), orderBy("createdAtMs", "desc")); 
   onSnapshot(qPengembalian, (snap) => {
     state.pengembalian = snap.docs.map(d => {
       const data = d.data();
@@ -4006,7 +4011,7 @@ function attachRealtimeListeners(){
     if(isRekapSudahDitampilkan()) renderLaporanRekap();
   }, (err) => console.warn("Listener non_inventaris_antrean error:", err));
 
-  const qNonInvRiwayat = query(collection(firebaseDb, "non_inventaris_riwayat"), orderBy("createdAtMs", "desc"));
+  const qNonInvRiwayat = query(collection(firebaseDb, "non_inventaris_riwayat"), where("createdAtMs", ">=", batasRiwayatMs), orderBy("createdAtMs", "desc")); 
   onSnapshot(qNonInvRiwayat, (snap) => {
     state.nonInvRiwayat = snap.docs.map(d => {
       const data = d.data();
@@ -4074,7 +4079,7 @@ function attachRealtimeListeners(){
     if(isRekapSudahDitampilkan()) renderLaporanRekap();
   }, (err) => console.warn("Listener kotor_oka error:", err));
 
-  const qLinenLaundry = query(collection(firebaseDb, "penerimaan_linen_laundry"), orderBy("createdAtMs", "desc"));
+ const qLinenLaundry = query(collection(firebaseDb, "penerimaan_linen_laundry"), where("createdAtMs", ">=", batasRiwayatMs), orderBy("createdAtMs", "desc"));
   onSnapshot(qLinenLaundry, (snap) => {
     state.linenLaundry = snap.docs.map(d => {
       const data = d.data();
@@ -4093,7 +4098,7 @@ function attachRealtimeListeners(){
     if(isRekapSudahDitampilkan()) renderLaporanRekap();
   }, (err) => console.warn("Listener penerimaan_linen_laundry error:", err));
 
-  const qProses = query(collection(firebaseDb, "proses_cssd"), orderBy("createdAtMs", "desc"));
+ const qProses = query(collection(firebaseDb, "proses_cssd"), where("createdAtMs", ">=", batasRiwayatMs), orderBy("createdAtMs", "desc"));
   onSnapshot(qProses, (snap) => {
     state.prosesCssd = snap.docs.map(d => {
       const data = d.data();
@@ -4112,7 +4117,7 @@ function attachRealtimeListeners(){
     if(isRekapSudahDitampilkan()) renderLaporanRekap();
   }, (err) => console.warn("Listener proses_cssd error:", err));
 
-  const qSuhu = query(collection(firebaseDb, "monitoringLingkungan"), orderBy("createdAt", "desc"));
+   const qSuhu = query(collection(firebaseDb, "monitoringLingkungan"), where("createdAtMs", ">=", batasRiwayatMs), orderBy("createdAtMs", "desc")); 
   onSnapshot(qSuhu, (snap) => {
     state.suhuLog = snap.docs.map(d => {
       const x = d.data();
@@ -7462,6 +7467,46 @@ function renderKategoriPillsNonZero(counts){
   ].filter(Boolean);
   return list.length ? list.join("") : `<span class="muted-ui">Belum ada item tercatat (semua 0).</span>`;
 }
+const arsipRekapCache = {};
+const arsipRekapLoading = new Set();
+
+function isBulanDiLuar2Bulan(ym){
+  if(!ym || !/^\d{4}-\d{2}$/.test(ym)) return false;
+  const [y, m] = ym.split("-").map(Number);
+  const awalBulanMs = new Date(y, m - 1, 1, 0, 0, 0, 0).getTime();
+  return awalBulanMs < getBatasRiwayat2BulanMs();
+}
+
+async function muatArsipBulanRekap(ym){
+  if(!firebaseDb || !ym || arsipRekapCache[ym] || arsipRekapLoading.has(ym)) return;
+  arsipRekapLoading.add(ym);
+  try{
+    const [y, m] = ym.split("-").map(Number);
+    const startMs = new Date(y, m - 1, 1, 0, 0, 0, 0).getTime() - (7 * 86400000);
+    const endMs = new Date(y, m, 0, 23, 59, 59, 999).getTime() + (7 * 86400000);
+    const qRange = (col) => getDocs(query(collection(firebaseDb, col), where("createdAtMs", ">=", startMs), where("createdAtMs", "<=", endMs)));
+    const [sRet, sNonInv, sLinen, sProses, sSuhu] = await Promise.all([
+      qRange("pengembalian_kotor"),
+      qRange("non_inventaris_riwayat"),
+      qRange("penerimaan_linen_laundry"),
+      qRange("proses_cssd"),
+      qRange("monitoringLingkungan")
+    ]);
+    arsipRekapCache[ym] = {
+      pengembalian: sRet.docs.map(d => ({ docId: d.id, ...d.data(), id: d.data().id || d.id, tanggal: d.data().tanggal || todayISO(), jumlahKembali: Number(d.data().jumlahKembali || 0), sisaSesudah: Number(d.data().sisaSesudah ?? 0), createdAtMs: Number(d.data().createdAtMs || 0) })),
+      nonInvRiwayat: sNonInv.docs.map(d => ({ docId: d.id, ...d.data(), id: d.data().id || d.id, tanggal: d.data().tanggal || todayISO(), tanggalTerimaCssd: d.data().tanggalTerimaCssd || d.data().tanggal || todayISO(), tanggalAmbil: d.data().tanggalAmbil || todayISO(), createdAtMs: Number(d.data().createdAtMs || 0) })),
+      linenLaundry: sLinen.docs.map(d => ({ docId: d.id, ...d.data(), id: d.data().id || d.id, tanggal: d.data().tanggal || todayISO(), createdAtMs: Number(d.data().createdAtMs || 0) })),
+      prosesCssd: sProses.docs.map(d => ({ docId: d.id, ...d.data(), id: d.data().id || d.id, tanggal: d.data().tanggal || todayISO(), createdAtMs: Number(d.data().createdAtMs || 0) })),
+      suhuLog: sSuhu.docs.map(d => ({ docId: d.id, ...d.data(), tanggal: d.data().tanggal || todayISO(), createdAtMs: Number(d.data().createdAtMs || 0) }))
+    };
+  }catch(err){
+    console.warn("Gagal memuat arsip rekap:", err);
+    arsipRekapCache[ym] = { pengembalian: [], nonInvRiwayat: [], linenLaundry: [], prosesCssd: [], suhuLog: [] };
+  }finally{
+    arsipRekapLoading.delete(ym);
+    if(isRekapSudahDitampilkan()) renderLaporanRekap();
+  }
+}
 
 window.renderLaporanRekap = function(){
   const hasil = document.getElementById("hasilLaporan");
@@ -7475,15 +7520,24 @@ window.renderLaporanRekap = function(){
   const periodeLabel = getLabelBulanTerpilih(ym);
   const chartType = document.getElementById("jenisDiagramRekap")?.value || "bar";
 
+    const pakaiArsip = isBulanDiLuar2Bulan(ym);
+  const arsip = pakaiArsip ? arsipRekapCache[ym] : null;
+  if(pakaiArsip && !arsip){
+    hasil.innerHTML = `<div class="rekap-chart-card"><p class="muted-ui" style="text-align:center;margin:12px 0;">Memuat arsip rekap <strong>${periodeLabel}</strong> dari server...</p></div>`;
+    muatArsipBulanRekap(ym);
+    return;
+  }
+
   const reqBulan = (state.permintaan || []).filter(r => matchPeriode(r.tanggal, ym));
-  const retBulan = (state.pengembalian || []).filter(r => matchPeriode(r.tanggal, ym));
-  const nonInvTerimaBulan = (state.nonInvRiwayat || []).filter(r => matchPeriode(r.tanggalTerimaCssd || r.tanggal, ym));
-  const nonInvAmbilBulan = (state.nonInvRiwayat || []).filter(r => matchPeriode(r.tanggalAmbil || r.tanggal, ym));
+  const retBulan = (arsip ? arsip.pengembalian : (state.pengembalian || [])).filter(r => matchPeriode(r.tanggal, ym));
+  const srcNonInvRiwayat = arsip ? arsip.nonInvRiwayat : (state.nonInvRiwayat || []);
+  const nonInvTerimaBulan = srcNonInvRiwayat.filter(r => matchPeriode(r.tanggalTerimaCssd || r.tanggal, ym));
+  const nonInvAmbilBulan = srcNonInvRiwayat.filter(r => matchPeriode(r.tanggalAmbil || r.tanggal, ym));
   const parstokBulan = (state.parstokOka || []).filter(r => matchPeriode(r.tanggal, ym));
   const kotorOkaBulan = (state.kotorOka || []).filter(r => matchPeriode(r.tanggal, ym));
-  const linenBulan = (state.linenLaundry || []).filter(r => matchPeriode(r.tanggal, ym));
-  const prosesBulan = (state.prosesCssd || []).filter(r => matchPeriode(r.tanggal, ym));
-  const suhuBulan = (state.suhuLog || []).filter(r => matchPeriode(r.tanggal, ym));
+  const linenBulan = (arsip ? arsip.linenLaundry : (state.linenLaundry || [])).filter(r => matchPeriode(r.tanggal, ym));
+  const prosesBulan = (arsip ? arsip.prosesCssd : (state.prosesCssd || [])).filter(r => matchPeriode(r.tanggal, ym));
+  const suhuBulan = (arsip ? arsip.suhuLog : (state.suhuLog || [])).filter(r => matchPeriode(r.tanggal, ym));
   const mutuBulan = (state.mutuLog || []).filter(r => matchPeriode(r.tanggal, ym));
   const reuseBulan = (state.reuseLog || []).filter(r => matchPeriode(r.tanggal, ym));
 
@@ -7781,7 +7835,7 @@ const detailUnitParsial = new Map();
       </div>
     `;
   }else if(jenis === "bhp_kassa"){
-    const riwayatBulanKassa = (state.nonInvRiwayat || []).filter(r => matchPeriode(r.tanggalTerimaCssd || r.tanggal, ym));
+    const riwayatBulanKassa = srcNonInvRiwayat.filter(r => matchPeriode(r.tanggalTerimaCssd || r.tanggal, ym));
     const seenNonInvIds = new Set(riwayatBulanKassa.map(r => r.id).filter(Boolean));
     const antreanBulanKassa = (state.nonInvAntrean || []).filter(r => matchPeriode(r.tanggal, ym) && (!r.id || !seenNonInvIds.has(r.id)));
     const nonInvGabungBulan = [
