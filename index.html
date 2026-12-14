@@ -4410,17 +4410,28 @@ window.submitNonInvRuangan = async function(e){
     });
   }
 
+   const submitBtn = e?.submitter || e?.target?.querySelector?.('button[type="submit"]');
+  if(submitBtn?.disabled) return;
+  const prevBtnText = submitBtn ? submitBtn.textContent : "";
+  if(submitBtn){
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Mengirim...";
+  }
   try{
     if(firebaseDb){
       for(const rec of recordsToSave){
         await addDoc(collection(firebaseDb, "non_inventaris_antrean"), rec);
       }
     }
-
   }catch(err){
     console.error("Gagal simpan non_inventaris_antrean:", err);
-    setFieldValidationError(pengirimInput, "Gagal mengirim permintaan ke server. Periksa koneksi.");
+    setFieldValidationError(pengirimInput, "Gagal mengirim permintaan. Coba lagi.");
     return;
+  }finally{
+    if(submitBtn){
+      submitBtn.disabled = false;
+      submitBtn.textContent = prevBtnText;
+    }
   }
 
   formEl.reset();
