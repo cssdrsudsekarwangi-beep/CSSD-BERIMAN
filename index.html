@@ -931,13 +931,11 @@ input{
     vertical-align:top !important;
   }
   #hasilLaporan th:last-child,#hasilLaporan td:last-child,
-  #hasilLaporan th:last-child *,#hasilLaporan td:last-child *
-  text-align:left !important;
+  #hasilLaporan th:last-child *,#hasilLaporan td:last-child *{
+    text-align:left !important;
+  }
+  #hasilLaporan .no-print-mutu, #hasilLaporan .no-print-mutu *{display:none !important;visibility:hidden !important;}
 }
- #hasilLaporan .no-print-mutu, #hasilLaporan .no-print-mutu *{display:none !important;visibility:hidden !important;}
- }
-}
-
 
 /* ===== DASHBOARD & TEMA SEJUK CSSD BERIMAN ===== */
 .dashboard{
@@ -6591,15 +6589,17 @@ window.renderKartuQrAdmin = function(){
   });
 };
 
-/* ===== SUHU, MUTU & MONITORING CSSD ===== */
+  /* ===== SUHU, MUTU & MONITORING CSSD ===== */
 function getStandarSuhuKelembabanArea(area){
   if(area === "PENYIMPANAN ALAT STERIL"){
     return {
-      minSuhu: 20, maxSuhu: 24,
-      minRh: 40, maxRh: 50,
-      label: "Acuan Penyimpanan Steril 20–24°C & 40–50% RH"
+      minSuhu: 22, maxSuhu: 24,
+      minRh: 30, maxRh: 60,
+      label: "Acuan Penyimpanan Steril 22–24°C & 30–60% RH"
     };
   }
+
+
   if(area === "PACKING"){
     return {
       minSuhu: 20, maxSuhu: 24,
@@ -7683,14 +7683,14 @@ const detailUnitParsial = new Map();
       }
       const catatanRow = String(r.selisih || "").trim();
       const sudahTuntasRow = /(sudah\s*(?:di\s*)?(kembali|dikembalikan|dilengkapi|selesai|lunas)|tuntas|lengkap)/i.test(catatanRow);
-      const isParsialRow = Number(r.sisaTotal || 0) > 0 || Boolean(catatanRow && !sudahTuntasRow);
+      const isParsialRow = Number(r.sisaSesudah ?? r.sisaTotal ?? 0) > 0 || Boolean(catatanRow && !sudahTuntasRow);
     const pernahParsialRow = Boolean(r.pernahParsial) || isParsialRow;
     if (pernahParsialRow) {
       perUnitParsial.set(unitNorm, (perUnitParsial.get(unitNorm) || 0) + 1);
       const catatanList = detailUnitParsial.get(unitNorm) || [];
       const infoItem = r.ringkasanAlat || r.namaAlat || "Set/Instrumen";
       const statusSingkat = isParsialRow ? "Belum Lengkap" : "Sudah Lengkap";
-      const ketSingkat = catatanRow || `Sisa ${Number(r.sisaTotal || 0)}`;
+      const ketSingkat = catatanRow || `Sisa ${Number(r.sisaSesudah ?? r.sisaTotal ?? 0)}`;
       catatanList.push(`${infoItem} [${statusSingkat}] (${ketSingkat})`);
       detailUnitParsial.set(unitNorm, catatanList);
     }
@@ -7735,7 +7735,7 @@ const detailUnitParsial = new Map();
   const catatanStr = String(r.selisih || "").trim();
   const sudahDilengkapi = /(sudah\s*(?:di\s*)?(kembali|dikembalikan|dilengkapi|selesai|lunas)|tuntas|lengkap)/i.test(catatanStr);
   const adaKekurangan = Boolean(catatanStr && !sudahDilengkapi);
-  const statusBadge = (Number(r.sisaTotal || 0) > 0 || adaKekurangan)
+  const statusBadge = (Number(r.sisaSesudah ?? r.sisaTotal ?? 0) > 0 || adaKekurangan)
     ? "Parsial / Belum Lengkap"
     : (r.tipePenerimaan || "Lengkap");
   return `
