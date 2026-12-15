@@ -3655,9 +3655,12 @@ function isRekapSudahDitampilkan(){
 
 function sembunyikanHasilRekap(){
   const el = document.getElementById("hasilLaporan");
-  if(!el) return;
-  el.dataset.shown = "0";
-  el.innerHTML = "";
+  if(el){
+    el.dataset.shown = "0";
+    el.innerHTML = "";
+  }
+  const reuseBox = document.getElementById("rekapMonitoringReuseBox");
+  if(reuseBox) reuseBox.style.display = "none";
 }
 
 /* ===== TANGGAL & JAM REALTIME ===== */
@@ -8332,7 +8335,8 @@ const detailUnitParsial = new Map();
         </div>
       `;
     }, "Belum ada data monitoring CSSD pada periode ini.");
- if (jenis === "monitoring") { html = ""; } else {
+
+    if (jenis === "monitoring") { html = ""; } else {
 
     html = `
       <div class="master-card">
@@ -8344,7 +8348,7 @@ const detailUnitParsial = new Map();
           <div class="rekap-kpi"><span>Sesuai / Normal</span><strong class="tabular-nums">${sesuaiCount}</strong><small>Kepatuhan: ${pctKepatuhan}</small></div>
           <div class="rekap-kpi"><span>Tidak Sesuai / Bermasalah</span><strong class="tabular-nums" style="color:${bermasalahCount > 0 ? "#b91c1c" : "#0f766e"};">${bermasalahCount}</strong><small>Perlu tindak lanjut PPI/Mutu</small></div>
         </div>
-      </div> 
+      </div>
       <div class="rekap-chart-card">
         <div class="rekap-chart-title"><span>Riwayat Monitoring CSSD</span><span class="rekap-item-badge tabular-nums">${reuseBulan.length} data</span></div>
         ${listHtml}
@@ -8722,7 +8726,6 @@ const detailUnitParsial = new Map();
     `;
   }
 
-
   hasil.innerHTML = html;
   if(!skipMainChart){
     renderChartVisual("rekapChartCanvas", "rekapChartLegend", labels, values, chartType, chartTitle, "main");
@@ -8734,7 +8737,11 @@ const detailUnitParsial = new Map();
       renderChartVisual(cfg.canvasId, cfg.legendId, cfg.labels, cfg.values, cfg.chartType, cfg.title, cfg.storeKey);
     }
   });
+  if(typeof renderTabelRekapMonitoringReuse === "function"){
+    renderTabelRekapMonitoringReuse();
+  }
 };
+
 
 function exportCsvRekap(){
   if(!lastExportRows.length) renderLaporanRekap();
@@ -9218,10 +9225,14 @@ document.getElementById("btnTampilkanRekap").onclick = renderLaporanRekap;
   const el = document.getElementById(elId);
   if(el){
     el.addEventListener("change", () => {
+      if(elId === "jenisRekapanSelect" && typeof renderTabelRekapMonitoringReuse === "function"){
+        renderTabelRekapMonitoringReuse();
+      }
       if(isRekapSudahDitampilkan()) renderLaporanRekap();
     });
   }
 });
+
 document.getElementById("btnCetakRekap").onclick = () => {
   if(!isRekapSudahDitampilkan()) renderLaporanRekap();
   setTimeout(() => window.print(), 150);
