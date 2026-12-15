@@ -1,3 +1,4 @@
+```html
 <!doctype html>
 <html lang="id">
 <head>
@@ -883,8 +884,6 @@ input{
   @page{size:A4 landscape;margin:6mm;}
   body{background:#ffffff !important;font-size:10px !important;zoom:0.72;}
   .no-print,
-  #login,
-  #workspaceRuangan,
   #homeModern,
   .rekap-filter-box,
   #btnTampilkanRekap,
@@ -933,11 +932,13 @@ input{
     vertical-align:top !important;
   }
   #hasilLaporan th:last-child,#hasilLaporan td:last-child,
-  #hasilLaporan th:last-child *,#hasilLaporan td:last-child *{
-    text-align:left !important;
-  }
-  #hasilLaporan .no-print-mutu, #hasilLaporan .no-print-mutu *{display:none !important;visibility:hidden !important;}
+  #hasilLaporan th:last-child *,#hasilLaporan td:last-child *
+  text-align:left !important;
 }
+ #hasilLaporan .no-print-mutu, #hasilLaporan .no-print-mutu *{display:none !important;visibility:hidden !important;}
+ }
+}
+
 
 /* ===== DASHBOARD & TEMA SEJUK CSSD BERIMAN ===== */
 .dashboard{
@@ -1896,6 +1897,19 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
           </div>
 
           <div class="field-ui">
+            <label for="tapeIndikatorSelect">Tape Indikator Steril (IMP-Unit)</label>
+            <select id="tapeIndikatorSelect" onchange="toggleTapeIndikatorQty()">
+              <option value="semua" selected>Semua Alat Terpasang Tape Indikator (100%)</option>
+              <option value="sebagian">Sebagian Terpasang (Isi Jumlah)</option>
+              <option value="tidak">Tidak Terpasang Tape Indikator (0%)</option>
+            </select>
+            <div id="wrapTapeIndikatorQty" style="display:none;margin-top:8px;">
+              <label for="tapeIndikatorQtyInput" style="font-size:12px;">Jumlah Alat yang Terpasang Tape Indikator</label>
+              <input id="tapeIndikatorQtyInput" type="number" min="0" step="1" placeholder="Masukkan jumlah alat terpasang tape...">
+            </div>
+          </div>
+
+          <div class="field-ui">
             <label for="sterilCatatanInput">Catatan</label>
             <textarea id="sterilCatatanInput" rows="2" placeholder="Catatan siklus / keterangan tambahan (opsional)..."></textarea>
           </div>
@@ -2400,6 +2414,7 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
           <option value="noninv_penerimaan">11. Rekapan Penerimaan Alat Non Inventaris</option>
           <option value="noninv_pengambilan">12. Rekapan Pengambilan Alat Non Inventaris</option>
           <option value="uji_mutu_12">13. Rekapan Uji Mutu Sterilisasi (1–12)</option>
+          <option value="imp_unit">14. Formulir Harian IMP-Unit (Tape Indikator Steril)</option>
 
         </select>
 
@@ -2580,7 +2595,7 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js";
-import { getFirestore, collection, addDoc, getDocs, doc, setDoc, updateDoc, onSnapshot, query, orderBy, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+import { getFirestore, collection, addDoc, getDocs, doc, setDoc, updateDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
 
 
 const firebaseConfig = {
@@ -2603,10 +2618,6 @@ try {
   console.warn("Inisialisasi Firebase tertunda/gagal:", err);
 }
  window._cssdFs = { db: firebaseDb, collection, addDoc, getDocs, doc, setDoc, updateDoc, onSnapshot, serverTimestamp };
-function getBatasRiwayat2BulanMs(){
-  const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth() - 1, 1, 0, 0, 0, 0).getTime();
-}
 
 
 /* ===== STORAGE AMAN ===== */
@@ -3917,7 +3928,6 @@ function isPermintaanMasihAktifDiKotor(req){
 function attachRealtimeListeners(){
   if(listenersAttached || !firebaseDb || !MASTER_KATALOG_DOC) return;
   listenersAttached = true;
-   const batasRiwayatMs = getBatasRiwayat2BulanMs(); 
 
   onSnapshot(MASTER_KATALOG_DOC, (snap) => {
     window.katalogSterilisasi = snap.exists() ? gabungKatalogSterilisasi(snap.data()) : cloneDefaultKatalog();
@@ -3952,7 +3962,7 @@ function attachRealtimeListeners(){
     if(isRekapSudahDitampilkan()) renderLaporanRekap();
   }, (err) => console.warn("Listener permintaan_ruangan error:", err));
 
- const qPengembalian = query(collection(firebaseDb, "pengembalian_kotor"), where("createdAtMs", ">=", batasRiwayatMs), orderBy("createdAtMs", "desc")); 
+  const qPengembalian = query(collection(firebaseDb, "pengembalian_kotor"), orderBy("createdAtMs", "desc"));
   onSnapshot(qPengembalian, (snap) => {
     state.pengembalian = snap.docs.map(d => {
       const data = d.data();
@@ -4013,7 +4023,7 @@ function attachRealtimeListeners(){
     if(isRekapSudahDitampilkan()) renderLaporanRekap();
   }, (err) => console.warn("Listener non_inventaris_antrean error:", err));
 
-  const qNonInvRiwayat = query(collection(firebaseDb, "non_inventaris_riwayat"), where("createdAtMs", ">=", batasRiwayatMs), orderBy("createdAtMs", "desc")); 
+  const qNonInvRiwayat = query(collection(firebaseDb, "non_inventaris_riwayat"), orderBy("createdAtMs", "desc"));
   onSnapshot(qNonInvRiwayat, (snap) => {
     state.nonInvRiwayat = snap.docs.map(d => {
       const data = d.data();
@@ -4081,7 +4091,7 @@ function attachRealtimeListeners(){
     if(isRekapSudahDitampilkan()) renderLaporanRekap();
   }, (err) => console.warn("Listener kotor_oka error:", err));
 
- const qLinenLaundry = query(collection(firebaseDb, "penerimaan_linen_laundry"), where("createdAtMs", ">=", batasRiwayatMs), orderBy("createdAtMs", "desc"));
+  const qLinenLaundry = query(collection(firebaseDb, "penerimaan_linen_laundry"), orderBy("createdAtMs", "desc"));
   onSnapshot(qLinenLaundry, (snap) => {
     state.linenLaundry = snap.docs.map(d => {
       const data = d.data();
@@ -4100,7 +4110,7 @@ function attachRealtimeListeners(){
     if(isRekapSudahDitampilkan()) renderLaporanRekap();
   }, (err) => console.warn("Listener penerimaan_linen_laundry error:", err));
 
- const qProses = query(collection(firebaseDb, "proses_cssd"), where("createdAtMs", ">=", batasRiwayatMs), orderBy("createdAtMs", "desc"));
+  const qProses = query(collection(firebaseDb, "proses_cssd"), orderBy("createdAtMs", "desc"));
   onSnapshot(qProses, (snap) => {
     state.prosesCssd = snap.docs.map(d => {
       const data = d.data();
@@ -4119,7 +4129,7 @@ function attachRealtimeListeners(){
     if(isRekapSudahDitampilkan()) renderLaporanRekap();
   }, (err) => console.warn("Listener proses_cssd error:", err));
 
-   const qSuhu = query(collection(firebaseDb, "monitoringLingkungan"), where("createdAtMs", ">=", batasRiwayatMs), orderBy("createdAtMs", "desc")); 
+  const qSuhu = query(collection(firebaseDb, "monitoringLingkungan"), orderBy("createdAt", "desc"));
   onSnapshot(qSuhu, (snap) => {
     state.suhuLog = snap.docs.map(d => {
       const x = d.data();
@@ -6419,6 +6429,15 @@ window.submitProsesSterilisasi = async function(e){
   const petugasCssd = getNamaPetugasCssdAktif();
   const jenisSterilisasi = document.getElementById("jenisSterilisasiSelect")?.value || "Suhu Tinggi";
   const catatan = (document.getElementById("sterilCatatanInput")?.value || "").trim();
+  const totalAlatSteril = collected.reduce((acc, it) => acc + Math.max(0, Number(it.jumlah || 0)), 0);
+  const tapeMode = document.getElementById("tapeIndikatorSelect")?.value || "semua";
+  let tapeTerpasang = totalAlatSteril;
+  if(tapeMode === "tidak"){
+    tapeTerpasang = 0;
+  }else if(tapeMode === "sebagian"){
+    const rawQty = Number(document.getElementById("tapeIndikatorQtyInput")?.value || 0);
+    tapeTerpasang = Math.min(totalAlatSteril, Math.max(0, Number.isFinite(rawQty) ? rawQty : 0));
+  }
 
   const record = {
     id: "STR-" + String(nowMs).slice(-6),
@@ -6428,6 +6447,9 @@ window.submitProsesSterilisasi = async function(e){
     petugasCssd,
     items: collected,
     jenisSterilisasi,
+    totalAlatSteril,
+    tapeIndikatorStatus: tapeMode,
+    tapeTerpasang,
     catatan,
     createdAtMs: nowMs
   };
@@ -6444,7 +6466,19 @@ window.submitProsesSterilisasi = async function(e){
   renderAccordionSterilisasi();
   const catEl = document.getElementById("sterilCatatanInput");
   if(catEl) catEl.value = "";
+  const tapeSel = document.getElementById("tapeIndikatorSelect");
+  if(tapeSel) tapeSel.value = "semua";
+  const tapeQty = document.getElementById("tapeIndikatorQtyInput");
+  if(tapeQty) tapeQty.value = "";
+  toggleTapeIndikatorQty();
   if(pesanEl) pesanEl.textContent = `✓ Proses sterilisasi (${jenisSterilisasi}) tersimpan ke Laporan & Rekap oleh ${petugasCssd} • ${jam}.`;
+};
+
+window.toggleTapeIndikatorQty = function(){
+  const sel = document.getElementById("tapeIndikatorSelect");
+  const wrap = document.getElementById("wrapTapeIndikatorQty");
+  if(!sel || !wrap) return;
+  wrap.style.display = sel.value === "sebagian" ? "block" : "none";
 };
 
 /* ===== MASTER DATA ALAT & SET ===== */
@@ -6596,17 +6630,15 @@ window.renderKartuQrAdmin = function(){
   });
 };
 
-  /* ===== SUHU, MUTU & MONITORING CSSD ===== */
+/* ===== SUHU, MUTU & MONITORING CSSD ===== */
 function getStandarSuhuKelembabanArea(area){
   if(area === "PENYIMPANAN ALAT STERIL"){
     return {
-      minSuhu: 22, maxSuhu: 24,
-      minRh: 30, maxRh: 60,
-      label: "Acuan Penyimpanan Steril 22–24°C & 30–60% RH"
+      minSuhu: 20, maxSuhu: 24,
+      minRh: 40, maxRh: 50,
+      label: "Acuan Penyimpanan Steril 20–24°C & 40–50% RH"
     };
   }
-
-
   if(area === "PACKING"){
     return {
       minSuhu: 20, maxSuhu: 24,
@@ -7469,46 +7501,6 @@ function renderKategoriPillsNonZero(counts){
   ].filter(Boolean);
   return list.length ? list.join("") : `<span class="muted-ui">Belum ada item tercatat (semua 0).</span>`;
 }
-const arsipRekapCache = {};
-const arsipRekapLoading = new Set();
-
-function isBulanDiLuar2Bulan(ym){
-  if(!ym || !/^\d{4}-\d{2}$/.test(ym)) return false;
-  const [y, m] = ym.split("-").map(Number);
-  const awalBulanMs = new Date(y, m - 1, 1, 0, 0, 0, 0).getTime();
-  return awalBulanMs < getBatasRiwayat2BulanMs();
-}
-
-async function muatArsipBulanRekap(ym){
-  if(!firebaseDb || !ym || arsipRekapCache[ym] || arsipRekapLoading.has(ym)) return;
-  arsipRekapLoading.add(ym);
-  try{
-    const [y, m] = ym.split("-").map(Number);
-    const startMs = new Date(y, m - 1, 1, 0, 0, 0, 0).getTime() - (7 * 86400000);
-    const endMs = new Date(y, m, 0, 23, 59, 59, 999).getTime() + (7 * 86400000);
-    const qRange = (col) => getDocs(query(collection(firebaseDb, col), where("createdAtMs", ">=", startMs), where("createdAtMs", "<=", endMs)));
-    const [sRet, sNonInv, sLinen, sProses, sSuhu] = await Promise.all([
-      qRange("pengembalian_kotor"),
-      qRange("non_inventaris_riwayat"),
-      qRange("penerimaan_linen_laundry"),
-      qRange("proses_cssd"),
-      qRange("monitoringLingkungan")
-    ]);
-    arsipRekapCache[ym] = {
-      pengembalian: sRet.docs.map(d => ({ docId: d.id, ...d.data(), id: d.data().id || d.id, tanggal: d.data().tanggal || todayISO(), jumlahKembali: Number(d.data().jumlahKembali || 0), sisaSesudah: Number(d.data().sisaSesudah ?? 0), createdAtMs: Number(d.data().createdAtMs || 0) })),
-      nonInvRiwayat: sNonInv.docs.map(d => ({ docId: d.id, ...d.data(), id: d.data().id || d.id, tanggal: d.data().tanggal || todayISO(), tanggalTerimaCssd: d.data().tanggalTerimaCssd || d.data().tanggal || todayISO(), tanggalAmbil: d.data().tanggalAmbil || todayISO(), createdAtMs: Number(d.data().createdAtMs || 0) })),
-      linenLaundry: sLinen.docs.map(d => ({ docId: d.id, ...d.data(), id: d.data().id || d.id, tanggal: d.data().tanggal || todayISO(), createdAtMs: Number(d.data().createdAtMs || 0) })),
-      prosesCssd: sProses.docs.map(d => ({ docId: d.id, ...d.data(), id: d.data().id || d.id, tanggal: d.data().tanggal || todayISO(), createdAtMs: Number(d.data().createdAtMs || 0) })),
-      suhuLog: sSuhu.docs.map(d => ({ docId: d.id, ...d.data(), tanggal: d.data().tanggal || todayISO(), createdAtMs: Number(d.data().createdAtMs || 0) }))
-    };
-  }catch(err){
-    console.warn("Gagal memuat arsip rekap:", err);
-    arsipRekapCache[ym] = { pengembalian: [], nonInvRiwayat: [], linenLaundry: [], prosesCssd: [], suhuLog: [] };
-  }finally{
-    arsipRekapLoading.delete(ym);
-    if(isRekapSudahDitampilkan()) renderLaporanRekap();
-  }
-}
 
 window.renderLaporanRekap = function(){
   const hasil = document.getElementById("hasilLaporan");
@@ -7522,24 +7514,15 @@ window.renderLaporanRekap = function(){
   const periodeLabel = getLabelBulanTerpilih(ym);
   const chartType = document.getElementById("jenisDiagramRekap")?.value || "bar";
 
-    const pakaiArsip = isBulanDiLuar2Bulan(ym);
-  const arsip = pakaiArsip ? arsipRekapCache[ym] : null;
-  if(pakaiArsip && !arsip){
-    hasil.innerHTML = `<div class="rekap-chart-card"><p class="muted-ui" style="text-align:center;margin:12px 0;">Memuat arsip rekap <strong>${periodeLabel}</strong> dari server...</p></div>`;
-    muatArsipBulanRekap(ym);
-    return;
-  }
-
   const reqBulan = (state.permintaan || []).filter(r => matchPeriode(r.tanggal, ym));
-  const retBulan = (arsip ? arsip.pengembalian : (state.pengembalian || [])).filter(r => matchPeriode(r.tanggal, ym));
-  const srcNonInvRiwayat = arsip ? arsip.nonInvRiwayat : (state.nonInvRiwayat || []);
-  const nonInvTerimaBulan = srcNonInvRiwayat.filter(r => matchPeriode(r.tanggalTerimaCssd || r.tanggal, ym));
-  const nonInvAmbilBulan = srcNonInvRiwayat.filter(r => matchPeriode(r.tanggalAmbil || r.tanggal, ym));
+  const retBulan = (state.pengembalian || []).filter(r => matchPeriode(r.tanggal, ym));
+  const nonInvTerimaBulan = (state.nonInvRiwayat || []).filter(r => matchPeriode(r.tanggalTerimaCssd || r.tanggal, ym));
+  const nonInvAmbilBulan = (state.nonInvRiwayat || []).filter(r => matchPeriode(r.tanggalAmbil || r.tanggal, ym));
   const parstokBulan = (state.parstokOka || []).filter(r => matchPeriode(r.tanggal, ym));
   const kotorOkaBulan = (state.kotorOka || []).filter(r => matchPeriode(r.tanggal, ym));
-  const linenBulan = (arsip ? arsip.linenLaundry : (state.linenLaundry || [])).filter(r => matchPeriode(r.tanggal, ym));
-  const prosesBulan = (arsip ? arsip.prosesCssd : (state.prosesCssd || [])).filter(r => matchPeriode(r.tanggal, ym));
-  const suhuBulan = (arsip ? arsip.suhuLog : (state.suhuLog || [])).filter(r => matchPeriode(r.tanggal, ym));
+  const linenBulan = (state.linenLaundry || []).filter(r => matchPeriode(r.tanggal, ym));
+  const prosesBulan = (state.prosesCssd || []).filter(r => matchPeriode(r.tanggal, ym));
+  const suhuBulan = (state.suhuLog || []).filter(r => matchPeriode(r.tanggal, ym));
   const mutuBulan = (state.mutuLog || []).filter(r => matchPeriode(r.tanggal, ym));
   const reuseBulan = (state.reuseLog || []).filter(r => matchPeriode(r.tanggal, ym));
 
@@ -7739,14 +7722,14 @@ const detailUnitParsial = new Map();
       }
       const catatanRow = String(r.selisih || "").trim();
       const sudahTuntasRow = /(sudah\s*(?:di\s*)?(kembali|dikembalikan|dilengkapi|selesai|lunas)|tuntas|lengkap)/i.test(catatanRow);
-      const isParsialRow = Number(r.sisaSesudah ?? r.sisaTotal ?? 0) > 0 || Boolean(catatanRow && !sudahTuntasRow);
+      const isParsialRow = Number(r.sisaTotal || 0) > 0 || Boolean(catatanRow && !sudahTuntasRow);
     const pernahParsialRow = Boolean(r.pernahParsial) || isParsialRow;
     if (pernahParsialRow) {
       perUnitParsial.set(unitNorm, (perUnitParsial.get(unitNorm) || 0) + 1);
       const catatanList = detailUnitParsial.get(unitNorm) || [];
       const infoItem = r.ringkasanAlat || r.namaAlat || "Set/Instrumen";
       const statusSingkat = isParsialRow ? "Belum Lengkap" : "Sudah Lengkap";
-      const ketSingkat = catatanRow || `Sisa ${Number(r.sisaSesudah ?? r.sisaTotal ?? 0)}`;
+      const ketSingkat = catatanRow || `Sisa ${Number(r.sisaTotal || 0)}`;
       catatanList.push(`${infoItem} [${statusSingkat}] (${ketSingkat})`);
       detailUnitParsial.set(unitNorm, catatanList);
     }
@@ -7791,7 +7774,7 @@ const detailUnitParsial = new Map();
   const catatanStr = String(r.selisih || "").trim();
   const sudahDilengkapi = /(sudah\s*(?:di\s*)?(kembali|dikembalikan|dilengkapi|selesai|lunas)|tuntas|lengkap)/i.test(catatanStr);
   const adaKekurangan = Boolean(catatanStr && !sudahDilengkapi);
-  const statusBadge = (Number(r.sisaSesudah ?? r.sisaTotal ?? 0) > 0 || adaKekurangan)
+  const statusBadge = (Number(r.sisaTotal || 0) > 0 || adaKekurangan)
     ? "Parsial / Belum Lengkap"
     : (r.tipePenerimaan || "Lengkap");
   return `
@@ -7837,7 +7820,7 @@ const detailUnitParsial = new Map();
       </div>
     `;
   }else if(jenis === "bhp_kassa"){
-    const riwayatBulanKassa = srcNonInvRiwayat.filter(r => matchPeriode(r.tanggalTerimaCssd || r.tanggal, ym));
+    const riwayatBulanKassa = (state.nonInvRiwayat || []).filter(r => matchPeriode(r.tanggalTerimaCssd || r.tanggal, ym));
     const seenNonInvIds = new Set(riwayatBulanKassa.map(r => r.id).filter(Boolean));
     const antreanBulanKassa = (state.nonInvAntrean || []).filter(r => matchPeriode(r.tanggal, ym) && (!r.id || !seenNonInvIds.has(r.id)));
     const nonInvGabungBulan = [
@@ -8611,6 +8594,130 @@ const detailUnitParsial = new Map();
         ${bodyTabelHtml}
       </div>
     `;
+  }else if(jenis === "imp_unit"){
+    skipMainChart = true;
+    const [yrStr, moStr] = String(ym || "").split("-");
+    const yr = Number(yrStr) || new Date().getFullYear();
+    const mo = Number(moStr) || (new Date().getMonth() + 1);
+    const daysInMonth = new Date(yr, mo, 0).getDate();
+    const namaBulanList = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+    const namaBulan = namaBulanList[mo - 1] || periodeLabel;
+
+    const numPerHari = Array(daysInMonth + 1).fill(0);
+    const denPerHari = Array(daysInMonth + 1).fill(0);
+
+    prosesBulan.forEach(p => {
+      const tglStr = String(p.tanggal || "");
+      const mDay = tglStr.match(/^\d{4}-\d{2}-(\d{2})/);
+      if(!mDay) return;
+      const d = Number(mDay[1]);
+      if(d < 1 || d > daysInMonth) return;
+
+      const totalItem = Number.isFinite(Number(p.totalAlatSteril))
+        ? Math.max(0, Number(p.totalAlatSteril))
+        : (p.items || []).reduce((acc, it) => acc + Math.max(0, Number(it.jumlah || 0)), 0);
+
+      const terpasang = Number.isFinite(Number(p.tapeTerpasang))
+        ? Math.min(totalItem, Math.max(0, Number(p.tapeTerpasang)))
+        : totalItem;
+
+      denPerHari[d] += totalItem;
+      numPerHari[d] += terpasang;
+    });
+
+    const totalNum = numPerHari.slice(1).reduce((a, b) => a + b, 0);
+    const totalDen = denPerHari.slice(1).reduce((a, b) => a + b, 0);
+    const persen = totalDen > 0 ? ((totalNum / totalDen) * 100).toFixed(2).replace(/\.00$/, "") : "0";
+
+    const isMinggu = (d) => new Date(yr, mo - 1, d).getDay() === 0;
+    const thTanggalHtml = Array.from({ length: daysInMonth }, (_, i) => {
+      const d = i + 1;
+      const bg = isMinggu(d) ? "background:#dc2626;color:#ffffff;" : "background:#f1f5f9;color:#0f172a;";
+      return `<th style="border:1px solid #334155;padding:4px 2px;text-align:center;font-size:10px;${bg}">${d}</th>`;
+    }).join("");
+
+    const tdNumHtml = Array.from({ length: daysInMonth }, (_, i) => {
+      const d = i + 1;
+      const bg = isMinggu(d) ? "background:#dc2626;color:#ffffff;font-weight:700;" : "";
+      const val = numPerHari[d] > 0 ? numPerHari[d] : (denPerHari[d] > 0 ? 0 : "-");
+      return `<td class="tabular-nums" style="border:1px solid #334155;padding:4px 2px;text-align:center;font-size:10px;${bg}">${val}</td>`;
+    }).join("");
+
+    const tdDenHtml = Array.from({ length: daysInMonth }, (_, i) => {
+      const d = i + 1;
+      const bg = isMinggu(d) ? "background:#dc2626;color:#ffffff;font-weight:700;" : "";
+      const val = denPerHari[d] > 0 ? denPerHari[d] : "-";
+      return `<td class="tabular-nums" style="border:1px solid #334155;padding:4px 2px;text-align:center;font-size:10px;${bg}">${val}</td>`;
+    }).join("");
+
+    const tglCetak = new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+
+    lastExportFilename = `IMP-Unit-CSSD-${yr}-${String(mo).padStart(2, "0")}.csv`;
+    lastExportRows = [
+      ["Indikator", ...Array.from({ length: daysInMonth }, (_, i) => String(i + 1)), "Total", "Persentase"],
+      ["Numerator (Alat Steril Terpasang Tape Indikator)", ...numPerHari.slice(1), totalNum, `${persen}%`],
+      ["Denumerator (Jumlah Seluruh Alat Steril)", ...denPerHari.slice(1), totalDen, ""]
+    ];
+
+    html = `
+      <div class="master-card" style="background:#ffffff;border:1px solid #cbd5e1;padding:18px;">
+        <div style="text-align:center;margin-bottom:12px;color:#0f172a;">
+          <div style="font-size:13px;font-weight:800;letter-spacing:.3px;">FORMULIR REGISTRASI HARIAN</div>
+          <div style="font-size:13px;font-weight:800;letter-spacing:.3px;">INDIKATOR MUTU PRIORITAS UNIT</div>
+          <div style="font-size:13px;font-weight:800;letter-spacing:.3px;">RUMAH SAKIT UMUM DAERAH SEKARWANGI KABUPATEN SUKABUMI</div>
+          <div style="font-size:12px;font-weight:700;margin-top:6px;">Bulan : ${namaBulan} &nbsp;&nbsp; Tahun : ${yr}</div>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table style="width:100%;border-collapse:collapse;color:#0f172a;font-size:11px;">
+            <thead>
+              <tr>
+                <th rowspan="2" style="border:1px solid #334155;padding:6px;background:#f8fafc;width:78px;text-align:left;">Komponen</th>
+                <th rowspan="2" style="border:1px solid #334155;padding:6px;background:#f8fafc;width:155px;text-align:left;">Uraian Indikator</th>
+                <th colspan="${daysInMonth}" style="border:1px solid #334155;padding:4px;background:#f8fafc;text-align:center;">Tanggal</th>
+                <th rowspan="2" style="border:1px solid #334155;padding:6px;background:#f8fafc;width:52px;text-align:center;">Total</th>
+              </tr>
+              <tr>
+                ${thTanggalHtml}
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="border:1px solid #334155;padding:6px;font-weight:700;">Numerator</td>
+                <td style="border:1px solid #334155;padding:6px;">jumlah seluruh alat steril yang terpasang tape indikator steril</td>
+                ${tdNumHtml}
+                <td class="tabular-nums" style="border:1px solid #334155;padding:6px;text-align:center;font-weight:800;">${totalNum}</td>
+              </tr>
+              <tr>
+                <td style="border:1px solid #334155;padding:6px;font-weight:700;">Denumerator</td>
+                <td style="border:1px solid #334155;padding:6px;">jumlah seluruh alat steril</td>
+                ${tdDenHtml}
+                <td class="tabular-nums" style="border:1px solid #334155;padding:6px;text-align:center;font-weight:800;">${totalDen}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div style="text-align:center;margin:16px 0 22px;font-size:13px;font-weight:800;color:#0f172a;" class="tabular-nums">
+          ${totalNum} / ${totalDen} &nbsp; × &nbsp; 100% &nbsp; = &nbsp; ${persen}%
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;padding:0 24px;margin-top:18px;font-size:12px;color:#0f172a;">
+          <div style="text-align:center;min-width:190px;">
+            <div>Mengetahui,</div>
+            <div>Ketua Komite Mutu</div>
+            <div style="height:56px;"></div>
+            <div style="font-weight:700;">( ........................................ )</div>
+          </div>
+          <div style="text-align:center;min-width:190px;">
+            <div>Sukabumi, ${tglCetak}</div>
+            <div>Person In Charge</div>
+            <div style="height:56px;"></div>
+            <div style="font-weight:700;">( ${pj} )</div>
+          </div>
+        </div>
+      </div>
+    `;
   }
 
 
@@ -8625,7 +8732,6 @@ const detailUnitParsial = new Map();
       renderChartVisual(cfg.canvasId, cfg.legendId, cfg.labels, cfg.values, cfg.chartType, cfg.title, cfg.storeKey);
     }
   });
-   if(typeof window.renderTabelRekapMonitoringReuse === "function") window.renderTabelRekapMonitoringReuse(); 
 };
 
 function exportCsvRekap(){
@@ -9709,7 +9815,7 @@ document.addEventListener("click", (e) => {
           const badgeVerifClose = (isTidakSesuai && sudahLulusVerif && verifUmTeks)
             ? `<div style="margin-top:4px;"><span style="background:#dcfce7;color:#166534;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;display:inline-block;">✓ Close</span></div>`
             : "";
-          const btnEditVerifUm = (isTidakSesuai && docKeyUm && !verifUmTeks) 
+          const btnEditVerifUm = (isTidakSesuai && docKeyUm)
             ? `<button type="button" class="no-print" onclick="window.editVerifikasiUjiMutu('${docKeyUm}', '${verifUmEsc}')" style="margin-top:4px;padding:3px 8px;font-size:11px;border-radius:6px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;cursor:pointer;">✏️ Edit</button>`
             : "";
 
@@ -9989,7 +10095,7 @@ function escapeHtmlReuse(str) {
     .replace(/"/g, "&quot;");
 }
 
-window.renderTabelRekapMonitoringReuse = async function() {
+async function renderTabelRekapMonitoringReuse() {
   const boxEl = document.getElementById("rekapMonitoringReuseBox");
   const tbodyEl = document.getElementById("tbodyRekapMonitoringReuse");
   const periodeEl = document.getElementById("periodeLaporan");
@@ -10108,7 +10214,7 @@ const filtered = rows.filter((item) => cocokPeriodeReuse(item.tanggal, periodeVa
         : statusNorm === "Tidak Layak"
           ? "background:#fee2e2; color:#991b1b; padding:3px 8px; border-radius:999px; font-weight:700; display:inline-block;"
           : "background:#f3f4f6; color:#374151; padding:3px 8px; border-radius:999px; font-weight:700; display:inline-block;";
-     const btnEditVerif = (statusNorm === "Tidak Layak" && item.id && (!verifikasiTindakLanjut || verifikasiTindakLanjut === "-"))
+       const btnEditVerif = (statusNorm === "Tidak Layak" && item.id)
   ? `<br><button type="button" class="no-print" onclick="editVerifikasiReuse('${escapeHtmlReuse(item.id)}', '${escapeHtmlReuse(verifikasiTindakLanjut)}')" style="margin-top:4px; padding:2px 8px; font-size:11px; border:1px solid #d1d5db; border-radius:4px; background:#fff; cursor:pointer; color:#1f2937;">✏️ Edit</button>`
   : "";
 
@@ -10336,3 +10442,4 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
 
 </body>
 </html>
+```
