@@ -2600,7 +2600,7 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js";
-import { getFirestore, collection, addDoc, getDocs, doc, setDoc, updateDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+import { getFirestore, collection, addDoc, getDocs, doc, setDoc, updateDoc, onSnapshot, query, orderBy, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
 
 
 const firebaseConfig = {
@@ -2622,7 +2622,8 @@ try {
 } catch (err) {
   console.warn("Inisialisasi Firebase tertunda/gagal:", err);
 }
- window._cssdFs = { db: firebaseDb, collection, addDoc, getDocs, doc, setDoc, updateDoc, onSnapshot, serverTimestamp };
+ window._cssdFs = { db: firebaseDb, collection, addDoc, getDocs, doc, setDoc, updateDoc, onSnapshot, query, orderBy, where, serverTimestamp };
+window._cssdBatas2Bulan = { getBatasDuaBulanMs, getMsDokumenAman };
 
 
 /* ===== STORAGE AMAN ===== */
@@ -3941,10 +3942,15 @@ function isPermintaanMasihAktifDiKotor(req){
 function getMsDokumenAman(data, fallbackMs = 0){
   const ms = Number(data?.createdAtMs || fallbackMs || extractMs(data?.createdAt) || extractMs(data?.tanggal) || 0);
   if(ms > 0) return ms;
-  const tgl = String(data?.tanggal || "").trim();
+  const tgl = String(data?.tanggal || data?.waktuUji || "").trim();
   const m = tgl.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if(m){
     return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 0, 0, 0, 0).getTime();
+  }
+  const bk = String(data?.bulanKey || "").trim();
+  const mb = bk.match(/^(\d{4})-(\d{2})$/);
+  if(mb){
+    return new Date(Number(mb[1]), Number(mb[2]) - 1, 1, 0, 0, 0, 0).getTime();
   }
   return 0;
 }
@@ -3965,7 +3971,9 @@ function isBulanDalamDuaBulanTerakhir(ym){
 function cocokDenganBulanYm(data, ym){
   const target = String(ym || "").trim();
   if(!target) return true;
-  const tgl = String(data?.tanggal || data?.tanggalTerimaCssd || data?.tanggalAmbil || "").trim();
+  const bk = String(data?.bulanKey || "").trim();
+  if(bk && bk === target) return true;
+  const tgl = String(data?.tanggal || data?.tanggalTerimaCssd || data?.tanggalAmbil || data?.waktuUji || "").trim();
   if(tgl.startsWith(target)) return true;
   const ms = getMsDokumenAman(data);
   if(!ms) return false;
@@ -3982,12 +3990,49 @@ async function ambilDataKoleksiBulanYm(namaKoleksi, ym, mapperFn){
   if(cacheRekapBulanFirestore.has(cacheKey)){
     return cacheRekapBulanFirestore.get(cacheKey);
   }
-  const snap = await getDocs(collection(firebaseDb, namaKoleksi));
+  let snap;
+  const mYm = target.match(/^(\d{4})-(\d{2})$/);
+  if(mYm){
+    const y = Number(mYm[1]);
+    const mIdx = Number(mYm[2]) - 1;
+    const awalBulanMs = new Date(y, mIdx, 1, 0, 0, 0, 0).getTime();
+    const akhirBulanMs = new Date(y, mIdx + 1, 1, 0, 0, 0, 0).getTime() - 1;
+    const qArsip = query(
+      collection(firebaseDb, namaKoleksi),
+      where("createdAtMs", ">=", awalBulanMs),
+      where("createdAtMs", "<=", akhirBulanMs),
+      orderBy("createdAtMs", "desc")
+    );
+    snap = await getDocs(qArsip);
+  }else{
+    snap = await getDocs(collection(firebaseDb, namaKoleksi));
+  }
   const rows = snap.docs
     .filter(d => cocokDenganBulanYm(d.data(), target))
     .map(d => mapperFn(d));
   cacheRekapBulanFirestore.set(cacheKey, rows);
   return rows;
+}
+
+async function pastikanCreatedAtMsDokumenLama(){
+  if(!firebaseDb) return;
+  try{
+    if(localStorage.getItem("cssd_backfill_createdAtMs_v1") === "1") return;
+    const koleksiCek = ["monitoringLingkungan", "mutuTindakLanjut", "monitoringReuse", "ujiMutuSterilisasi"];
+    for(const kol of koleksiCek){
+      const snap = await getDocs(collection(firebaseDb, kol));
+      for(const d of snap.docs){
+        const data = d.data() || {};
+        if(!(Number(data.createdAtMs || 0) > 0)){
+          const ms = getMsDokumenAman(data) || Date.now();
+          await updateDoc(doc(firebaseDb, kol, d.id), { createdAtMs: ms });
+        }
+      }
+    }
+    localStorage.setItem("cssd_backfill_createdAtMs_v1", "1");
+  }catch(err){
+    console.warn("Backfill createdAtMs ditunda:", err);
+  }
 }
 
 function attachRealtimeListeners(){
@@ -4001,7 +4046,8 @@ function attachRealtimeListeners(){
   }, (err) => console.warn("Listener master_alat_set error:", err));
 
     const batas2BulanMs = getBatasDuaBulanMs();
-  const qPermintaan = query(collection(firebaseDb, "permintaan_ruangan"), orderBy("createdAtMs", "desc"));
+  setTimeout(pastikanCreatedAtMsDokumenLama, 1500);
+  const qPermintaan = query(collection(firebaseDb, "permintaan_ruangan"), where("createdAtMs", ">=", batas2BulanMs), orderBy("createdAtMs", "desc"));
   onSnapshot(qPermintaan, (snap) => {
     state.permintaan = snap.docs.filter(d => {
       const ms = getMsDokumenAman(d.data());
@@ -4032,7 +4078,7 @@ function attachRealtimeListeners(){
     if(isRekapSudahDitampilkan()) renderLaporanRekap();
   }, (err) => console.warn("Listener permintaan_ruangan error:", err));
 
-  const qPengembalian = query(collection(firebaseDb, "pengembalian_kotor"), orderBy("createdAtMs", "desc"));
+  const qPengembalian = query(collection(firebaseDb, "pengembalian_kotor"), where("createdAtMs", ">=", batas2BulanMs), orderBy("createdAtMs", "desc"));
   onSnapshot(qPengembalian, (snap) => {
         state.pengembalian = snap.docs.filter(d => {
       const ms = getMsDokumenAman(d.data());
@@ -4070,7 +4116,7 @@ function attachRealtimeListeners(){
     if(isRekapSudahDitampilkan()) renderLaporanRekap();
   }, (err) => console.warn("Listener pengembalian_kotor error:", err));
 
-  const qNonInvAntrean = query(collection(firebaseDb, "non_inventaris_antrean"), orderBy("createdAtMs", "desc"));
+  const qNonInvAntrean = query(collection(firebaseDb, "non_inventaris_antrean"), where("createdAtMs", ">=", batas2BulanMs), orderBy("createdAtMs", "desc"));
   onSnapshot(qNonInvAntrean, (snap) => {
        state.nonInvAntrean = snap.docs.filter(d => {
       const ms = getMsDokumenAman(d.data());
@@ -4100,7 +4146,7 @@ function attachRealtimeListeners(){
     if(isRekapSudahDitampilkan()) renderLaporanRekap();
   }, (err) => console.warn("Listener non_inventaris_antrean error:", err));
 
-  const qNonInvRiwayat = query(collection(firebaseDb, "non_inventaris_riwayat"), orderBy("createdAtMs", "desc"));
+  const qNonInvRiwayat = query(collection(firebaseDb, "non_inventaris_riwayat"), where("createdAtMs", ">=", batas2BulanMs), orderBy("createdAtMs", "desc"));
   onSnapshot(qNonInvRiwayat, (snap) => {
         state.nonInvRiwayat = snap.docs.filter(d => {
       const ms = getMsDokumenAman(d.data());
@@ -4132,7 +4178,7 @@ function attachRealtimeListeners(){
     if(isRekapSudahDitampilkan()) renderLaporanRekap();
   }, (err) => console.warn("Listener non_inventaris_riwayat error:", err));
 
-  const qParstokOka = query(collection(firebaseDb, "parstok_oka"), orderBy("createdAtMs", "desc"));
+  const qParstokOka = query(collection(firebaseDb, "parstok_oka"), where("createdAtMs", ">=", batas2BulanMs), orderBy("createdAtMs", "desc"));
   onSnapshot(qParstokOka, (snap) => {
         state.parstokOka = snap.docs.filter(d => {
       const ms = getMsDokumenAman(d.data());
@@ -4156,7 +4202,7 @@ function attachRealtimeListeners(){
     if(isRekapSudahDitampilkan()) renderLaporanRekap();
   }, (err) => console.warn("Listener parstok_oka error:", err));
 
-  const qKotorOka = query(collection(firebaseDb, "kotor_oka"), orderBy("createdAtMs", "desc"));
+  const qKotorOka = query(collection(firebaseDb, "kotor_oka"), where("createdAtMs", ">=", batas2BulanMs), orderBy("createdAtMs", "desc"));
   onSnapshot(qKotorOka, (snap) => {
         state.kotorOka = snap.docs.filter(d => {
       const ms = getMsDokumenAman(d.data());
@@ -4180,7 +4226,7 @@ function attachRealtimeListeners(){
     if(isRekapSudahDitampilkan()) renderLaporanRekap();
   }, (err) => console.warn("Listener kotor_oka error:", err));
 
-  const qLinenLaundry = query(collection(firebaseDb, "penerimaan_linen_laundry"), orderBy("createdAtMs", "desc"));
+  const qLinenLaundry = query(collection(firebaseDb, "penerimaan_linen_laundry"), where("createdAtMs", ">=", batas2BulanMs), orderBy("createdAtMs", "desc"));
   onSnapshot(qLinenLaundry, (snap) => {
        state.linenLaundry = snap.docs.filter(d => {
       const ms = getMsDokumenAman(d.data());
@@ -4203,7 +4249,7 @@ function attachRealtimeListeners(){
     if(isRekapSudahDitampilkan()) renderLaporanRekap();
   }, (err) => console.warn("Listener penerimaan_linen_laundry error:", err));
 
-  const qProses = query(collection(firebaseDb, "proses_cssd"), orderBy("createdAtMs", "desc"));
+  const qProses = query(collection(firebaseDb, "proses_cssd"), where("createdAtMs", ">=", batas2BulanMs), orderBy("createdAtMs", "desc"));
   onSnapshot(qProses, (snap) => {
         state.prosesCssd = snap.docs.filter(d => {
       const ms = getMsDokumenAman(d.data());
@@ -4226,7 +4272,7 @@ function attachRealtimeListeners(){
     if(isRekapSudahDitampilkan()) renderLaporanRekap();
   }, (err) => console.warn("Listener proses_cssd error:", err));
 
-  const qSuhu = query(collection(firebaseDb, "monitoringLingkungan"), orderBy("createdAt", "desc"));
+  const qSuhu = query(collection(firebaseDb, "monitoringLingkungan"), where("createdAtMs", ">=", batas2BulanMs), orderBy("createdAtMs", "desc"));
   onSnapshot(qSuhu, (snap) => {
        state.suhuLog = snap.docs.filter(d => {
       const ms = getMsDokumenAman(d.data());
@@ -4250,7 +4296,8 @@ function attachRealtimeListeners(){
     if(isRekapSudahDitampilkan()) renderLaporanRekap();
   }, (err) => console.warn("Listener monitoringLingkungan error:", err));
 
-  onSnapshot(collection(firebaseDb, "mutuTindakLanjut"), (snap) => {
+  const qMutu = query(collection(firebaseDb, "mutuTindakLanjut"), where("createdAtMs", ">=", batas2BulanMs), orderBy("createdAtMs", "desc"));
+  onSnapshot(qMutu, (snap) => {
         state.mutuLog = snap.docs.filter(d => {
       const ms = getMsDokumenAman(d.data());
       return ms === 0 || ms >= batas2BulanMs;
@@ -4286,7 +4333,7 @@ function attachRealtimeListeners(){
     if(isRekapSudahDitampilkan()) renderLaporanRekap();
   }, (err) => console.warn("Listener mutuTindakLanjut error:", err));
 
-  const qReuse = query(collection(firebaseDb, "monitoringReuse"), orderBy("createdAt", "desc"));
+  const qReuse = query(collection(firebaseDb, "monitoringReuse"), where("createdAtMs", ">=", batas2BulanMs), orderBy("createdAtMs", "desc"));
   onSnapshot(qReuse, (snap) => {
         state.reuseLog = snap.docs.filter(d => {
       const ms = getMsDokumenAman(d.data());
@@ -8695,7 +8742,13 @@ const detailUnitParsial = new Map();
     skipMainChart = true;
     const fJenis = document.getElementById("filterJenisUjiRekap")?.value || "ALL";
     const fStatus = document.getElementById("filterStatusUjiRekap")?.value || "ALL";
-    const semuaUm = Array.isArray(window._dataUjiMutuGlobal) ? window._dataUjiMutuGlobal : [];
+    let semuaUm = Array.isArray(window._dataUjiMutuGlobal) ? window._dataUjiMutuGlobal : [];
+    if(ym && !isBulanDalamDuaBulanTerakhir(ym)){
+      semuaUm = await ambilDataKoleksiBulanYm("ujiMutuSterilisasi", ym, d => {
+        const data = d.data() || {};
+        return { ...data, _docId: d.id, id: data.id || d.id };
+      });
+    }
 
     const dataTerfilter = semuaUm.filter(item => {
       const cocokBulan = (item.bulanKey || (item.waktuUji || "").slice(0, 7)) === ym;
@@ -9083,7 +9136,7 @@ document.getElementById("simpanSuhu").onclick = async () => {
 
   try{
     if(firebaseDb){
-      await addDoc(collection(firebaseDb, "monitoringLingkungan"), { ...payload, createdAt: serverTimestamp() });
+      await addDoc(collection(firebaseDb, "monitoringLingkungan"), { ...payload, createdAtMs: Date.now(), createdAt: serverTimestamp() });
     }
   }catch(err){
     console.error("Gagal simpan monitoringLingkungan:", err);
@@ -9200,7 +9253,7 @@ document.getElementById("simpanMutu").onclick = async () => {
 
   try{
     if(firebaseDb){
-      await addDoc(collection(firebaseDb, "mutuTindakLanjut"), { ...payload, createdAt: serverTimestamp() });
+      await addDoc(collection(firebaseDb, "mutuTindakLanjut"), { ...payload, createdAtMs: Date.now(), createdAt: serverTimestamp() });
     }
   }catch(err){
     console.error("Gagal simpan mutuTindakLanjut:", err);
@@ -9570,11 +9623,23 @@ document.addEventListener("click", (e) => {
     const fs = window._cssdFs;
     if (!fs || !fs.db || !fs.onSnapshot || !fs.collection) return;
     try {
-      fs.onSnapshot(fs.collection(fs.db, KOLEKSI_UM_FS), (snap) => {
+      const helper2B = window._cssdBatas2Bulan;
+      const batasMs = helper2B ? helper2B.getBatasDuaBulanMs() : (Date.now() - 62 * 86400000);
+      const qUm = (fs.query && fs.where && fs.orderBy)
+        ? fs.query(fs.collection(fs.db, KOLEKSI_UM_FS), fs.where("createdAtMs", ">=", batasMs), fs.orderBy("createdAtMs", "desc"))
+        : fs.collection(fs.db, KOLEKSI_UM_FS);
+      fs.onSnapshot(qUm, (snap) => {
         const dariCloud = [];
         snap.forEach(docSnap => {
           const d = docSnap.data() || {};
-          dariCloud.push({ ...d, _docId: docSnap.id, id: d.id || docSnap.id });
+          let ms = helper2B ? helper2B.getMsDokumenAman(d) : Number(d.createdAtMs || 0);
+          if (!ms && d.waktuUji) {
+            const m = String(d.waktuUji).match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (m) ms = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 0, 0, 0, 0).getTime();
+          }
+          if (ms === 0 || ms >= batasMs) {
+            dariCloud.push({ ...d, _docId: docSnap.id, id: d.id || docSnap.id });
+          }
         });
         dariCloud.sort((a, b) => String(b.waktuUji || "").localeCompare(String(a.waktuUji || "")));
         simpanLokalUm(dariCloud);
@@ -9791,6 +9856,7 @@ document.addEventListener("click", (e) => {
       try {
         await fs.setDoc(fs.doc(fs.db, KOLEKSI_UM_FS, idBaru), {
           ...itemBaru,
+          createdAtMs: Date.now(),
           createdAt: fs.serverTimestamp ? fs.serverTimestamp() : new Date().toISOString()
         });
       } catch (err) {
@@ -10305,7 +10371,12 @@ async function renderTabelRekapMonitoringReuse() {
           ...docSnap.data()
         }));
       } else {
-        const snap = await fs.getDocs(fs.collection(fs.db, "monitoringReuse"));
+        const helper2BReuse = window._cssdBatas2Bulan;
+        const batasMsReuse = helper2BReuse ? helper2BReuse.getBatasDuaBulanMs() : (Date.now() - 62 * 86400000);
+        const qReuseFallback = (fs.query && fs.where && fs.orderBy)
+          ? fs.query(fs.collection(fs.db, "monitoringReuse"), fs.where("createdAtMs", ">=", batasMsReuse), fs.orderBy("createdAtMs", "desc"))
+          : fs.collection(fs.db, "monitoringReuse");
+        const snap = await fs.getDocs(qReuseFallback);
         const rows = [];
         snap.forEach((docSnap) => {
           rows.push({ id: docSnap.id, ...docSnap.data() });
