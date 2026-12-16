@@ -916,17 +916,18 @@ input{
     break-inside:avoid;
     page-break-inside:avoid;
   }
-  #hasilLaporan div[style*="overflow-x"]{overflow:visible !important;width:100% !important;}
-  #hasilLaporan table{
+  #hasilLaporan div[style*="overflow-x"], #rekapMonitoringReuseBox div[style*="overflow-x"]{overflow:visible !important;width:100% !important;}
+  #hasilLaporan table, #rekapMonitoringReuseBox table{
     width:100% !important;
     min-width:0 !important;
     table-layout:fixed !important;
     border-collapse:collapse !important;
     font-size:9.5px !important;
   }
-  #hasilLaporan thead{display:table-header-group;}
-  #hasilLaporan tr{break-inside:avoid !important;page-break-inside:avoid !important;}
-  #hasilLaporan th,#hasilLaporan td{
+  #hasilLaporan thead, #rekapMonitoringReuseBox thead{display:table-header-group;}
+  #hasilLaporan tr, #rekapMonitoringReuseBox tr{break-inside:avoid !important;page-break-inside:avoid !important;}
+  #hasilLaporan th,#hasilLaporan td,
+  #rekapMonitoringReuseBox th,#rekapMonitoringReuseBox td{
     padding:4px 5px !important;
     white-space:normal !important;
     word-break:break-word !important;
@@ -934,11 +935,13 @@ input{
     vertical-align:top !important;
   }
   #hasilLaporan th:last-child,#hasilLaporan td:last-child,
-  #hasilLaporan th:last-child *,#hasilLaporan td:last-child *
-  text-align:left !important;
-}
- #hasilLaporan .no-print-mutu, #hasilLaporan .no-print-mutu *{display:none !important;visibility:hidden !important;}
- }
+  #hasilLaporan th:last-child *,#hasilLaporan td:last-child *,
+  #rekapMonitoringReuseBox th:last-child,#rekapMonitoringReuseBox td:last-child,
+  #rekapMonitoringReuseBox th:last-child *,#rekapMonitoringReuseBox td:last-child *{
+    text-align:left !important;
+  }
+  #hasilLaporan .no-print-mutu, #hasilLaporan .no-print-mutu *,
+  #rekapMonitoringReuseBox .no-print-mutu, #rekapMonitoringReuseBox .no-print-mutu *{display:none !important;visibility:hidden !important;}
 }
 
 
@@ -2290,7 +2293,7 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
 
     <div id="bridgeMonKeMutu" class="bridge-callout-box" style="display:none;">
       <div><strong>⚠️ Status Tidak Layak / Bermasalah!</strong></div>
-      <button type="button" class="btn-ui btn-ui-primary btn-ui-sm" id="btnBukaMutuDariReuse">Catat ke Mutu &amp; Tindak Lanjut</button>
+      <button type="button" class="btn-ui btn-ui-primary btn-ui-sm" id="btnBukaMutuDariReuse" onclick="lemparMonKeMutu()">Catat ke Mutu &amp; Tindak Lanjut</button>
     </div>
   </div>
 
@@ -6311,7 +6314,7 @@ window.konfirmasiKembaliCssd = async function(reqId){
     const catatanTrim = String(inputBaru).trim();
 
     const sudahSelesai = /(sudah\s*(di\s*)?(kembali|dikembalikan|dilengkapi)|lengkap|tuntas|selesai)/i.test(catatanTrim);
-    const sisaBaru = sudahSelesai ? 0 : Number(target?.sisaTotal || 0);
+    const sisaBaru = sudahSelesai ? 0 : Number(target?.sisaSesudah ?? target?.sisaTotal ?? 0);
     const statusBaru = (sudahSelesai && sisaBaru <= 0)
       ? "Lengkap"
       : (catatanTrim ? "Parsial / Belum Lengkap" : (target?.tipePenerimaan || "Lengkap"));
@@ -6321,6 +6324,7 @@ window.konfirmasiKembaliCssd = async function(reqId){
       target.selisih = catatanTrim;
       target.tipePenerimaan = statusBaru;
       target.pernahParsial = pernahParsialFlag;
+      target.sisaSesudah = sisaBaru;
       target.sisaTotal = sisaBaru;
     }
 
@@ -6331,6 +6335,7 @@ window.konfirmasiKembaliCssd = async function(reqId){
           selisih: catatanTrim,
           tipePenerimaan: statusBaru,
           pernahParsial: pernahParsialFlag,
+          sisaSesudah: sisaBaru,
           sisaTotal: sisaBaru
         });
       }
@@ -6848,7 +6853,7 @@ window.evaluasiMonitoringCssd = function(){
       ? "Catatan / Tindakan Awal (WAJIB diisi saat Tidak Sesuai) *"
       : "Catatan / Tindakan Awal (Opsional)";
   }
-  if(bridge) bridge.style.display = tidakSesuai ? "block" : "none";
+  if(bridge) bridge.style.display = tidakSesuai ? "flex" : "none";
   if(wrapVerif) wrapVerif.style.display = tidakSesuai ? "block" : "none";
 
 };
@@ -7853,10 +7858,13 @@ const detailUnitParsial = new Map();
     retBulan.forEach(r => {
       const unitNorm = normNamaRuanganRekap(r.unit);
       perUnit.set(unitNorm, (perUnit.get(unitNorm) || 0) + 1);
-      if(Array.isArray(r.itemsKembali) && r.itemsKembali.length){
-        r.itemsKembali.forEach(it => {
+      const rincianList = (Array.isArray(r.itemsKembali) && r.itemsKembali.length)
+        ? r.itemsKembali
+        : (Array.isArray(r.rincianItems) ? r.rincianItems : []);
+      if(rincianList.length){
+        rincianList.forEach(it => {
           const nm = normNamaItemRekap(it.namaAlat || r.namaAlat);
-          const q = Number(it.jumlahKembali ?? it.jumlah ?? 0);
+          const q = Number(it.jumlahKembaliSekarang ?? it.jumlahKembali ?? it.jumlah ?? 0);
           if(nm && q > 0) perItem.set(nm, (perItem.get(nm) || 0) + q);
         });
       }else{
@@ -7866,14 +7874,15 @@ const detailUnitParsial = new Map();
       }
       const catatanRow = String(r.selisih || "").trim();
       const sudahTuntasRow = /(sudah\s*(?:di\s*)?(kembali|dikembalikan|dilengkapi|selesai|lunas)|tuntas|lengkap)/i.test(catatanRow);
-      const isParsialRow = Number(r.sisaTotal || 0) > 0 || Boolean(catatanRow && !sudahTuntasRow);
+      const sisaRow = Number(r.sisaSesudah ?? r.sisaTotal ?? 0);
+      const isParsialRow = sisaRow > 0 || Boolean(catatanRow && !sudahTuntasRow);
     const pernahParsialRow = Boolean(r.pernahParsial) || isParsialRow;
     if (pernahParsialRow) {
       perUnitParsial.set(unitNorm, (perUnitParsial.get(unitNorm) || 0) + 1);
       const catatanList = detailUnitParsial.get(unitNorm) || [];
       const infoItem = r.ringkasanAlat || r.namaAlat || "Set/Instrumen";
       const statusSingkat = isParsialRow ? "Belum Lengkap" : "Sudah Lengkap";
-      const ketSingkat = catatanRow || `Sisa ${Number(r.sisaTotal || 0)}`;
+      const ketSingkat = catatanRow || `Sisa ${sisaRow}`;
       catatanList.push(`${infoItem} [${statusSingkat}] (${ketSingkat})`);
       detailUnitParsial.set(unitNorm, catatanList);
     }
@@ -7918,7 +7927,7 @@ const detailUnitParsial = new Map();
   const catatanStr = String(r.selisih || "").trim();
   const sudahDilengkapi = /(sudah\s*(?:di\s*)?(kembali|dikembalikan|dilengkapi|selesai|lunas)|tuntas|lengkap)/i.test(catatanStr);
   const adaKekurangan = Boolean(catatanStr && !sudahDilengkapi);
-  const statusBadge = (Number(r.sisaTotal || 0) > 0 || adaKekurangan)
+  const statusBadge = (Number(r.sisaSesudah ?? r.sisaTotal ?? 0) > 0 || adaKekurangan)
     ? "Parsial / Belum Lengkap"
     : (r.tipePenerimaan || "Lengkap");
   return `
@@ -10556,6 +10565,13 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
 
     if (Array.isArray(window.mutuTindakLanjutData)) {
       window.mutuTindakLanjutData = window.mutuTindakLanjutData.map((item, i) => {
+        const matchDoc = realDocId && String(item.docId || item.id || "") === String(realDocId);
+        const matchIdx = typeof rowIdx === "number" && i === rowIdx;
+        return (matchDoc || matchIdx) ? { ...item, ...payloadUpdate } : item;
+      });
+    }
+    if (Array.isArray(window.state?.mutuLog)) {
+      window.state.mutuLog = window.state.mutuLog.map((item, i) => {
         const matchDoc = realDocId && String(item.docId || item.id || "") === String(realDocId);
         const matchIdx = typeof rowIdx === "number" && i === rowIdx;
         return (matchDoc || matchIdx) ? { ...item, ...payloadUpdate } : item;
