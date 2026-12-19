@@ -2708,6 +2708,81 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
   }
 }
 
+
+/* =====================================================================
+   CSSD SEKARWANGI BERIMAN — v8 GRUP RUANGAN PENERIMAAN ALAT KOTOR
+   Berlaku di PC & HP agar ruangan nunggak terbanyak/terlama langsung
+   terlihat jelas tanpa kelewat scroll.
+   ===================================================================== */
+.kotor-room-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 15px;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  width: 100%;
+}
+.kotor-room-group.is-multi {
+  background: #fff7f5;
+  border-color: #f3a698;
+  box-shadow: 0 3px 10px rgba(225, 29, 72, 0.08);
+}
+.kotor-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: #e2e8f0;
+  color: #1e293b;
+}
+.kotor-group-head.is-multi {
+  background: #fee2e2;
+  border: 1px solid #fca5a5;
+  color: #7f1d1d;
+}
+.kotor-group-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.kotor-group-room {
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+}
+.kotor-group-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  background: #475569;
+  color: #ffffff;
+}
+.kotor-group-badge.is-multi {
+  background: #dc2626;
+  color: #ffffff;
+}
+.kotor-group-oldest {
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.9;
+  white-space: nowrap;
+}
+.kotor-group-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
 </style>
 </head>
 
@@ -7393,8 +7468,7 @@ window.konfirmasiPermintaanCssd = async function(reqId){
 
 window.renderPenerimaanCssd = function(){
   const aktifKotor = (state.permintaan || [])
-    .filter(isPermintaanMasihAktifDiKotor)
-    .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+    .filter(isPermintaanMasihAktifDiKotor);
 
   const badgeKotor = document.getElementById("badgeKotorCssd");
   if(badgeKotor) badgeKotor.textContent = aktifKotor.length;
@@ -7408,7 +7482,30 @@ window.renderPenerimaanCssd = function(){
     return;
   }
 
-  boxBelum.innerHTML = aktifKotor.map(r => {
+  // Kelompokkan per ruangan: paling banyak tunggakan & paling lama tampil paling atas
+  const groupMap = new Map();
+  aktifKotor.forEach(r => {
+    const label = (r.unit || "-").trim() || "-";
+    const key = label.toUpperCase();
+    if(!groupMap.has(key)){
+      groupMap.set(key, { key, label, items: [], oldestMs: Infinity, oldestTanggal: "-" });
+    }
+    const g = groupMap.get(key);
+    g.items.push(r);
+    const ms = Number(r.createdAtMs || 0) || Date.parse(`${r.tanggal || ""}T${(r.jam || "00:00:00").replace(/\./g, ":")}`) || Infinity;
+    if(ms < g.oldestMs){
+      g.oldestMs = ms;
+      g.oldestTanggal = r.tanggal || "-";
+    }
+  });
+
+  const sortedGroups = [...groupMap.values()].sort((a, b) => {
+    if(b.items.length !== a.items.length) return b.items.length - a.items.length;
+    if(a.oldestMs !== b.oldestMs) return a.oldestMs - b.oldestMs;
+    return a.label.localeCompare(b.label, "id");
+  });
+
+  const renderCardKotor = r => {
     const itemsKembali = getItemAlatSetKembali(r);
     const parsialRowsHtml = itemsKembali.map((it, idx) => {
       const defaultKembaliSaatIni = it.sisaBelumKembali > 0 ? it.sisaBelumKembali : 0;
@@ -7453,6 +7550,30 @@ window.renderPenerimaanCssd = function(){
         </div>
         <div style="margin-top:12px;">
           <button type="button" class="btn-ui btn-ui-primary btn-konfirmasi-besar" onclick="konfirmasiKembaliCssd('${r.id}')">Konfirmasi Alat Kotor</button>
+        </div>
+      </div>
+    `;
+  };
+
+  boxBelum.innerHTML = sortedGroups.map(g => {
+    // Dalam satu ruangan, urutkan dari tanggal paling lama (paling nunggak) ke terbaru
+    const orderedItems = [...g.items].sort((a, b) => {
+      const ma = Number(a.createdAtMs || 0) || Date.parse(`${a.tanggal || ""}T${(a.jam || "00:00:00").replace(/\./g, ":")}`) || 0;
+      const mb = Number(b.createdAtMs || 0) || Date.parse(`${b.tanggal || ""}T${(b.jam || "00:00:00").replace(/\./g, ":")}`) || 0;
+      return ma - mb;
+    });
+    const isNumpuk = orderedItems.length >= 2;
+    return `
+      <div class="kotor-room-group ${isNumpuk ? "is-multi" : ""}">
+        <div class="kotor-group-head ${isNumpuk ? "is-multi" : ""}">
+          <div class="kotor-group-left">
+            <span class="kotor-group-room">🏥 ${g.label}</span>
+            <span class="kotor-group-badge ${isNumpuk ? "is-multi" : ""}">${orderedItems.length} Transaksi Belum Kembali</span>
+          </div>
+          <span class="kotor-group-oldest tabular-nums">Tertua: ${g.oldestTanggal}</span>
+        </div>
+        <div class="kotor-group-list">
+          ${orderedItems.map(renderCardKotor).join("")}
         </div>
       </div>
     `;
