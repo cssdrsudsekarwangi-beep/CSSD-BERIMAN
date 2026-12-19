@@ -1,4 +1,3 @@
-```html
 <!doctype html>
 <html lang="id">
 <head>
@@ -2183,6 +2182,122 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
   #listNonInvAmbilCssd .req-box > div:has(> .permintaan-item-row),
   #listBelumKembaliCssd .kotor-parsial-box {
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+}
+
+
+/* =====================================================================
+   CSSD SEKARWANGI BERIMAN — v5 PROSES CSSD (PC/LAPTOP >= 1024px)
+   1. Dropdown kategori tetap setengah lebar ke bawah (tidak melebar penuh)
+      & item di dalamnya rapi 1 kolom vertikal.
+   2. Bagian bawah form disusun 2 baris × 2 kolom:
+      - Baris 1: Jenis Sterilisasi | Ringkasan Item Terisi
+      - Baris 2: Tape Indikator Steril | Catatan
+      - Baris 3: Simpan ke Laporan & Rekap (full width)
+   HP (< 1024px), Beranda, 4 Antrean v4, PDF, & Firebase 100% UTUH.
+   ===================================================================== */
+@media screen and (min-width: 1024px) {
+  /* Override v3: kategori terbuka JANGAN melebar full 1/-1! */
+  #isiProsesCssd #katAccordionContainer.kat-toggle-list {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    align-items: start !important;
+  }
+  #isiProsesCssd .kat-accordion-card:has(.kat-toggle-btn.is-open) {
+    grid-column: auto !important;
+  }
+  /* Isi dropdown rapi ke bawah dalam kolom setengah lebar */
+  #isiProsesCssd .kat-items-body[style*="display:flex"],
+  #isiProsesCssd .kat-items-body[style*="display: flex"] {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+  }
+  #isiProsesCssd .kat-items-body[style*="display:none"],
+  #isiProsesCssd .kat-items-body[style*="display: none"] {
+    display: none !important;
+  }
+
+  /* Grid 2 baris × 2 kolom untuk 4 kotak bawah di formProsesSterilisasi */
+  #formProsesSterilisasi {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px 14px !important;
+    align-items: stretch !important;
+  }
+  #formProsesSterilisasi > .steril-meta-chip {
+    grid-column: 1 / -1 !important;
+    margin-bottom: 2px !important;
+  }
+  #formProsesSterilisasi > #fieldSterilItems,
+  #formProsesSterilisasi > #fieldSterilItems > .req-items-shell {
+    display: contents !important;
+  }
+  #formProsesSterilisasi > #fieldSterilItems > label {
+    grid-column: 1 / -1 !important;
+    margin: 2px 0 -4px !important;
+    font-size: 12px !important;
+  }
+  #formProsesSterilisasi #katAccordionContainer {
+    grid-column: 1 / -1 !important;
+  }
+
+  /* Baris 1 Kiri: Jenis Sterilisasi */
+  #formProsesSterilisasi > .field-ui:has(#jenisSterilisasiSelect) {
+    grid-column: 1 !important;
+    grid-row: 4 !important;
+    margin: 0 !important;
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 12px !important;
+    padding: 10px 12px !important;
+  }
+  /* Baris 1 Kanan: Ringkasan Item Terisi */
+  #formProsesSterilisasi .steril-selected-box {
+    grid-column: 2 !important;
+    grid-row: 4 !important;
+    margin: 0 !important;
+    height: 100% !important;
+    padding: 10px 12px !important;
+    border-radius: 12px !important;
+  }
+  /* Baris 2 Kiri: Tape Indikator Steril */
+  #formProsesSterilisasi > .field-ui:has(#tapeIndikatorSelect) {
+    grid-column: 1 !important;
+    grid-row: 5 !important;
+    margin: 0 !important;
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 12px !important;
+    padding: 10px 12px !important;
+  }
+  /* Baris 2 Kanan: Catatan */
+  #formProsesSterilisasi > .field-ui:has(#sterilCatatanInput) {
+    grid-column: 2 !important;
+    grid-row: 5 !important;
+    margin: 0 !important;
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 12px !important;
+    padding: 10px 12px !important;
+  }
+  #formProsesSterilisasi #sterilCatatanInput {
+    min-height: 44px !important;
+  }
+  /* Baris 3 Full Width: Tombol Simpan ke Laporan & Rekap */
+  #formProsesSterilisasi > button[type="submit"] {
+    grid-column: 1 / -1 !important;
+    grid-row: 6 !important;
+    width: 100% !important;
+    margin-top: 4px !important;
+  }
+}
+
+@media screen and (min-width: 1440px) {
+  /* Di layar lebar pun Proses CSSD tetap 2 kolom biar kategori & isi tidak sempit */
+  #isiProsesCssd #katAccordionContainer.kat-toggle-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 }
 
@@ -7203,7 +7318,11 @@ function getTotalItemTerisiSteril(){
 }
 
 window.toggleKategoriSteril = function(katKey){
-  window.kategoriTerbuka[katKey] = !window.kategoriTerbuka[katKey];
+  const akanBuka = !window.kategoriTerbuka[katKey];
+  if(akanBuka && window.innerWidth >= 1024){
+    Object.keys(window.kategoriTerbuka).forEach(k => { window.kategoriTerbuka[k] = false; });
+  }
+  window.kategoriTerbuka[katKey] = akanBuka;
   renderAccordionSterilisasi();
 };
 
@@ -11497,4 +11616,3 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
 
 </body>
 </html>
-```
