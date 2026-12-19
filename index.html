@@ -2908,6 +2908,48 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
   color: #0e7490;
 }
 
+
+/* =====================================================================
+   CSSD SEKARWANGI BERIMAN — v10 WARNA IKONIK 34 RUANGAN + STICKY HEADER
+   Berlaku di Penerimaan Alat Kotor & Pengambilan Alat Non Inventaris
+   (PC & HP). Area input angka & tombol tetap putih bersih biar nyaman.
+   ===================================================================== */
+.room-themed {
+  background: var(--rc-soft) !important;
+  border: 1.5px solid var(--rc-border) !important;
+  border-left: 5px solid var(--rc) !important;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06) !important;
+}
+.room-themed > .kotor-group-head,
+.room-themed > .noninv-group-head {
+  position: sticky !important;
+  top: 6px !important;
+  z-index: 15 !important;
+  background: var(--rc-head) !important;
+  border: 1px solid var(--rc-border) !important;
+  border-left: 4px solid var(--rc) !important;
+  color: #0f172a !important;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.10) !important;
+  backdrop-filter: blur(6px);
+}
+.room-themed .kotor-group-badge,
+.room-themed .noninv-group-badge {
+  background: var(--rc) !important;
+  color: #ffffff !important;
+}
+.room-themed .req-box {
+  background: #ffffff !important;
+  border-color: var(--rc-border) !important;
+  border-left: 4px solid var(--rc) !important;
+}
+.room-themed .permintaan-room-head {
+  background: var(--rc-soft) !important;
+  border: 1px solid var(--rc-border) !important;
+}
+.room-themed .permintaan-room-name {
+  color: #0f172a !important;
+}
+
 </style>
 </head>
 
@@ -5069,7 +5111,7 @@ const UNIT_QR_LIST = [
   { unit: "POLI GIGI SP", token: "CSSD-POLIGIGISP-3579" }, { unit: "POLI OBGYN", token: "CSSD-POLIOBGYN-4680" },
   { unit: "POLI THT", token: "CSSD-POLITHT-5791" }, { unit: "POLI EDELWIES", token: "CSSD-POLIEDELWIES-6802" },
   { unit: "POLI LAINNYA", token: "CSSD-POLILAINNYA-7913" }, { unit: "RUANGAN LAINNYA", token: "CSSD-LAINNYA-8024" },
-  { unit: "RUANGAN NON-INVENTARISIR", token: "CSSD-NONINVENTARISIR-9135" }
+  { unit: "SITI KHADIJAH", token: "CSSD-SITIKHADIJAH-4937" }, { unit: "RUANGAN NON-INVENTARISIR", token: "CSSD-NONINVENTARISIR-9135" }
 ];
 
 const NON_INVENTARIS_UNIT_SET = new Set([
@@ -6454,7 +6496,7 @@ window.renderNonInvAmbilCssd = function(){
     });
     const isNumpuk = orderedItems.length >= 2;
     return `
-      <div class="noninv-room-group ${isNumpuk ? "is-multi" : ""}">
+      <div class="noninv-room-group room-themed ${isNumpuk ? "is-multi" : ""}" style="${getRuanganColorVars(g.label)}">
         <div class="noninv-group-head ${isNumpuk ? "is-multi" : ""}">
           <div class="noninv-group-left">
             <span class="noninv-group-room">🏥 ${g.label}</span>
@@ -7712,6 +7754,59 @@ window.konfirmasiPermintaanCssd = async function(reqId){
   }
 };
 
+
+const RUANGAN_WARNA_MAP = {
+  // 17 ruangan rutin harian (warna sangat kontras, termasuk lantai 1 vs 2)
+  "NAS LT 1":       "#2563EB",
+  "NAS LT 2":       "#7C3AED",
+  "PONEK":          "#DB2777",
+  "IGD":            "#DC2626",
+  "CND":            "#059669",
+  "RDS":            "#CA8A04",
+  "PICU":           "#0284C7",
+  "RAK":            "#EA580C",
+  "CUT MUTIA":      "#9F1239",
+  "SITI KHADIJAH":  "#B45309",
+  "NICU":           "#0891B2",
+  "ICU":            "#334155",
+  "WK":             "#6B21A8",
+  "AISYAH 1":       "#16A34A",
+  "AISYAH 2":       "#0D9488",
+  "FTW 1":          "#1E40AF",
+  "FTW 2":          "#65A30D",
+  // Ruangan lain & Poli
+  "NAD":            "#10B981",
+  "AIS 1":          "#14B8A6",
+  "AIS 2":          "#0F766E",
+  "OKA":            "#15803D",
+  "CATHLAB":        "#1D4ED8",
+  "HD":             "#D97706",
+  "POLI BEDAH":     "#0369A1",
+  "POLI BEDAH SARAF":"#6D28D9",
+  "POLI UROLOGI":   "#06B6D4",
+  "POLI GIGI UMUM": "#4D7C0F",
+  "POLI GIGI SP":   "#84CC16",
+  "POLI OBGYN":     "#EC4899",
+  "POLI THT":       "#F97316",
+  "POLI EDELWIES":  "#22C55E",
+  "POLI LAINNYA":   "#475569",
+  "RUANGAN LAINNYA":"#334155",
+  "RUANGAN NON-INVENTARISIR": "#F59E0B"
+};
+const RUANGAN_WARNA_FALLBACK = ["#2563EB","#059669","#D97706","#7C3AED","#DB2777","#0891B2","#EA580C","#15803D","#4F46E5","#BE123C"];
+
+function getRuanganColorVars(unitName){
+  const key = String(unitName || "").trim().toUpperCase();
+  let hex = RUANGAN_WARNA_MAP[key];
+  if(!hex){
+    // Fallback alias (e.g. "SITI KHODIZAH" / "NAS 1" / dll)
+    let h = 0;
+    for(let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+    hex = RUANGAN_WARNA_FALLBACK[h % RUANGAN_WARNA_FALLBACK.length];
+  }
+  return `--rc:${hex};--rc-soft:color-mix(in srgb,${hex} 12%,#ffffff);--rc-head:color-mix(in srgb,${hex} 18%,#ffffff);--rc-border:color-mix(in srgb,${hex} 46%,#ffffff);`;
+}
+
 window.renderPenerimaanCssd = function(){
   const aktifKotor = (state.permintaan || [])
     .filter(isPermintaanMasihAktifDiKotor);
@@ -7810,7 +7905,7 @@ window.renderPenerimaanCssd = function(){
     });
     const isNumpuk = orderedItems.length >= 2;
     return `
-      <div class="kotor-room-group ${isNumpuk ? "is-multi" : ""}">
+      <div class="kotor-room-group room-themed ${isNumpuk ? "is-multi" : ""}" style="${getRuanganColorVars(g.label)}">
         <div class="kotor-group-head ${isNumpuk ? "is-multi" : ""}">
           <div class="kotor-group-left">
             <span class="kotor-group-room">🏥 ${g.label}</span>
