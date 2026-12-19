@@ -2783,6 +2783,131 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
   width: 100%;
 }
 
+
+/* =====================================================================
+   CSSD SEKARWANGI BERIMAN — v9 GRUP PENGAMBILAN NON-INVENTARIS &
+   INFO ALAT BELUM DIAMBIL / BELUM KEMBALI DI PORTAL RUANGAN
+   ===================================================================== */
+.noninv-room-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 15px;
+  background: #f0fdfa;
+  border: 1.5px solid #99f6e4;
+  width: 100%;
+}
+.noninv-room-group.is-multi {
+  background: #ecfeff;
+  border-color: #22d3ee;
+  box-shadow: 0 3px 10px rgba(8, 145, 178, 0.12);
+}
+.noninv-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: #ccfbf1;
+  color: #134e4a;
+}
+.noninv-group-head.is-multi {
+  background: #cffafe;
+  border: 1px solid #67e8f9;
+  color: #164e63;
+}
+.noninv-group-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.noninv-group-room {
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+}
+.noninv-group-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  background: #0f766e;
+  color: #ffffff;
+}
+.noninv-group-badge.is-multi {
+  background: #0891b2;
+  color: #ffffff;
+}
+.noninv-group-oldest {
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.9;
+  white-space: nowrap;
+}
+.noninv-group-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+/* Info card otomatis di Portal Ruangan */
+#portalAlertAlatCssd {
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+.portal-alert-box {
+  border-radius: 13px;
+  padding: 10px 12px;
+  border: 1.5px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.portal-alert-box.is-ambil {
+  background: #ecfeff;
+  border-color: #22d3ee;
+  color: #164e63;
+}
+.portal-alert-box.is-kembali {
+  background: #fff7f5;
+  border-color: #f3a698;
+  color: #7f1d1d;
+}
+.portal-alert-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+}
+.portal-alert-head small {
+  font-size: 11.5px;
+  font-weight: 700;
+  opacity: 0.88;
+}
+.portal-alert-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.portal-alert-chip {
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid #67e8f9;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 11.5px;
+  color: #0e7490;
+}
+
 </style>
 </head>
 
@@ -2854,6 +2979,8 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
           <strong>Status Permintaan (<span id="badgeCountRuangan" class="tabular-nums">0</span>)</strong>
         </button>
       </div>
+
+     <div id="portalAlertAlatCssd" style="display:none;margin-top:12px;"></div>
 
      <div id="portalInfoSetCard" class="card" style="margin-top: 14px; display: none;">
   <h3 style="margin-top: 0; margin-bottom: 8px; text-align: center;">
@@ -6142,10 +6269,81 @@ window.konfirmasiNonInvTerima = async function(itemId){
   }
 };
 
+
+function updatePortalAlertAlatCssd(unitName){
+  const alertEl = document.getElementById("portalAlertAlatCssd");
+  if(!alertEl) return;
+  const uKey = String(unitName || "").trim().toUpperCase();
+  if(!uKey){
+    alertEl.style.display = "none";
+    alertEl.innerHTML = "";
+    return;
+  }
+
+  // Hitung alat non-inventaris yang belum diambil di CSSD untuk ruangan ini
+  const belumDiambil = (state.nonInvAntrean || []).filter(x => {
+    if(x.tahap !== "MENUNGGU_PENGAMBILAN") return false;
+    const scanU = String(x.unitScan || "").trim().toUpperCase();
+    const asalU = String(x.unitAsal || "").trim().toUpperCase();
+    return scanU === uKey || asalU === uKey;
+  }).sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
+
+  // Hitung alat kotor/inventaris yang belum kembali ke CSSD untuk ruangan ini
+  const belumKembali = (state.permintaan || []).filter(r => {
+    if(!isPermintaanMasihAktifDiKotor(r)) return false;
+    return String(r.unit || "").trim().toUpperCase() === uKey;
+  }).sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
+
+  if(!belumDiambil.length && !belumKembali.length){
+    alertEl.style.display = "none";
+    alertEl.innerHTML = "";
+    return;
+  }
+
+  let htmlParts = [];
+  if(belumDiambil.length){
+    const tertua = belumDiambil[0]?.tanggal || "-";
+    const ringkasMap = new Map();
+    belumDiambil.forEach(tr => {
+      (tr.items || []).forEach(it => {
+        const nama = (it.namaAlat || "-").trim();
+        const sisa = Math.max(0, Number(it.disetujuiQty ?? it.jumlahInput ?? 0) - Number(it.jumlahSudahDiambil || 0));
+        if(sisa > 0){
+          ringkasMap.set(nama, (ringkasMap.get(nama) || 0) + sisa);
+        }
+      });
+    });
+    const chips = [...ringkasMap.entries()].map(([n, q]) => `<span class="portal-alert-chip">${n}: <strong>${q}</strong></span>`).join("");
+    htmlParts.push(`
+      <div class="portal-alert-box is-ambil">
+        <div class="portal-alert-head">
+          <span>📦 <strong>${belumDiambil.length} Transaksi Belum Diambil</strong> di CSSD</span>
+          <small class="tabular-nums">Tertua: ${tertua}</small>
+        </div>
+        ${chips ? `<div class="portal-alert-chips">${chips}</div>` : ""}
+      </div>
+    `);
+  }
+
+  if(belumKembali.length){
+    const tertua = belumKembali[0]?.tanggal || "-";
+    htmlParts.push(`
+      <div class="portal-alert-box is-kembali">
+        <div class="portal-alert-head">
+          <span>⏳ <strong>${belumKembali.length} Transaksi Belum Kembali</strong> ke CSSD</span>
+          <small class="tabular-nums">Tertua: ${tertua}</small>
+        </div>
+      </div>
+    `);
+  }
+
+  alertEl.innerHTML = htmlParts.join("");
+  alertEl.style.display = "flex";
+}
+
 window.renderNonInvAmbilCssd = function(){
   const listAmbil = (state.nonInvAntrean || [])
-    .filter(x => x.tahap === "MENUNGGU_PENGAMBILAN")
-    .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+    .filter(x => x.tahap === "MENUNGGU_PENGAMBILAN");
 
   const badgeEl = document.getElementById("badgeNonInvAmbil");
   if(badgeEl) badgeEl.textContent = listAmbil.length;
@@ -6158,7 +6356,30 @@ window.renderNonInvAmbilCssd = function(){
     return;
   }
 
-  box.innerHTML = listAmbil.map(item => {
+  // Kelompokkan per ruangan: paling banyak & paling lama belum diambil tampil paling atas
+  const groupMap = new Map();
+  listAmbil.forEach(item => {
+    const label = String(item.unitAsal || item.unitScan || "NON-INVENTARIS").trim() || "NON-INVENTARIS";
+    const key = label.toUpperCase();
+    if(!groupMap.has(key)){
+      groupMap.set(key, { key, label, items: [], oldestMs: Infinity, oldestTanggal: "-" });
+    }
+    const g = groupMap.get(key);
+    g.items.push(item);
+    const ms = Number(item.createdAtMs || 0) || Date.parse(`${item.tanggal || ""}T${(item.jam || "00:00:00").replace(/\./g, ":")}`) || Infinity;
+    if(ms < g.oldestMs){
+      g.oldestMs = ms;
+      g.oldestTanggal = item.tanggal || "-";
+    }
+  });
+
+  const sortedGroups = [...groupMap.values()].sort((a, b) => {
+    if(b.items.length !== a.items.length) return b.items.length - a.items.length;
+    if(a.oldestMs !== b.oldestMs) return a.oldestMs - b.oldestMs;
+    return a.label.localeCompare(b.label, "id");
+  });
+
+  const renderCardNonInvAmbil = item => {
     const hanyaBhp = isNonInvHanyaBhp(item);
     const badgeStatusAmbil = hanyaBhp ? "PENGAMBILAN ALAT STERIL" : "PERMINTAAN STERILISASI";
     const infoDiterimaHtml = hanyaBhp
@@ -6220,6 +6441,29 @@ window.renderNonInvAmbilCssd = function(){
         </div>
         <div style="margin-top:12px;">
           <button type="button" class="btn-ui btn-ui-primary btn-konfirmasi-besar" onclick="konfirmasiNonInvAmbil('${item.id}')">Konfirmasi Pengambilan</button>
+        </div>
+      </div>
+    `;
+  };
+
+  box.innerHTML = sortedGroups.map(g => {
+    const orderedItems = [...g.items].sort((a, b) => {
+      const ma = Number(a.createdAtMs || 0) || Date.parse(`${a.tanggal || ""}T${(a.jam || "00:00:00").replace(/\./g, ":")}`) || 0;
+      const mb = Number(b.createdAtMs || 0) || Date.parse(`${b.tanggal || ""}T${(b.jam || "00:00:00").replace(/\./g, ":")}`) || 0;
+      return ma - mb;
+    });
+    const isNumpuk = orderedItems.length >= 2;
+    return `
+      <div class="noninv-room-group ${isNumpuk ? "is-multi" : ""}">
+        <div class="noninv-group-head ${isNumpuk ? "is-multi" : ""}">
+          <div class="noninv-group-left">
+            <span class="noninv-group-room">🏥 ${g.label}</span>
+            <span class="noninv-group-badge ${isNumpuk ? "is-multi" : ""}">${orderedItems.length} Transaksi Belum Diambil</span>
+          </div>
+          <span class="noninv-group-oldest tabular-nums">Tertua: ${g.oldestTanggal}</span>
+        </div>
+        <div class="noninv-group-list">
+          ${orderedItems.map(renderCardNonInvAmbil).join("")}
         </div>
       </div>
     `;
@@ -7217,6 +7461,7 @@ window.renderStatusRuangan = function(){
 
     const badgeR = document.getElementById("badgeCountRuangan");
     if(badgeR) badgeR.textContent = myNonInv.length;
+    updatePortalAlertAlatCssd(unitName);
 
     if(!myNonInv.length){
       container.innerHTML = `<p class="muted-ui" style="text-align:center;">Tidak ada permintaan sterilisasi alat non-inventaris yang sedang berjalan (${unitName}).</p>`;
@@ -7284,6 +7529,7 @@ window.renderStatusRuangan = function(){
 
     const badgeR = document.getElementById("badgeCountRuangan");
     if(badgeR) badgeR.textContent = myReqs.length + myNonInvRuangan.length;
+    updatePortalAlertAlatCssd(unitName);
 
     if(!myReqs.length && !myNonInvRuangan.length){
       container.innerHTML = '<p class="muted-ui" style="text-align:center;padding:12px 0;">Belum ada permintaan aktif.</p>';
