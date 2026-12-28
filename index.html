@@ -7386,6 +7386,24 @@ function hentikanGuardSesiPetugas(){
   if(heartbeatSesiTimer){ clearInterval(heartbeatSesiTimer); heartbeatSesiTimer = null; }
 }
 
+const SESI_AKTIF_TTL_MS = 45000;
+
+async function cekSesiPetugasSedangOnline(username){
+  if(!firebaseDb || !username) return null;
+  const { doc, getDoc } = await import("https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js");
+  const myDeviceId = getDeviceId();
+  const ref = doc(firebaseDb, "sesi_petugas", username.toLowerCase());
+  const snap = await getDoc(ref);
+  if(!snap.exists()) return null;
+  const data = snap.data() || {};
+  if(!data.deviceId || data.deviceId === myDeviceId) return null;
+  const lastSeenMs = Number(data.lastSeenMs || 0);
+  if(lastSeenMs > 0 && (Date.now() - lastSeenMs) <= SESI_AKTIF_TTL_MS){
+    return data;
+  }
+  return null;
+}
+
 async function aktifkanSingleSessionLock(username){
   hentikanGuardSesiPetugas();
   if(!firebaseDb || !username) return;
@@ -7422,7 +7440,7 @@ async function aktifkanSingleSessionLock(username){
   heartbeatSesiTimer = setInterval(() => {
     if(currentSession?.type !== "cssd") return;
     setDoc(ref, { deviceId: myDeviceId, lastSeenMs: Date.now() }, { merge: true }).catch(() => {});
-  }, 20000);
+  }, 15000);
 }
 
 function bukaDashboardCssd(akun){
@@ -11078,7 +11096,7 @@ document.getElementById("show").onclick = () => {
   document.getElementById("show").textContent = isPwd ? "Sembunyikan" : "Lihat";
 };
 
-document.getElementById("form").onsubmit = (e) => {
+document.getElementById("form").onsubmit = async (e) => {
   e.preventDefault();
   const u = document.getElementById("user").value.trim().toLowerCase();
   const p = document.getElementById("pass").value.trim();
@@ -11091,12 +11109,29 @@ document.getElementById("form").onsubmit = (e) => {
   if (!akunCocok) { msg.textContent = "Username tidak terdaftar."; return; }
   if (akunCocok.password !== p) { msg.textContent = "Kata sandi salah."; return; }
 
+  msg.textContent = "Memeriksa status sesi...";
+  try {
+    const sesiAktif = await cekSesiPetugasSedangOnline(akunCocok.username);
+    if (sesiAktif) {
+      const labelPerangkat = sesiAktif.deviceLabel || "perangkat lain";
+      msg.textContent = `Akun ${akunCocok.nama} sedang online di ${labelPerangkat}. Keluar dulu di ${labelPerangkat} untuk masuk di perangkat ini.`;
+      return;
+    }
+  } catch (_) {}
+
   msg.textContent = "";
   bukaDashboardCssd(akunCocok);
 };
 
-document.getElementById("homeLogoutBtn").onclick = () => {
+document.getElementById("homeLogoutBtn").onclick = async () => {
+  const userLogout = penggunaAktif?.username || currentSession?.user || "";
   hentikanGuardSesiPetugas();
+  if (firebaseDb && userLogout) {
+    try {
+      const { doc, deleteDoc } = await import("https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js");
+      await deleteDoc(doc(firebaseDb, "sesi_petugas", String(userLogout).toLowerCase()));
+    } catch (_) {}
+  }
   removeSession("cssd_session");
   currentSession = null;
   penggunaAktif = null;
