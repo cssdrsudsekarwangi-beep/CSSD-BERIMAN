@@ -3069,6 +3069,87 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
   transform: translateY(-1px) !important;
 }
 
+
+/* ===== PRINT KHUSUS KARTU QR RUANGAN (SATUAN 1 LEMBAR & SEMUA UNIT) ===== */
+@media print{
+  body.printing-qr{
+    zoom:1 !important;
+    background:#ffffff !important;
+    margin:0 !important;
+    padding:0 !important;
+  }
+  body.printing-qr #login,
+  body.printing-qr #workspaceRuangan,
+  body.printing-qr #homeModern,
+  body.printing-qr .home-logout-btn,
+  body.printing-qr .btn-ruangan-keluar,
+  body.printing-qr #isiKartuQr .subcard-head,
+  body.printing-qr #tutupKartuQr,
+  body.printing-qr [id^="isi"]:not(#isiKartuQr){
+    display:none !important;
+  }
+  body.printing-qr #dashboard,
+  body.printing-qr #dashboard > .panel,
+  body.printing-qr #isiKartuQr,
+  body.printing-qr #isiKartuQr > .subcard-ui{
+    display:block !important;
+    width:100% !important;
+    max-width:100% !important;
+    margin:0 !important;
+    padding:0 !important;
+    border:none !important;
+    box-shadow:none !important;
+    background:#ffffff !important;
+  }
+  body.printing-qr #qrGridContainer{
+    display:block !important;
+    margin:0 !important;
+  }
+  body.printing-qr.qr-single-print .qr-card{
+    page-break-inside:avoid;
+    break-inside:avoid;
+    page-break-after:auto;
+    break-after:auto;
+    width:100% !important;
+    max-width:190mm !important;
+    min-height:220mm;
+    margin:0 auto !important;
+    padding:16mm 12mm !important;
+    border:2px solid #0f766e !important;
+    border-radius:16px !important;
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:center !important;
+    justify-content:center !important;
+    text-align:center !important;
+  }
+  body.printing-qr.qr-all-print .qr-card{
+    page-break-inside:avoid;
+    break-inside:avoid;
+    page-break-after:always;
+    break-after:always;
+    width:100% !important;
+    max-width:190mm !important;
+    min-height:220mm;
+    margin:0 auto !important;
+    padding:16mm 12mm !important;
+    border:2px solid #0f766e !important;
+    border-radius:16px !important;
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:center !important;
+    justify-content:center !important;
+    text-align:center !important;
+  }
+  body.printing-qr.qr-all-print .qr-card:last-child{
+    page-break-after:auto;
+    break-after:auto;
+  }
+  body.printing-qr .qr-brand{font-size:16px !important;letter-spacing:1.2px !important;}
+  body.printing-qr .qr-unit{font-size:36px !important;margin:10px 0 18px !important;}
+  body.printing-qr .qr-box{transform:scale(1.55);transform-origin:center center;margin:48px auto 58px !important;}
+  body.printing-qr .qr-caption{font-size:16px !important;margin-top:8px !important;}
+}
 </style>
 </head>
 
@@ -4032,7 +4113,7 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
             <select id="qrFilterSelect" onchange="renderKartuQrAdmin()" style="padding:8px 10px;border-radius:8px;border:1px solid #cbd5e1;width:auto;">
               <option value="ALL">Semua Unit &amp; Non-Inventarisir</option>
             </select>
-            <button type="button" class="btn-ui btn-ui-primary" onclick="window.print()">🖨️ Cetak Kartu</button>
+            <button type="button" class="btn-ui btn-ui-primary" onclick="cetakKartuQr()">🖨️ Cetak Kartu</button>
           </div>
         </div>
         <div id="qrGridContainer" class="qr-grid"></div>
@@ -8663,6 +8744,7 @@ window.renderKartuQrAdmin = function(){
   if(!container) return;
   const filterToken = document.getElementById("qrFilterSelect")?.value || "ALL";
   const daftar = filterToken === "ALL" ? UNIT_QR_LIST : UNIT_QR_LIST.filter(u => u.token === filterToken);
+  const qrSize = filterToken === "ALL" ? 128 : 220;
   container.innerHTML = "";
 
   daftar.forEach((item, idx) => {
@@ -8682,12 +8764,30 @@ window.renderKartuQrAdmin = function(){
     const qrHolder = document.getElementById(qrTargetId);
     if(qrHolder && typeof window.QRCode === "function"){
       try {
-        new window.QRCode(qrHolder, { text: urlQr, width: 128, height: 128, correctLevel: window.QRCode.CorrectLevel.M });
+        new window.QRCode(qrHolder, { text: urlQr, width: qrSize, height: qrSize, correctLevel: window.QRCode.CorrectLevel.M });
       } catch (_) {
         qrHolder.innerHTML = `<div class="muted-ui" style="font-size:11px;">${urlQr}</div>`;
       }
     }
   });
+};
+
+window.cetakKartuQr = function(){
+  const filterToken = document.getElementById("qrFilterSelect")?.value || "ALL";
+  const isSingle = filterToken !== "ALL";
+  document.body.classList.add("printing-qr");
+  document.body.classList.toggle("qr-single-print", isSingle);
+  document.body.classList.toggle("qr-all-print", !isSingle);
+
+  const cleanup = () => {
+    document.body.classList.remove("printing-qr", "qr-single-print", "qr-all-print");
+    window.removeEventListener("afterprint", cleanup);
+  };
+  window.addEventListener("afterprint", cleanup);
+  setTimeout(() => {
+    window.print();
+    setTimeout(cleanup, 1200);
+  }, 80);
 };
 
 /* ===== SUHU, MUTU & MONITORING CSSD ===== */
