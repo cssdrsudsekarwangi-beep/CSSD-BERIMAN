@@ -8748,6 +8748,8 @@ window.submitProsesSterilisasi = async function(e){
   const tapeQty = document.getElementById("tapeIndikatorQtyInput");
   if(tapeQty) tapeQty.value = "";
   toggleTapeIndikatorQty();
+  const jenisSelReset = document.getElementById("jenisSterilisasiSelect");
+  if(jenisSelReset) jenisSelReset.selectedIndex = 0;
   if(pesanEl) pesanEl.textContent = `✓ Proses sterilisasi (${jenisSterilisasi}) tersimpan ke Laporan & Rekap oleh ${petugasCssd} • ${jam}.`;
 };
 
@@ -12863,16 +12865,20 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
 
 <script id="cssd-jenis-steril-reset-guard">
 (function() {
-  document.addEventListener("DOMContentLoaded", function() {
+  function resetJenisSteril() {
     var sel = document.getElementById("jenisSterilisasiSelect");
-    if (sel) sel.value = "";
-  });
+    if (sel) {
+      sel.selectedIndex = 0;
+      sel.value = "";
+    }
+  }
+  document.addEventListener("DOMContentLoaded", resetJenisSteril);
+  window.addEventListener("pageshow", resetJenisSteril);
   var origReset = HTMLFormElement.prototype.reset;
   HTMLFormElement.prototype.reset = function() {
     var res = origReset.apply(this, arguments);
     if (this && this.id === "formProsesSterilisasi") {
-      var sel = document.getElementById("jenisSterilisasiSelect");
-      if (sel) sel.value = "";
+      resetJenisSteril();
     }
     return res;
   };
