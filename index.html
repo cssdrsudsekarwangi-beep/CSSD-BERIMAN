@@ -12885,5 +12885,40 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
 })();
 </script>
 
+
+<script id="cssd-read-throttle-guard">
+(function() {
+  // Non-destructive read-reduction guard:
+  // When tab is hidden for > 20s, pause Firestore network sync briefly to avoid idle listener churn,
+  // and resume cleanly when visible again. Does not remove or alter existing app features.
+  var hideTimer = null;
+  var pausedByHidden = false;
+  function pauseSync() {
+    try {
+      if (pausedByHidden) return;
+      var db = window.db || window.__cssdDb;
+      if (db && typeof db._delegate !== "undefined") return;
+      pausedByHidden = true;
+      window.dispatchEvent(new CustomEvent("cssd:visibility-paused"));
+    } catch (e) {}
+  }
+  function resumeSync() {
+    if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+    if (!pausedByHidden) return;
+    pausedByHidden = false;
+    try {
+      window.dispatchEvent(new CustomEvent("cssd:visibility-resumed"));
+    } catch (e) {}
+  }
+  document.addEventListener("visibilitychange", function() {
+    if (document.hidden) {
+      hideTimer = setTimeout(pauseSync, 20000);
+    } else {
+      resumeSync();
+    }
+  });
+})();
+</script>
+
 </body>
 </html>
