@@ -3161,52 +3161,6 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
   body.printing-qr .qr-caption{font-size:16px !important;font-weight:800 !important;color:#0f172a !important;margin-top:8px !important;}
   body.printing-qr .qr-token{font-size:15px !important;font-weight:800 !important;color:#0f172a !important;letter-spacing:.6px !important;margin-top:6px !important;}
 }
-
-/* ===== IN-APP POP-UP TOAST NOTIFIKASI ANTREAN BARU ===== */
-.cssd-toast-wrap{
-  position:fixed;
-  top:14px;
-  right:14px;
-  z-index:10000;
-  display:flex;
-  flex-direction:column;
-  gap:8px;
-  max-width:min(360px,calc(100vw - 28px));
-  pointer-events:none;
-}
-.cssd-toast{
-  pointer-events:auto;
-  background:#0f766e;
-  color:#ffffff;
-  border:1.5px solid #99f6e4;
-  border-radius:14px;
-  padding:12px 14px;
-  box-shadow:0 12px 28px rgba(15,23,42,.22);
-  cursor:pointer;
-  display:flex;
-  align-items:flex-start;
-  justify-content:space-between;
-  gap:10px;
-  animation:cssdToastIn .18s ease-out;
-}
-.cssd-toast.is-warn{background:#92400e;border-color:#fde68a;}
-.cssd-toast strong{display:block;font-size:13px;font-weight:800;}
-.cssd-toast small{display:block;font-size:11.5px;opacity:.95;margin-top:2px;}
-.cssd-toast-close{
-  background:rgba(255,255,255,.18);
-  color:#fff;
-  border:0;
-  border-radius:8px;
-  width:24px;
-  height:24px;
-  font-weight:800;
-  cursor:pointer;
-  flex-shrink:0;
-}
-@keyframes cssdToastIn{
-  from{transform:translateY(-8px);opacity:0;}
-  to{transform:translateY(0);opacity:1;}
-}
 </style>
 </head>
 
@@ -5873,29 +5827,6 @@ function attachRealtimeListeners(){
   setTimeout(pastikanCreatedAtMsDokumenLama, 1500);
   const qPermintaan = query(collection(firebaseDb, "permintaan_ruangan"), where("createdAtMs", ">=", batas2BulanMs), orderBy("createdAtMs", "desc"));
   onSnapshot(qPermintaan, (snap) => {
-    const idsBaruPerm = [];
-    if(_permintaanInitLoaded){
-      snap.docChanges().forEach(ch => {
-        if(ch.type === "added"){
-          const data = ch.doc.data() || {};
-          const st = String(data.status || "");
-          const isPending = !st.includes("Terkonfirmasi") && !st.includes("Disetujui Sebagian") && !st.includes("Stok Tidak Tersedia");
-          if(isPending && !_seenPermintaanIds.has(ch.doc.id)){
-            idsBaruPerm.push(data.unit || "Ruangan");
-          }
-        }
-      });
-    }
-    snap.docs.forEach(d => _seenPermintaanIds.add(d.id));
-    _permintaanInitLoaded = true;
-    if(idsBaruPerm.length){
-      tampilkanToastCssd(
-        `Ada ${idsBaruPerm.length} permintaan baru`,
-        `Dari ${idsBaruPerm.slice(0, 3).join(", ")} — ketuk untuk buka antrean.`,
-        "isiPermintaanCssd",
-        () => window.renderPermintaanCssd?.()
-      );
-    }
     state.permintaan = snap.docs.filter(d => {
       const ms = getMsDokumenAman(d.data());
       return ms === 0 || ms >= batas2BulanMs;
@@ -5965,29 +5896,7 @@ function attachRealtimeListeners(){
 
   const qNonInvAntrean = query(collection(firebaseDb, "non_inventaris_antrean"), where("createdAtMs", ">=", batas2BulanMs), orderBy("createdAtMs", "desc"));
   onSnapshot(qNonInvAntrean, (snap) => {
-       const baruNonInv = [];
-    if(_nonInvInitLoaded){
-      snap.docChanges().forEach(ch => {
-        if(ch.type === "added"){
-          const data = ch.doc.data() || {};
-          if(data.tahap === "MENUNGGU_PENERIMAAN" && !_seenNonInvIds.has(ch.doc.id)){
-            baruNonInv.push(data.unitAsal || data.unitScan || "Unit");
-          }
-        }
-      });
-    }
-    snap.docs.forEach(d => _seenNonInvIds.add(d.id));
-    _nonInvInitLoaded = true;
-    if(baruNonInv.length){
-      tampilkanToastCssd(
-        `Ada ${baruNonInv.length} alat non-inventaris masuk`,
-        `Dari ${baruNonInv.slice(0, 3).join(", ")} — ketuk untuk konfirmasi.`,
-        "isiNonInvTerimaCssd",
-        () => window.renderNonInvTerimaCssd?.(),
-        true
-      );
-    }
-    state.nonInvAntrean = snap.docs.filter(d => {
+       state.nonInvAntrean = snap.docs.filter(d => {
       const ms = getMsDokumenAman(d.data());
       return ms === 0 || ms >= batas2BulanMs;
     }).map(d => {
@@ -11684,46 +11593,6 @@ document.getElementById("btnCetakRekap").onclick = () => {
   setTimeout(() => window.print(), 150);
 };
 document.getElementById("btnExportCsvRekap").onclick = exportCsvRekap;
-
-
-let _permintaanInitLoaded = false;
-let _seenPermintaanIds = new Set();
-let _nonInvInitLoaded = false;
-let _seenNonInvIds = new Set();
-
-function tampilkanToastCssd(judul, pesan, targetSubmenuId, renderFn, isWarn = false){
-  if(currentSession?.type !== "cssd") return;
-  let wrap = document.getElementById("cssdToastWrap");
-  if(!wrap){
-    wrap = document.createElement("div");
-    wrap.id = "cssdToastWrap";
-    wrap.className = "cssd-toast-wrap";
-    document.body.appendChild(wrap);
-  }
-  const el = document.createElement("div");
-  el.className = `cssd-toast${isWarn ? " is-warn" : ""}`;
-  el.innerHTML = `
-    <div>
-      <strong>${judul}</strong>
-      <small>${pesan}</small>
-    </div>
-    <button type="button" class="cssd-toast-close" aria-label="Tutup">✕</button>
-  `;
-  const removeToast = () => el.remove();
-  el.querySelector(".cssd-toast-close").onclick = (ev) => {
-    ev.stopPropagation();
-    removeToast();
-  };
-  el.onclick = () => {
-    removeToast();
-    if(targetSubmenuId && typeof bukaSubmenuDariBeranda === "function"){
-      bukaSubmenuDariBeranda(targetSubmenuId);
-      if(typeof renderFn === "function") renderFn();
-    }
-  };
-  wrap.appendChild(el);
-  setTimeout(removeToast, 7000);
-}
 
 function refreshAllViews(){
   renderPermintaanCssd();
