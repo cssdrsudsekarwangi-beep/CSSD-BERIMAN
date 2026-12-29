@@ -3685,6 +3685,7 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
           <div class="field-ui">
             <label for="jenisSterilisasiSelect">Jenis Sterilisasi</label>
             <select id="jenisSterilisasiSelect" required>
+              <option value="" selected disabled>Pilih jenis sterilisasi</option>
               <option value="Suhu Tinggi">Suhu Tinggi</option>
               <option value="Suhu Rendah">Suhu Rendah</option>
               <option value="Desinfeksi Tingkat Tinggi">Desinfeksi Tingkat Tinggi</option>
@@ -8697,7 +8698,13 @@ window.submitProsesSterilisasi = async function(e){
   const jam = nowJamWib();
   const tanggal = todayISO();
   const petugasCssd = getNamaPetugasCssdAktif();
-  const jenisSterilisasi = document.getElementById("jenisSterilisasiSelect")?.value || "Suhu Tinggi";
+  const jenisSterilisasiEl = document.getElementById("jenisSterilisasiSelect");
+  const jenisSterilisasi = (jenisSterilisasiEl?.value || "").trim();
+  if (!jenisSterilisasi) {
+    alert("Silakan pilih Jenis Sterilisasi terlebih dahulu.");
+    jenisSterilisasiEl?.focus();
+    return;
+  }
   const catatan = (document.getElementById("sterilCatatanInput")?.value || "").trim();
   const totalAlatSteril = collected.reduce((acc, it) => acc + Math.max(0, Number(it.jumlah || 0)), 0);
   const tapeMode = document.getElementById("tapeIndikatorSelect")?.value || "semua";
@@ -12852,6 +12859,25 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
 
 
 
+
+
+<script id="cssd-jenis-steril-reset-guard">
+(function() {
+  document.addEventListener("DOMContentLoaded", function() {
+    var sel = document.getElementById("jenisSterilisasiSelect");
+    if (sel) sel.value = "";
+  });
+  var origReset = HTMLFormElement.prototype.reset;
+  HTMLFormElement.prototype.reset = function() {
+    var res = origReset.apply(this, arguments);
+    if (this && this.id === "formProsesSterilisasi") {
+      var sel = document.getElementById("jenisSterilisasiSelect");
+      if (sel) sel.value = "";
+    }
+    return res;
+  };
+})();
+</script>
 
 </body>
 </html>
