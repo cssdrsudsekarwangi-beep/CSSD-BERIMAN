@@ -5012,9 +5012,11 @@ function renderPortalInformasiSet(namaRuanganAktif = '') {
       .map((item) => {
         const namaKomp = item.nama || '-';
         const jml = item.jumlah ?? 0;
+        const isKassaKomp = /kassa/i.test(String(namaKomp));
+        const satuanTeks = isKassaKomp ? `${jml} lembar` : `${jml}`;
         return `<div style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid #eee;">
           <span>${namaKomp}</span>
-          <b>${jml}</b>
+          <b>${satuanTeks}</b>
         </div>`;
       })
       .join('');
@@ -5200,7 +5202,11 @@ function getOptionsAlatSetHtml(){
     .map(s => `<option value="${s.nama}">${labelSetMap[s.id] || s.nama}</option>`)
     .join("");
   const satuanOpts = INSTRUMEN_ALAT_SATUAN.map(a => `<option value="${a}">${a}</option>`).join("");
-  const bhpOpts = KASSA_LIST.map(k => `<option value="${k}">${k}</option>`).join("");
+  const bhpOpts = KASSA_LIST.map(k => {
+    const kLower = String(k || "").trim().toLowerCase();
+    const label = (kLower === "kassa 5 cm" || kLower === "kassa 7,5 cm") ? `${k} (×10 lembar)` : k;
+    return `<option value="${k}">${label}</option>`;
+  }).join("");
 
   return `
     <option value="">-- Pilih Alat / Set / BHP --</option>
@@ -6417,6 +6423,7 @@ window.renderNonInvTerimaCssd = function(){
         <div class="permintaan-item-row">
           <div class="permintaan-item-info">
             <strong class="permintaan-alat-big">${it.namaAlat || "-"}</strong>
+            <small>Diminta Unit: <strong class="tabular-nums">${qtyIn}</strong>${qtyRec !== qtyIn ? ` • ×10 lembar (${qtyRec} lembar)` : ""}</small>
           </div>
           <div class="permintaan-disetujui">
             <label for="noninvSetuju_${item.id}_${idx}">Jumlah Alat</label>
@@ -6643,7 +6650,7 @@ window.renderNonInvAmbilCssd = function(){
       const qtyIn = Number(it.jumlahInput || 0);
       const qtySetuju = Number(it.disetujuiQty ?? qtyIn);
       const qtyRec = Number(it.jumlahRekap ?? getNonInvRekapQty(it.namaAlat, qtySetuju));
-      const infoKali10 = qtyRec !== qtySetuju ? ` <small style="color:#0f766e;font-weight:800;">(${qtySetuju} × 10 = ${qtyRec} lbr)</small>` : "";
+      const infoKali10 = qtyRec !== qtySetuju ? ` <small style="color:#0f766e;font-weight:800;">(${qtySetuju} × 10 = ${qtyRec} lembar)</small>` : "";
       if(hanyaBhp){
         return `
           <div class="permintaan-item-row">
@@ -7807,7 +7814,7 @@ window.renderStatusRuangan = function(){
         const qtySetuju = Number(i.disetujuiQty ?? qtyIn);
         const qtyRec = Number(i.jumlahRekap ?? getNonInvRekapQty(i.namaAlat, qtySetuju));
         const ringkasQty = qtySetuju !== qtyIn ? `minta ${qtyIn}, setuju ${qtySetuju}` : `${qtySetuju}`;
-        return qtyRec !== qtySetuju ? `${i.namaAlat} (${ringkasQty} → ${qtyRec} lbr)` : `${i.namaAlat} (${ringkasQty})`;
+        return qtyRec !== qtySetuju ? `${i.namaAlat} (${ringkasQty} → ${qtyRec} lembar)` : `${i.namaAlat} (${ringkasQty})`;
       }).join(", ");
       return `
         <div class="req-box">
@@ -7902,7 +7909,12 @@ window.renderStatusRuangan = function(){
             : (it.kekuranganAktif && it.selisihCatatan
                 ? `Selisih: ${it.selisihCatatan}`
                 : (it.jumlahSudahKembali > 0 ? `Kembali ${it.jumlahSudahKembali}/${it.jumlahDikonfirmasi}` : "Belum kembali")));
-      return `<li>${it.namaAlat}: minta <strong>${it.jumlahDiminta}</strong>, disetujui <strong>${it.jumlahDikonfirmasi}</strong> — <em>${statusKembaliTxt}</em></li>`;
+      const bawaanStatus = (typeof getBhpKassaDariSet === "function") ? getBhpKassaDariSet(it.namaAlat, it.jumlahDikonfirmasi) : [];
+      const extraBawaan = bawaanStatus.length ? ` (+ ${bawaanStatus[0].namaBhp} ${bawaanStatus[0].jumlahLembar} lembar)` : "";
+      const extraKali10 = (/kassa\s*(5|7[,.]5)\s*cm/i.test(String(it.namaAlat || "")))
+        ? ` (×10 lembar = ${Number(it.jumlahDikonfirmasi || 0) * 10} lembar)`
+        : "";
+      return `<li>${it.namaAlat}: minta <strong>${it.jumlahDiminta}</strong>, disetujui <strong>${it.jumlahDikonfirmasi}</strong>${extraKali10}${extraBawaan} — <em>${statusKembaliTxt}</em></li>`;
     }).join("");
 
     return `
@@ -7946,7 +7958,18 @@ window.renderPermintaanCssd = function(){
         <div class="permintaan-item-row">
           <div class="permintaan-item-info">
             <strong class="permintaan-alat-big">${it.namaAlat}</strong>
-            <small>Diminta Ruangan: <strong class="tabular-nums">${it.jumlahDiminta}</strong> ${it.isBhp ? "• BHP" : "• Alat/Set"}</small>
+            <small>Diminta Ruangan: <strong class="tabular-nums">${it.jumlahDiminta}</strong> ${it.isBhp ? "• BHP" : "• Alat/Set"}${
+              (typeof getBhpKassaDariSet === "function")
+                ? (() => {
+                    const b = getBhpKassaDariSet(it.namaAlat, it.jumlahDiminta);
+                    return b.length ? ` • + ${b[0].namaBhp} ${b[0].jumlahLembar} lembar` : "";
+                  })()
+                : ""
+            }${
+              (/kassa\s*(5|7[,.]5)\s*cm/i.test(String(it.namaAlat || "")))
+                ? ` • ×10 lembar (${Number(it.jumlahDiminta || 0) * 10} lembar)`
+                : ""
+            }</small>
           </div>
           <div class="permintaan-disetujui">
             <label for="konf_${r.id}_${idx}">Disetujui</label>
