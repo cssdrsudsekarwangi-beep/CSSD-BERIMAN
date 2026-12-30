@@ -5832,6 +5832,18 @@ async function pastikanCreatedAtMsDokumenLama(){
   }
 }
 
+
+window.__cssdRealtimeUnsubs = window.__cssdRealtimeUnsubs || [];
+window.__cssdRealtimePaused = false;
+window.__cssdRegisterUnsub = function(fn){
+  if (typeof fn === "function") window.__cssdRealtimeUnsubs.push(fn);
+};
+window.__cssdClearUnsubs = function(){
+  while (window.__cssdRealtimeUnsubs.length) {
+    const fn = window.__cssdRealtimeUnsubs.pop();
+    try { fn(); } catch (e) {}
+  }
+};
 function attachRealtimeListeners(){
   if(listenersAttached || !firebaseDb || !MASTER_KATALOG_DOC) return;
   listenersAttached = true;
@@ -12899,7 +12911,7 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
       var db = window.db || window.__cssdDb;
       if (db && typeof db._delegate !== "undefined") return;
       pausedByHidden = true;
-      window.dispatchEvent(new CustomEvent("cssd:visibility-paused"));
+      window.__cssdRealtimePaused = true; window.dispatchEvent(new CustomEvent("cssd:visibility-paused"));
     } catch (e) {}
   }
   function resumeSync() {
@@ -12907,7 +12919,7 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
     if (!pausedByHidden) return;
     pausedByHidden = false;
     try {
-      window.dispatchEvent(new CustomEvent("cssd:visibility-resumed"));
+      window.__cssdRealtimePaused = false; window.dispatchEvent(new CustomEvent("cssd:visibility-resumed"));
     } catch (e) {}
   }
   document.addEventListener("visibilitychange", function() {
