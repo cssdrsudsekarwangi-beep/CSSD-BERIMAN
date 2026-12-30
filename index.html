@@ -12932,5 +12932,55 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
 })();
 </script>
 
+
+<script id="cssd-auto-release-sesi-guard">
+(function() {
+  var releasing = false;
+  async function releaseOwnSessionIfOwned() {
+    if (releasing) return;
+    try {
+      if (typeof currentSession === "undefined" || !currentSession || currentSession.type !== "cssd") return;
+      var uname = (currentSession.username || currentSession.nama || "").toString().trim().toLowerCase();
+      if (!uname || typeof firebaseDb === "undefined" || !firebaseDb) return;
+      if (typeof hentikanGuardSesiPetugas === "function") hentikanGuardSesiPetugas();
+      var fs = await import("https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js");
+      var myDeviceId = (typeof getDeviceId === "function") ? getDeviceId() : "";
+      var ref = fs.doc(fs.db || firebaseDb, "sesi_petugas", uname);
+      var snap = await fs.getDoc(ref);
+      if (snap.exists()) {
+        var d = snap.data() || {};
+        if (!myDeviceId || !d.deviceId || d.deviceId === myDeviceId) {
+          releasing = true;
+          await fs.deleteDoc(ref);
+        }
+      }
+    } catch (e) {} finally {
+      releasing = false;
+    }
+  }
+
+  async function reattachSessionIfNeeded() {
+    try {
+      if (typeof currentSession === "undefined" || !currentSession || currentSession.type !== "cssd") return;
+      var uname = (currentSession.username || currentSession.nama || "").toString().trim().toLowerCase();
+      if (uname && typeof aktifkanSingleSessionLock === "function") {
+        await aktifkanSingleSessionLock(uname);
+      }
+    } catch (e) {}
+  }
+
+  document.addEventListener("visibilitychange", function() {
+    if (document.hidden) {
+      releaseOwnSessionIfOwned();
+    } else {
+      reattachSessionIfNeeded();
+    }
+  });
+  window.addEventListener("pagehide", function() {
+    releaseOwnSessionIfOwned();
+  });
+})();
+</script>
+
 </body>
 </html>
