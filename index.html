@@ -12988,7 +12988,6 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
 
 <script id="cssd-date-and-room-color-guard">
 (function() {
-  // Deterministic soft color palette per ruangan (keeps text high-contrast & legible)
   var ROOM_PALETTE = [
     { bg: "#eff6ff", border: "#3b82f6", text: "#1d4ed8" },
     { bg: "#fdf2f8", border: "#ec4899", text: "#be185d" },
@@ -13014,17 +13013,17 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
     if (!root) return;
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
     var node;
-    var reIso = /\b(20\d{2})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])\b/g;
+    var reIso = /(20\d{2})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])/g;
     while ((node = walker.nextNode())) {
       var parent = node.parentElement;
       if (!parent || /^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION)$/i.test(parent.tagName)) continue;
       var txt = node.nodeValue;
-      if (txt && txt.indexOf("-") !== -1 && reIso.test(txt)) {
-        node.nodeValue = txt.replace(reIso, function(_, y, m, d) {
+      if (txt && txt.indexOf("-") !== -1) {
+        var next = txt.replace(reIso, function(_, y, m, d) {
           return d + "-" + m + "-" + y;
         });
+        if (next !== txt) node.nodeValue = next;
       }
-      reIso.lastIndex = 0;
     }
   }
 
@@ -13046,12 +13045,9 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
       var room = roomMatch ? roomMatch[1].trim() : "";
       if (!room || /^(NO|TANGGAL|PETUGAS|PERIODE|TOTAL|LIHAT SELANJUTNYA)/i.test(room)) return;
       var pal = ROOM_PALETTE[hashRoom(room)];
-      if (el.tagName === "TR") {
-        el.style.borderLeft = "4px solid " + pal.border;
-        el.style.backgroundColor = pal.bg;
-      } else {
-        el.style.borderLeft = "4px solid " + pal.border;
-        el.style.backgroundColor = pal.bg;
+      el.style.borderLeft = "4px solid " + pal.border;
+      el.style.backgroundColor = pal.bg;
+      if (el.tagName !== "TR") {
         el.style.borderRadius = "10px";
         el.style.paddingLeft = "10px";
       }
@@ -13075,7 +13071,7 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
     runPass();
     observer.observe(document.body, { childList: true, subtree: true });
   });
-  setInterval(runPass, 2000);
+  setInterval(runPass, 1500);
 })();
 </script>
 
