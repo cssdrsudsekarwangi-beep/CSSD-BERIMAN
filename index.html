@@ -12987,27 +12987,22 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
 <script id="cssd-noninv-empty-close-guard">
 (function() {
   function isTrulyEmptyCard(btn) {
-    // Walk up to the smallest container that holds BOTH "Jumlah:" and this button
-    var el = btn.parentElement;
-    var container = null;
-    for (var i = 0; i < 6 && el; i++) {
-      var txt = el.innerText || "";
-      if (txt.indexOf("Jumlah:") !== -1 && txt.indexOf("Sisa:") !== -1) {
-        container = el;
-        break;
-      }
-      el = el.parentElement;
-    }
-    if (!container) return false;
-    var norm = container.innerText.replace(/\s+/g, " ");
-    // Extract all item blocks inside this container if multiple items exist
-    var itemMatches = norm.match(/Jumlah:\s*(\d+)\s*[•·]?\s*Diambil:\s*(\d+)\s*[•·]?\s*Sisa:\s*(\d+)/gi);
-    if (itemMatches && itemMatches.length) {
-      return itemMatches.every(function(m) {
-        var parts = m.match(/Jumlah:\s*(\d+).*?Diambil:\s*(\d+).*?Sisa:\s*(\d+)/i);
-        if (!parts) return false;
-        return Number(parts[1]) === 0 && Number(parts[2]) === 0 && Number(parts[3]) === 0;
+    // Strictly inspect data-noninv-empty-close record in state.nonInvAntrean first
+    var id = btn.getAttribute("data-noninv-empty-close");
+    if (typeof state !== "undefined" && Array.isArray(state.nonInvAntrean)) {
+      var rec = state.nonInvAntrean.find(function(x) {
+        return String(x.id) === String(id) || String(x.docId) === String(id);
       });
+      if (!rec) return false;
+      var items = Array.isArray(rec.items) ? rec.items : [];
+      if (!items.length) return false;
+      var allZero = items.every(function(it) {
+        var q = Number(it.jumlah ?? it.diminta ?? 0) || 0;
+        var d = Number(it.diambil ?? 0) || 0;
+        var s = (it.sisa !== undefined && it.sisa !== null) ? Number(it.sisa) : Math.max(0, q - d);
+        return q === 0 && d === 0 && s === 0;
+      });
+      return allZero;
     }
     return false;
   }
@@ -13015,7 +13010,7 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
   function syncTombolAntreanKosong() {
     document.querySelectorAll("[data-noninv-empty-close]").forEach(function(btn) {
       var show = isTrulyEmptyCard(btn);
-      btn.style.display = show ? "block" : "none";
+      btn.style.setProperty("display", show ? "block" : "none", "important");
     });
   }
 
@@ -13068,7 +13063,7 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
     }
   };
 
-  setInterval(syncTombolAntreanKosong, 500);
+  setInterval(syncTombolAntreanKosong, 400);
 })();
 </script>
 
