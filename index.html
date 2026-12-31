@@ -12987,30 +12987,26 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
 <script id="cssd-noninv-empty-close-guard">
 (function() {
   function isTrulyEmptyCard(btn) {
-    var card = btn.closest(".subcard-ui") || btn.parentElement;
-    if (!card) return false;
-    var text = (card.innerText || "").replace(/\s+/g, " ");
-    // Check explicit Jumlah / Diambil / Sisa 0-0-0 pattern in card
-    var mJumlah = text.match(/Jumlah:\s*(\d+)/i);
-    var mDiambil = text.match(/Diambil:\s*(\d+)/i);
-    var mSisa = text.match(/Sisa:\s*(\d+)/i);
-    if (mJumlah && mDiambil && mSisa) {
-      return Number(mJumlah[1]) === 0 && Number(mDiambil[1]) === 0 && Number(mSisa[1]) === 0;
+    // Walk up to the smallest container that holds BOTH "Jumlah:" and this button
+    var el = btn.parentElement;
+    var container = null;
+    for (var i = 0; i < 6 && el; i++) {
+      var txt = el.innerText || "";
+      if (txt.indexOf("Jumlah:") !== -1 && txt.indexOf("Sisa:") !== -1) {
+        container = el;
+        break;
+      }
+      el = el.parentElement;
     }
-    // Fallback to state check if available
-    if (typeof state !== "undefined" && Array.isArray(state.nonInvAntrean)) {
-      var id = btn.getAttribute("data-noninv-empty-close");
-      var rec = state.nonInvAntrean.find(function(x) {
-        return String(x.id) === String(id) || String(x.docId) === String(id);
-      });
-      if (!rec) return false;
-      var items = Array.isArray(rec.items) ? rec.items : [];
-      if (!items.length) return false;
-      return items.every(function(it) {
-        var q = Number(it.jumlah ?? it.diminta ?? 0) || 0;
-        var d = Number(it.diambil ?? 0) || 0;
-        var s = (it.sisa !== undefined && it.sisa !== null) ? Number(it.sisa) : Math.max(0, q - d);
-        return q === 0 && d === 0 && s === 0;
+    if (!container) return false;
+    var norm = container.innerText.replace(/\s+/g, " ");
+    // Extract all item blocks inside this container if multiple items exist
+    var itemMatches = norm.match(/Jumlah:\s*(\d+)\s*[•·]?\s*Diambil:\s*(\d+)\s*[•·]?\s*Sisa:\s*(\d+)/gi);
+    if (itemMatches && itemMatches.length) {
+      return itemMatches.every(function(m) {
+        var parts = m.match(/Jumlah:\s*(\d+).*?Diambil:\s*(\d+).*?Sisa:\s*(\d+)/i);
+        if (!parts) return false;
+        return Number(parts[1]) === 0 && Number(parts[2]) === 0 && Number(parts[3]) === 0;
       });
     }
     return false;
@@ -13072,7 +13068,7 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
     }
   };
 
-  setInterval(syncTombolAntreanKosong, 600);
+  setInterval(syncTombolAntreanKosong, 500);
 })();
 </script>
 
