@@ -6732,7 +6732,6 @@ window.renderNonInvAmbilCssd = function(){
         </div>
         <div style="margin-top:12px;">
           <button type="button" class="btn-ui btn-ui-primary btn-konfirmasi-besar" onclick="konfirmasiNonInvAmbil('${item.id}')">Konfirmasi Pengambilan</button>
-          <button type="button" class="btn-ui" style="width:100%;margin-top:8px;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;" data-noninv-empty-close="${item.id}" onclick="tutupAntreanNonInvKosong('${item.id}')">Tutup / Batalkan Antrean Kosong</button>
         </div>
       </div>
     `;
@@ -12984,88 +12983,6 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
 </script>
 
 
-<script id="cssd-noninv-empty-close-guard">
-(function() {
-  function isTrulyEmptyCard(btn) {
-    // Strictly inspect data-noninv-empty-close record in state.nonInvAntrean first
-    var id = btn.getAttribute("data-noninv-empty-close");
-    if (typeof state !== "undefined" && Array.isArray(state.nonInvAntrean)) {
-      var rec = state.nonInvAntrean.find(function(x) {
-        return String(x.id) === String(id) || String(x.docId) === String(id);
-      });
-      if (!rec) return false;
-      var items = Array.isArray(rec.items) ? rec.items : [];
-      if (!items.length) return false;
-      var allZero = items.every(function(it) {
-        var q = Number(it.jumlah ?? it.diminta ?? 0) || 0;
-        var d = Number(it.diambil ?? 0) || 0;
-        var s = (it.sisa !== undefined && it.sisa !== null) ? Number(it.sisa) : Math.max(0, q - d);
-        return q === 0 && d === 0 && s === 0;
-      });
-      return allZero;
-    }
-    return false;
-  }
-
-  function syncTombolAntreanKosong() {
-    document.querySelectorAll("[data-noninv-empty-close]").forEach(function(btn) {
-      var show = isTrulyEmptyCard(btn);
-      btn.style.setProperty("display", show ? "block" : "none", "important");
-    });
-  }
-
-  window.tutupAntreanNonInvKosong = async function(id) {
-    var btn = document.querySelector('[data-noninv-empty-close="' + String(id).replace(/"/g, "") + '"]');
-    if (!btn || !isTrulyEmptyCard(btn)) {
-      alert("Tombol ini hanya berlaku untuk antrean kosong (Jumlah 0, Diambil 0, Sisa 0).");
-      return;
-    }
-    var rec = (typeof state !== "undefined" && Array.isArray(state.nonInvAntrean))
-      ? state.nonInvAntrean.find(function(x) { return String(x.id) === String(id) || String(x.docId) === String(id); })
-      : null;
-    var petugas = (typeof getNamaPetugasCssdAktif === "function" ? getNamaPetugasCssdAktif() : "") || (window.penggunaAktif && (window.penggunaAktif.nama || window.penggunaAktif.username)) || "Petugas CSSD";
-    var ok = confirm("Tutup / batalkan antrean non-inventaris kosong milik " + ((rec && rec.ruangan) || "unit") + " (0-0-0)? Tindakan ini akan dicatat ke riwayat/audit.");
-    if (!ok) return;
-
-    try {
-      if (typeof firebaseDb !== "undefined" && firebaseDb && rec) {
-        var fs = await import("https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js");
-        var auditPayload = {
-          sumber: "non_inventaris_antrean",
-          antreanId: rec.id || "",
-          docId: rec.docId || "",
-          ruangan: rec.ruangan || "",
-          statusSebelum: rec.statusPortal || rec.tahap || "",
-          statusSesudah: "DITUTUP_KOSONG",
-          ditutupOleh: petugas,
-          ditutupPadaWib: (typeof nowJamWib === "function" ? nowJamWib() : new Date().toLocaleString("id-ID")),
-          createdAtMs: Date.now(),
-          createdAt: fs.serverTimestamp()
-        };
-        try {
-          await fs.addDoc(fs.collection(firebaseDb, "non_inventaris_riwayat"), auditPayload);
-        } catch (e) {}
-        if (rec.docId) {
-          await fs.deleteDoc(fs.doc(firebaseDb, "non_inventaris_antrean", rec.docId));
-        }
-      }
-      if (typeof state !== "undefined" && Array.isArray(state.nonInvAntrean) && rec) {
-        state.nonInvAntrean = state.nonInvAntrean.filter(function(x) {
-          return String(x.id) !== String(rec.id) && (!rec.docId || String(x.docId) !== String(rec.docId));
-        });
-      }
-      if (typeof renderNonInvAmbilCssd === "function") renderNonInvAmbilCssd();
-      if (typeof refreshAllViews === "function") refreshAllViews();
-      alert("Antrean kosong berhasil ditutup dan dicatat atas nama " + petugas + ".");
-    } catch (err) {
-      console.error("Gagal menutup antrean kosong:", err);
-      alert("Gagal menutup antrean kosong. Coba lagi atau cek koneksi/kuota Firestore.");
-    }
-  };
-
-  setInterval(syncTombolAntreanKosong, 400);
-})();
-</script>
 
 
 <script id="cssd-date-and-room-color-guard">
