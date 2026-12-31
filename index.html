@@ -12988,27 +12988,6 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
 
 <script id="cssd-date-and-room-color-guard">
 (function() {
-  var ROOM_PALETTE = [
-    { bg: "#eff6ff", border: "#3b82f6", text: "#1d4ed8" },
-    { bg: "#fdf2f8", border: "#ec4899", text: "#be185d" },
-    { bg: "#ecfdf5", border: "#10b981", text: "#047857" },
-    { bg: "#fffbeb", border: "#f59e0b", text: "#b45309" },
-    { bg: "#f5f3ff", border: "#8b5cf6", text: "#6d28d9" },
-    { bg: "#f0fdfa", border: "#14b8a6", text: "#0f766e" },
-    { bg: "#fef2f2", border: "#ef4444", text: "#b91c1c" },
-    { bg: "#f8fafc", border: "#64748b", text: "#334155" }
-  ];
-
-  function hashRoom(name) {
-    var s = (name || "").toString().trim().toUpperCase();
-    var h = 0;
-    for (var i = 0; i < s.length; i++) {
-      h = ((h << 5) - h) + s.charCodeAt(i);
-      h |= 0;
-    }
-    return Math.abs(h) % ROOM_PALETTE.length;
-  }
-
   function formatDatesInTextNodes(root) {
     if (!root) return;
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
@@ -13027,51 +13006,19 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
     }
   }
 
-  function colorizeRoomItems() {
-    var targets = document.querySelectorAll(
-      "#isiLaporan .subcard-ui > div, " +
-      "#isiLaporan tbody tr, " +
-      "#isiPermintaanRuangan .subcard-ui > div, " +
-      "#isiPenerimaanKotor .subcard-ui > div, " +
-      "#isiNonInventaris .subcard-ui > div, " +
-      "#isiPengambilanNonInv .subcard-ui > div"
-    );
-    targets.forEach(function(el) {
-      if (el.querySelector("table") || el.tagName === "THEAD") return;
-      var text = (el.innerText || "").trim();
-      if (!text) return;
-      var firstLine = text.split("\n")[0] || "";
-      var roomMatch = firstLine.match(/^([A-Z0-9][A-Z0-9\s\-\/\.]{1,28}?)(?:\s+[—•\-]|\s+\d{2}-\d{2}-20\d{2}|$)/i);
-      var room = roomMatch ? roomMatch[1].trim() : "";
-      if (!room || /^(NO|TANGGAL|PETUGAS|PERIODE|TOTAL|LIHAT SELANJUTNYA)/i.test(room)) return;
-      var pal = ROOM_PALETTE[hashRoom(room)];
-      el.style.borderLeft = "4px solid " + pal.border;
-      el.style.backgroundColor = pal.bg;
-      if (el.tagName !== "TR") {
-        el.style.borderRadius = "10px";
-        el.style.paddingLeft = "10px";
-      }
-    });
-  }
-
-  var timer = null;
-  function runPass() {
+  function runOnce() {
     try {
       formatDatesInTextNodes(document.body);
-      colorizeRoomItems();
     } catch (e) {}
   }
 
-  var observer = new MutationObserver(function() {
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(runPass, 120);
-  });
-
   document.addEventListener("DOMContentLoaded", function() {
-    runPass();
-    observer.observe(document.body, { childList: true, subtree: true });
+    runOnce();
+    setTimeout(runOnce, 800);
   });
-  setInterval(runPass, 1500);
+  document.addEventListener("click", function() {
+    setTimeout(runOnce, 250);
+  }, true);
 })();
 </script>
 
