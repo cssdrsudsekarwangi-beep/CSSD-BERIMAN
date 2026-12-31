@@ -6732,6 +6732,7 @@ window.renderNonInvAmbilCssd = function(){
         </div>
         <div style="margin-top:12px;">
           <button type="button" class="btn-ui btn-ui-primary btn-konfirmasi-besar" onclick="konfirmasiNonInvAmbil('${item.id}')">Konfirmasi Pengambilan</button>
+          <button type="button" class="btn-ui" style="width:100%;margin-top:8px;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;" data-noninv-empty-close="${item.id}" onclick="tutupAntreanNonInvKosong('${item.id}')">Tutup / Batalkan Antrean Kosong</button>
         </div>
       </div>
     `;
@@ -12979,6 +12980,176 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
   window.addEventListener("pagehide", function() {
     releaseOwnSessionIfOwned();
   });
+})();
+</script>
+
+
+<script id="cssd-noninv-empty-close-guard">
+(function() {
+  function hitungSisaItem(rec) {
+    if (!rec) return 0;
+    var items = Array.isArray(rec.items) ? rec.items : [];
+    if (!items.length) return Number(rec.sisa ?? rec.jumlah ?? 0) || 0;
+    return items.reduce(function(acc, it) {
+      var qty = Number(it.jumlah ?? it.diminta ?? 0) || 0;
+      var diambil = Number(it.diambil ?? 0) || 0;
+      var sisa = (it.sisa !== undefined && it.sisa !== null) ? Number(it.sisa) : Math.max(0, qty - diambil);
+      return acc + Math.max(0, sisa);
+    }, 0);
+  }
+
+  function syncTombolAntreanKosong() {
+    if (typeof state === "undefined" || !Array.isArray(state.nonInvAntrean)) return;
+    document.querySelectorAll("[data-noninv-empty-close]").forEach(function(btn) {
+      var id = btn.getAttribute("data-noninv-empty-close");
+      var rec = state.nonInvAntrean.find(function(x) { return String(x.id) === String(id) || String(x.docId) === String(id); });
+      var sisa = hitungSisaItem(rec);
+      btn.style.display = (rec && sisa === 0) ? "block" : "none";
+    });
+  }
+
+  window.tutupAntreanNonInvKosong = async function(id) {
+    if (typeof state === "undefined" || !Array.isArray(state.nonInvAntrean)) return;
+    var rec = state.nonInvAntrean.find(function(x) { return String(x.id) === String(id) || String(x.docId) === String(id); });
+    if (!rec) return;
+    var sisa = hitungSisaItem(rec);
+    if (sisa !== 0) {
+      alert("Antrean ini masih memiliki sisa alat (" + sisa + "). Gunakan Konfirmasi Pengambilan.");
+      return;
+    }
+    var petugas = (typeof getNamaPetugasCssdAktif === "function" ? getNamaPetugasCssdAktif() : "") || (window.penggunaAktif && (window.penggunaAktif.nama || window.penggunaAktif.username)) || "Petugas CSSD";
+    var ok = confirm("Tutup / batalkan antrean non-inventaris kosong milik " + (rec.ruangan || "unit") + " (sisa 0)? Tindakan ini akan dicatat ke riwayat/audit.");
+    if (!ok) return;
+
+    try {
+      if (typeof firebaseDb !== "undefined" && firebaseDb) {
+        var fs = await import("https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js");
+        var auditPayload = {
+          sumber: "non_inventaris_antrean",
+          antreanId: rec.id || "",
+          docId: rec.docId || "",
+          ruangan: rec.ruangan || "",
+          statusSebelum: rec.statusPortal || rec.tahap || "",
+          statusSesudah: "DITUTUP_KOSONG",
+          ditutupOleh: petugas,
+          ditutupPadaWib: (typeof nowJamWib === "function" ? nowJamWib() : new Date().toLocaleString("id-ID")),
+          createdAtMs: Date.now(),
+          createdAt: fs.serverTimestamp()
+        };
+        try {
+          await fs.addDoc(fs.collection(firebaseDb, "non_inventaris_riwayat"), auditPayload);
+        } catch (e) {}
+        if (rec.docId) {
+          await fs.deleteDoc(fs.doc(firebaseDb, "non_inventaris_antrean", rec.docId));
+        }
+      }
+      state.nonInvAntrean = state.nonInvAntrean.filter(function(x) {
+        return String(x.id) !== String(rec.id) && (!rec.docId || String(x.docId) !== String(rec.docId));
+      });
+      if (typeof renderNonInvAmbilCssd === "function") renderNonInvAmbilCssd();
+      if (typeof refreshAllViews === "function") refreshAllViews();
+      alert("Antrean kosong berhasil ditutup dan dicatat atas nama " + petugas + ".");
+    } catch (err) {
+      console.error("Gagal menutup antrean kosong:", err);
+      alert("Gagal menutup antrean kosong. Coba lagi atau cek koneksi/kuota Firestore.");
+    }
+  };
+
+  setInterval(syncTombolAntreanKosong, 1000);
+})();
+</script>
+
+
+<script id="cssd-date-and-room-color-guard">
+(function() {
+  // Deterministic soft color palette per ruangan (keeps text high-contrast & legible)
+  var ROOM_PALETTE = [
+    { bg: "#eff6ff", border: "#3b82f6", text: "#1d4ed8" },
+    { bg: "#fdf2f8", border: "#ec4899", text: "#be185d" },
+    { bg: "#ecfdf5", border: "#10b981", text: "#047857" },
+    { bg: "#fffbeb", border: "#f59e0b", text: "#b45309" },
+    { bg: "#f5f3ff", border: "#8b5cf6", text: "#6d28d9" },
+    { bg: "#f0fdfa", border: "#14b8a6", text: "#0f766e" },
+    { bg: "#fef2f2", border: "#ef4444", text: "#b91c1c" },
+    { bg: "#f8fafc", border: "#64748b", text: "#334155" }
+  ];
+
+  function hashRoom(name) {
+    var s = (name || "").toString().trim().toUpperCase();
+    var h = 0;
+    for (var i = 0; i < s.length; i++) {
+      h = ((h << 5) - h) + s.charCodeAt(i);
+      h |= 0;
+    }
+    return Math.abs(h) % ROOM_PALETTE.length;
+  }
+
+  function formatDatesInTextNodes(root) {
+    if (!root) return;
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+    var node;
+    var reIso = /\b(20\d{2})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])\b/g;
+    while ((node = walker.nextNode())) {
+      var parent = node.parentElement;
+      if (!parent || /^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION)$/i.test(parent.tagName)) continue;
+      var txt = node.nodeValue;
+      if (txt && txt.indexOf("-") !== -1 && reIso.test(txt)) {
+        node.nodeValue = txt.replace(reIso, function(_, y, m, d) {
+          return d + "-" + m + "-" + y;
+        });
+      }
+      reIso.lastIndex = 0;
+    }
+  }
+
+  function colorizeRoomItems() {
+    var targets = document.querySelectorAll(
+      "#isiLaporan .subcard-ui > div, " +
+      "#isiLaporan tbody tr, " +
+      "#isiPermintaanRuangan .subcard-ui > div, " +
+      "#isiPenerimaanKotor .subcard-ui > div, " +
+      "#isiNonInventaris .subcard-ui > div, " +
+      "#isiPengambilanNonInv .subcard-ui > div"
+    );
+    targets.forEach(function(el) {
+      if (el.querySelector("table") || el.tagName === "THEAD") return;
+      var text = (el.innerText || "").trim();
+      if (!text) return;
+      var firstLine = text.split("\n")[0] || "";
+      var roomMatch = firstLine.match(/^([A-Z0-9][A-Z0-9\s\-\/\.]{1,28}?)(?:\s+[—•\-]|\s+\d{2}-\d{2}-20\d{2}|$)/i);
+      var room = roomMatch ? roomMatch[1].trim() : "";
+      if (!room || /^(NO|TANGGAL|PETUGAS|PERIODE|TOTAL|LIHAT SELANJUTNYA)/i.test(room)) return;
+      var pal = ROOM_PALETTE[hashRoom(room)];
+      if (el.tagName === "TR") {
+        el.style.borderLeft = "4px solid " + pal.border;
+        el.style.backgroundColor = pal.bg;
+      } else {
+        el.style.borderLeft = "4px solid " + pal.border;
+        el.style.backgroundColor = pal.bg;
+        el.style.borderRadius = "10px";
+        el.style.paddingLeft = "10px";
+      }
+    });
+  }
+
+  var timer = null;
+  function runPass() {
+    try {
+      formatDatesInTextNodes(document.body);
+      colorizeRoomItems();
+    } catch (e) {}
+  }
+
+  var observer = new MutationObserver(function() {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(runPass, 120);
+  });
+
+  document.addEventListener("DOMContentLoaded", function() {
+    runPass();
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
+  setInterval(runPass, 2000);
 })();
 </script>
 
