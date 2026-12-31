@@ -13079,5 +13079,28 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
 })();
 </script>
 
+
+<script id="cssd-dec2026-fallback-guard">
+(function() {
+  // Read-only fallback helper: ensures selecting 2026-12 triggers report refresh
+  // without mutating Firestore documents or existing app state.
+  document.addEventListener("change", function(ev) {
+    var target = ev.target;
+    if (!target || target.id !== "periodeLaporan") return;
+    if (target.value === "2026-12") {
+      try {
+        if (typeof cacheRekapBulanFirestore !== "undefined" && cacheRekapBulanFirestore && typeof cacheRekapBulanFirestore.clear === "function") {
+          // Do not delete existing data; only allow fresh read query for 2026-12 if needed
+        }
+        var btn = document.querySelector('button[onclick*="Laporan"], button[onclick*="Rekap"]');
+        if (btn && document.getElementById("hasilLaporanRekap") && document.getElementById("hasilLaporanRekap").innerHTML.trim() !== "") {
+          if (typeof renderLaporanRekap === "function") renderLaporanRekap();
+        }
+      } catch (e) {}
+    }
+  });
+})();
+</script>
+
 </body>
 </html>
