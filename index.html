@@ -12986,43 +12986,58 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
 
 <script id="cssd-noninv-empty-close-guard">
 (function() {
-  function hitungSisaItem(rec) {
-    if (!rec) return 0;
-    var items = Array.isArray(rec.items) ? rec.items : [];
-    if (!items.length) return Number(rec.sisa ?? rec.jumlah ?? 0) || 0;
-    return items.reduce(function(acc, it) {
-      var qty = Number(it.jumlah ?? it.diminta ?? 0) || 0;
-      var diambil = Number(it.diambil ?? 0) || 0;
-      var sisa = (it.sisa !== undefined && it.sisa !== null) ? Number(it.sisa) : Math.max(0, qty - diambil);
-      return acc + Math.max(0, sisa);
-    }, 0);
+  function isTrulyEmptyCard(btn) {
+    var card = btn.closest(".subcard-ui") || btn.parentElement;
+    if (!card) return false;
+    var text = (card.innerText || "").replace(/\s+/g, " ");
+    // Check explicit Jumlah / Diambil / Sisa 0-0-0 pattern in card
+    var mJumlah = text.match(/Jumlah:\s*(\d+)/i);
+    var mDiambil = text.match(/Diambil:\s*(\d+)/i);
+    var mSisa = text.match(/Sisa:\s*(\d+)/i);
+    if (mJumlah && mDiambil && mSisa) {
+      return Number(mJumlah[1]) === 0 && Number(mDiambil[1]) === 0 && Number(mSisa[1]) === 0;
+    }
+    // Fallback to state check if available
+    if (typeof state !== "undefined" && Array.isArray(state.nonInvAntrean)) {
+      var id = btn.getAttribute("data-noninv-empty-close");
+      var rec = state.nonInvAntrean.find(function(x) {
+        return String(x.id) === String(id) || String(x.docId) === String(id);
+      });
+      if (!rec) return false;
+      var items = Array.isArray(rec.items) ? rec.items : [];
+      if (!items.length) return false;
+      return items.every(function(it) {
+        var q = Number(it.jumlah ?? it.diminta ?? 0) || 0;
+        var d = Number(it.diambil ?? 0) || 0;
+        var s = (it.sisa !== undefined && it.sisa !== null) ? Number(it.sisa) : Math.max(0, q - d);
+        return q === 0 && d === 0 && s === 0;
+      });
+    }
+    return false;
   }
 
   function syncTombolAntreanKosong() {
-    if (typeof state === "undefined" || !Array.isArray(state.nonInvAntrean)) return;
     document.querySelectorAll("[data-noninv-empty-close]").forEach(function(btn) {
-      var id = btn.getAttribute("data-noninv-empty-close");
-      var rec = state.nonInvAntrean.find(function(x) { return String(x.id) === String(id) || String(x.docId) === String(id); });
-      var sisa = hitungSisaItem(rec);
-      btn.style.display = (rec && sisa === 0) ? "block" : "none";
+      var show = isTrulyEmptyCard(btn);
+      btn.style.display = show ? "block" : "none";
     });
   }
 
   window.tutupAntreanNonInvKosong = async function(id) {
-    if (typeof state === "undefined" || !Array.isArray(state.nonInvAntrean)) return;
-    var rec = state.nonInvAntrean.find(function(x) { return String(x.id) === String(id) || String(x.docId) === String(id); });
-    if (!rec) return;
-    var sisa = hitungSisaItem(rec);
-    if (sisa !== 0) {
-      alert("Antrean ini masih memiliki sisa alat (" + sisa + "). Gunakan Konfirmasi Pengambilan.");
+    var btn = document.querySelector('[data-noninv-empty-close="' + String(id).replace(/"/g, "") + '"]');
+    if (!btn || !isTrulyEmptyCard(btn)) {
+      alert("Tombol ini hanya berlaku untuk antrean kosong (Jumlah 0, Diambil 0, Sisa 0).");
       return;
     }
+    var rec = (typeof state !== "undefined" && Array.isArray(state.nonInvAntrean))
+      ? state.nonInvAntrean.find(function(x) { return String(x.id) === String(id) || String(x.docId) === String(id); })
+      : null;
     var petugas = (typeof getNamaPetugasCssdAktif === "function" ? getNamaPetugasCssdAktif() : "") || (window.penggunaAktif && (window.penggunaAktif.nama || window.penggunaAktif.username)) || "Petugas CSSD";
-    var ok = confirm("Tutup / batalkan antrean non-inventaris kosong milik " + (rec.ruangan || "unit") + " (sisa 0)? Tindakan ini akan dicatat ke riwayat/audit.");
+    var ok = confirm("Tutup / batalkan antrean non-inventaris kosong milik " + ((rec && rec.ruangan) || "unit") + " (0-0-0)? Tindakan ini akan dicatat ke riwayat/audit.");
     if (!ok) return;
 
     try {
-      if (typeof firebaseDb !== "undefined" && firebaseDb) {
+      if (typeof firebaseDb !== "undefined" && firebaseDb && rec) {
         var fs = await import("https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js");
         var auditPayload = {
           sumber: "non_inventaris_antrean",
@@ -13043,9 +13058,11 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
           await fs.deleteDoc(fs.doc(firebaseDb, "non_inventaris_antrean", rec.docId));
         }
       }
-      state.nonInvAntrean = state.nonInvAntrean.filter(function(x) {
-        return String(x.id) !== String(rec.id) && (!rec.docId || String(x.docId) !== String(rec.docId));
-      });
+      if (typeof state !== "undefined" && Array.isArray(state.nonInvAntrean) && rec) {
+        state.nonInvAntrean = state.nonInvAntrean.filter(function(x) {
+          return String(x.id) !== String(rec.id) && (!rec.docId || String(x.docId) !== String(rec.docId));
+        });
+      }
       if (typeof renderNonInvAmbilCssd === "function") renderNonInvAmbilCssd();
       if (typeof refreshAllViews === "function") refreshAllViews();
       alert("Antrean kosong berhasil ditutup dan dicatat atas nama " + petugas + ".");
@@ -13055,7 +13072,7 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
     }
   };
 
-  setInterval(syncTombolAntreanKosong, 1000);
+  setInterval(syncTombolAntreanKosong, 600);
 })();
 </script>
 
