@@ -12988,9 +12988,9 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
 
 <script id="cssd-date-and-room-color-guard">
 (function() {
-  function normalizeDateOrder(txt) {
+  function toDmy(txt) {
     if (!txt) return txt;
-    var out = txt.replace(/\b(20\d{2})[-\/](0[1-9]|1[0-2])[-\/](0[1-9]|[12]\d|3[01])\b/g, function(_, y, m, d) {
+    var out = txt.replace(/(20\d{2})[-\/](0[1-9]|1[0-2])[-\/](0[1-9]|[12]\d|3[01])/g, function(_, y, m, d) {
       return d + "-" + m + "-" + y;
     });
     out = out.replace(/\b(0[1-9]|[12]\d|3[01])-(0[1-9]|1[0-2])-\s+(20\d{2})\b/g, "$1-$2-$3");
@@ -12998,7 +12998,7 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
     return out;
   }
 
-  function formatDatesInTextNodes(root) {
+  function sweepDates(root) {
     if (!root) return;
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
     var node;
@@ -13007,17 +13007,17 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
       if (!parent || /^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION)$/i.test(parent.tagName)) continue;
       var txt = node.nodeValue;
       if (txt && (txt.indexOf("-") !== -1 || txt.indexOf("/") !== -1)) {
-        var next = normalizeDateOrder(txt);
+        var next = toDmy(txt);
         if (next !== txt) node.nodeValue = next;
       }
     }
   }
 
   document.addEventListener("DOMContentLoaded", function() {
-    try { formatDatesInTextNodes(document.body); } catch (e) {}
+    try { sweepDates(document.body); } catch (e) {}
   }, { once: true });
 })();
-</script>
+</script></script>
 
 
 <script id="cssd-dec2026-fallback-guard">
