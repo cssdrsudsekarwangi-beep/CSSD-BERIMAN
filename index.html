@@ -4198,8 +4198,12 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
 
         <div class="grid-2-ui" style="margin-top:4px;">
           <div>
-            <label for="periodeLaporan">Periode Rekap (Bulan Tahun Berjalan)</label>
-            <select id="periodeLaporan"></select>
+            <label>Periode Rekap (Tahun &amp; Bulan)</label>
+            <div style="display:grid;grid-template-columns:1fr 1.35fr;gap:8px;">
+              <select id="tahunLaporan" aria-label="Tahun Rekap"></select>
+              <select id="bulanLaporan" aria-label="Bulan Rekap"></select>
+            </div>
+            <select id="periodeLaporan" style="display:none;" aria-hidden="true"></select>
           </div>
           <div>
             <label for="jenisDiagramRekap">Jenis Diagram</label>
@@ -9254,14 +9258,62 @@ function renderPaginatedList(key, items, renderItemFn, emptyMsg){
   return htmlItems + btnHtml;
 }
 
-function getSelectedPeriodeYm(){
-  const el = document.getElementById("periodeLaporan");
-  const curYear = getTahunBerjalan();
-  if(!el) return getBulanBerjalanYm();
-  if(!el.value || !el.value.startsWith(curYear + "-")){
-    isiDropdownPeriodeBulanTahunBerjalan(getBulanBerjalanYm());
+function syncPeriodeLaporanHidden(){
+  const thnEl = document.getElementById("tahunLaporan");
+  const blnEl = document.getElementById("bulanLaporan");
+  const hidEl = document.getElementById("periodeLaporan");
+  const curYm = getBulanBerjalanYm();
+  const [defY, defM] = curYm.split("-");
+  const y = (thnEl && thnEl.value) ? thnEl.value : defY;
+  const m = (blnEl && blnEl.value) ? blnEl.value : defM;
+  const ym = `${y}-${m}`;
+  if(hidEl){
+    if(!Array.from(hidEl.options).some(o => o.value === ym)){
+      const opt = document.createElement("option");
+      opt.value = ym;
+      opt.textContent = ym;
+      hidEl.appendChild(opt);
+    }
+    hidEl.value = ym;
   }
-  return el.value || getBulanBerjalanYm();
+  return ym;
+}
+
+function isiDropdownPeriodeTahunBulan(preferredYm){
+  const thnEl = document.getElementById("tahunLaporan");
+  const blnEl = document.getElementById("bulanLaporan");
+  const curYm = getBulanBerjalanYm();
+  const targetYm = preferredYm || curYm;
+  const [tY, tM] = targetYm.split("-");
+  if(thnEl){
+    const years = [];
+    for(let y = 2026; y <= 2037; y++) years.push(String(y));
+    thnEl.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join("");
+    thnEl.value = years.includes(tY) ? tY : (years.includes(curYm.split("-")[0]) ? curYm.split("-")[0] : "2027");
+  }
+  if(blnEl){
+    const months = [
+      ["01","Januari"],["02","Februari"],["03","Maret"],["04","April"],
+      ["05","Mei"],["06","Juni"],["07","Juli"],["08","Agustus"],
+      ["09","September"],["10","Oktober"],["11","November"],["12","Desember"]
+    ];
+    blnEl.innerHTML = months.map(([v, lbl]) => `<option value="${v}">${lbl}</option>`).join("");
+    blnEl.value = months.some(([v]) => v === tM) ? tM : curYm.split("-")[1];
+  }
+  syncPeriodeLaporanHidden();
+}
+
+function getSelectedPeriodeYm(){
+  const thnEl = document.getElementById("tahunLaporan");
+  const blnEl = document.getElementById("bulanLaporan");
+  if(!thnEl || !blnEl){
+    const el = document.getElementById("periodeLaporan");
+    return (el && el.value) ? el.value : getBulanBerjalanYm();
+  }
+  if(!thnEl.options.length || !blnEl.options.length){
+    isiDropdownPeriodeTahunBulan(getBulanBerjalanYm());
+  }
+  return syncPeriodeLaporanHidden();
 }
 
 function matchPeriode(tanggalStr, ym){
@@ -11577,7 +11629,7 @@ document.getElementById("homeLaporan").onclick = () => {
 document.getElementById("tutupLaporan").onclick = tutupSemuaSubmenuKeBeranda;
 
 document.getElementById("btnTampilkanRekap").onclick = renderLaporanRekap;
-["jenisRekapanSelect", "periodeLaporan", "jenisDiagramRekap"].forEach(elId => {
+["jenisRekapanSelect", "jenisDiagramRekap"].forEach(elId => {
   const el = document.getElementById(elId);
   if(el){
     el.addEventListener("change", () => {
@@ -12835,6 +12887,58 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
 
 
 
+
+
+<style id="cssd-rekap-ink-and-date-style">
+  #hasilLaporan, #hasilLaporan *, .riwayat-rekap, .riwayat-rekap *,
+  #isiLaporan .rekap-history, #isiLaporan .rekap-history * {
+    color: #000000 !important;
+  }
+  @media print {
+    #hasilLaporan, #hasilLaporan *, .riwayat-rekap, .riwayat-rekap *,
+    #isiLaporan, #isiLaporan * {
+      color: #000000 !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+  }
+</style>
+<script id="cssd-rekap-period-and-date-guard">
+(function(){
+  function toDmy(iso){
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || "").trim());
+    return m ? `${m[3]}-${m[2]}-${m[1]}` : iso;
+  }
+  function initRekapDropdowns(){
+    if(typeof isiDropdownPeriodeTahunBulan === "function"){
+      isiDropdownPeriodeTahunBulan(getBulanBerjalanYm());
+    }
+  }
+  function normalizeDatesInRekap(){
+    const root = document.getElementById("hasilLaporan") || document.getElementById("isiLaporan");
+    if(!root) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    let n;
+    while((n = walker.nextNode())){
+      if(/\b\d{4}-\d{2}-\d{2}\b/.test(n.nodeValue)) nodes.push(n);
+    }
+    nodes.forEach(t => {
+      t.nodeValue = t.nodeValue.replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, (_, y, m, d) => `${d}-${m}-${y}`);
+    });
+  }
+  document.addEventListener("DOMContentLoaded", () => {
+    initRekapDropdowns();
+    const btn = document.getElementById("btnTampilkanRekap");
+    if(btn){
+      btn.addEventListener("click", () => {
+        if(typeof syncPeriodeLaporanHidden === "function") syncPeriodeLaporanHidden();
+        setTimeout(normalizeDatesInRekap, 60);
+      });
+    }
+  });
+})();
+</script>
 
 </body>
 </html>
