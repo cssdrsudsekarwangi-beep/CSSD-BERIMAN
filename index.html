@@ -12998,32 +12998,26 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
 (function() {
   function toDmy(txt) {
     if (!txt) return txt;
-    var out = txt.replace(/(20\d{2})[-\/](0[1-9]|1[0-2])[-\/](0[1-9]|[12]\d|3[01])/g, function(_, y, m, d) {
-      return d + "-" + m + "-" + y;
-    });
-    out = out.replace(/\b(0[1-9]|[12]\d|3[01])-(0[1-9]|1[0-2])-\s+(20\d{2})\b/g, "$1-$2-$3");
-    out = out.replace(/\b(0[1-9]|1[0-2])-(1[3-9]|2\d|3[01])-(20\d{2})\b/g, "$2-$1-$3");
-    return out;
+    return txt.replace(/(20\d{2})[-\/](0[1-9]|1[0-2])[-\/](0[1-9]|[12]\d|3[01])/g, "$3-$2-$1");
   }
-
   function sweepDates(root) {
     if (!root) return;
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
     var node;
     while ((node = walker.nextNode())) {
-      var parent = node.parentElement;
-      if (!parent || /^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION)$/i.test(parent.tagName)) continue;
-      var txt = node.nodeValue;
-      if (txt && (txt.indexOf("-") !== -1 || txt.indexOf("/") !== -1)) {
-        var next = toDmy(txt);
-        if (next !== txt) node.nodeValue = next;
+      var p = node.parentElement;
+      if (!p || /^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION)$/i.test(p.tagName)) continue;
+      var t = node.nodeValue;
+      if (t && (t.indexOf("-") !== -1 || t.indexOf("/") !== -1)) {
+        var next = toDmy(t);
+        if (next !== t) node.nodeValue = next;
       }
     }
   }
-
-  function runOnce() { try { sweepDates(document.body); } catch (e) {} }
-  document.addEventListener("DOMContentLoaded", runOnce, { once: true });
-  window.addEventListener("load", runOnce, { once: true });
+  document.addEventListener("DOMContentLoaded", function() {
+    sweepDates(document.body);
+    setTimeout(function() { sweepDates(document.body); }, 700);
+  }, { once: true });
 })();
 </script></script>
 
@@ -13064,44 +13058,52 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
     return "";
   }
 
+  function formatDmyInEl(el) {
+    var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null, false);
+    var node;
+    var reIso = /(20\d{2})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])/g;
+    while ((node = walker.nextNode())) {
+      var p = node.parentElement;
+      if (!p || /^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION)$/i.test(p.tagName)) continue;
+      var t = node.nodeValue;
+      if (t && t.indexOf("-") !== -1) {
+        var next = t.replace(reIso, "$3-$2-$1");
+        if (next !== t) node.nodeValue = next;
+      }
+    }
+  }
+
   function enrichKotorCards() {
     var box = document.getElementById("isiKotor") || document.getElementById("daftarKotor");
     if (!box) return;
-    var cards = box.querySelectorAll(".subcard-ui, .card-ui, [data-req-id], div");
-    cards.forEach(function(el) {
-      if (el.dataset && el.dataset.cssdKonfDone) return;
-      var txt = el.innerText || "";
-      if (txt.indexOf("Petugas Ruangan Pemohon:") !== -1 && txt.indexOf("Penerima Ruangan:") !== -1 && txt.indexOf("Konfirmasi CSSD") === -1) {
+    formatDmyInEl(box);
+    var nodes = box.querySelectorAll("div, p");
+    nodes.forEach(function(el) {
+      var txt = el.textContent || "";
+      if (txt.indexOf("Penerima Ruangan:") !== -1 && el.children.length <= 3 && !el.querySelector(".cssd-konf-badge")) {
+        var parentCard = el.parentElement;
+        var cardTxt = parentCard ? (parentCard.textContent || "") : txt;
         var recName = "";
         if (typeof state !== "undefined" && Array.isArray(state.permintaan)) {
-          var mReq = txt.match(/REQ-[A-Z0-9-]+/i);
+          var mReq = cardTxt.match(/REQ-[A-Z0-9-]+/i);
           if (mReq) {
-            var found = state.permintaan.find(function(r) { return String(r.kode || r.reqId || r.id || "").indexOf(mReq[0]) !== -1; });
+            var found = state.permintaan.find(function(r) {
+              return String(r.kode || r.reqId || r.id || "").indexOf(mReq[0]) !== -1;
+            });
             if (found) recName = found.petugasKonfirmasiCssd || found.dikonfirmasiCssd || found.petugasCssd || "";
           }
         }
         var labelNama = recName || getCssdUserName() || "-";
-        var target = Array.from(el.querySelectorAll("div, p, span")).find(function(n) {
-          return n.children.length <= 2 && (n.textContent || "").indexOf("Penerima Ruangan:") !== -1;
-        });
-        if (target && !target.querySelector(".cssd-konf-badge")) {
-          var span = document.createElement("div");
-          span.className = "cssd-konf-badge";
-          span.style.cssText = "margin-top:4px;font-size:12px;color:#0f766e;font-weight:600;";
-          span.textContent = "Konfirmasi CSSD: " + labelNama;
-          target.appendChild(span);
-          if (el.dataset) el.dataset.cssdKonfDone = "1";
-        }
+        var span = document.createElement("div");
+        span.className = "cssd-konf-badge";
+        span.style.cssText = "margin-top:4px;font-size:12px;color:#0f766e;font-weight:700;";
+        span.textContent = "Konfirmasi CSSD: " + labelNama;
+        el.appendChild(span);
       }
     });
   }
 
-  document.addEventListener("DOMContentLoaded", function() {
-    setTimeout(enrichKotorCards, 600);
-  }, { once: true });
-  window.addEventListener("load", function() {
-    setTimeout(enrichKotorCards, 900);
-  }, { once: true });
+  setInterval(enrichKotorCards, 800);
 })();
 </script>
 
