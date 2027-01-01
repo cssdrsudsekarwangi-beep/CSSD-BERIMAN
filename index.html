@@ -13021,18 +13021,9 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
     }
   }
 
-  var t = null;
-  function scheduleSweep() {
-    if (t) clearTimeout(t);
-    t = setTimeout(function() {
-      try { sweepDates(document.body); } catch (e) {}
-    }, 150);
-  }
-
-  document.addEventListener("DOMContentLoaded", scheduleSweep, { once: true });
-  window.addEventListener("load", scheduleSweep, { once: true });
-  document.addEventListener("click", scheduleSweep, true);
-  document.addEventListener("change", scheduleSweep, true);
+  function runOnce() { try { sweepDates(document.body); } catch (e) {} }
+  document.addEventListener("DOMContentLoaded", runOnce, { once: true });
+  window.addEventListener("load", runOnce, { once: true });
 })();
 </script></script>
 
@@ -13056,6 +13047,61 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
       } catch (e) {}
     }
   });
+})();
+</script>
+
+
+<script id="cssd-kotor-konfirmasi-label-guard">
+(function() {
+  function getCssdUserName() {
+    if (typeof getNamaPetugasCssdAktif === "function") {
+      var n = getNamaPetugasCssdAktif();
+      if (n) return n;
+    }
+    if (window.penggunaAktif) {
+      return window.penggunaAktif.nama || window.penggunaAktif.username || "";
+    }
+    return "";
+  }
+
+  function enrichKotorCards() {
+    var box = document.getElementById("isiKotor") || document.getElementById("daftarKotor");
+    if (!box) return;
+    var cards = box.querySelectorAll(".subcard-ui, .card-ui, [data-req-id], div");
+    cards.forEach(function(el) {
+      if (el.dataset && el.dataset.cssdKonfDone) return;
+      var txt = el.innerText || "";
+      if (txt.indexOf("Petugas Ruangan Pemohon:") !== -1 && txt.indexOf("Penerima Ruangan:") !== -1 && txt.indexOf("Konfirmasi CSSD") === -1) {
+        var recName = "";
+        if (typeof state !== "undefined" && Array.isArray(state.permintaan)) {
+          var mReq = txt.match(/REQ-[A-Z0-9-]+/i);
+          if (mReq) {
+            var found = state.permintaan.find(function(r) { return String(r.kode || r.reqId || r.id || "").indexOf(mReq[0]) !== -1; });
+            if (found) recName = found.petugasKonfirmasiCssd || found.dikonfirmasiCssd || found.petugasCssd || "";
+          }
+        }
+        var labelNama = recName || getCssdUserName() || "-";
+        var target = Array.from(el.querySelectorAll("div, p, span")).find(function(n) {
+          return n.children.length <= 2 && (n.textContent || "").indexOf("Penerima Ruangan:") !== -1;
+        });
+        if (target && !target.querySelector(".cssd-konf-badge")) {
+          var span = document.createElement("div");
+          span.className = "cssd-konf-badge";
+          span.style.cssText = "margin-top:4px;font-size:12px;color:#0f766e;font-weight:600;";
+          span.textContent = "Konfirmasi CSSD: " + labelNama;
+          target.appendChild(span);
+          if (el.dataset) el.dataset.cssdKonfDone = "1";
+        }
+      }
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", function() {
+    setTimeout(enrichKotorCards, 600);
+  }, { once: true });
+  window.addEventListener("load", function() {
+    setTimeout(enrichKotorCards, 900);
+  }, { once: true });
 })();
 </script>
 
