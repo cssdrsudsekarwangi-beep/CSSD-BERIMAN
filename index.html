@@ -13078,20 +13078,22 @@ ule);
     if (window.penggunaAktif) {
       return window.penggunaAktif.nama || window.penggunaAktif.username || "";
     }
+    var lbl = document.getElementById("labelPetugasProses") || document.getElementById("namaPetugasLogin");
+    if (lbl && (lbl.textContent || "").trim()) return lbl.textContent.trim();
     return "";
   }
+
   function enrichKotorCards() {
-    var box = document.getElementById("isiKotor") || document.getElementById("daftarKotor");
-    if (!box) return;
-    var nodes = box.querySelectorAll("div, p");
-    nodes.forEach(function(el) {
+    var root = document.getElementById("isiKotor") || document.getElementById("daftarKotor") || document.body;
+    if (!root) return;
+    var candidates = root.querySelectorAll("div, p");
+    for (var i = 0; i < candidates.length; i++) {
+      var el = candidates[i];
       var txt = el.textContent || "";
-      if (txt.indexOf("Penerima Ruangan:") !== -1 && el.children.length <= 3 && !el.querySelector(".cssd-konf-badge")) {
-        var parentCard = el.parentElement;
-        var cardTxt = parentCard ? (parentCard.textContent || "") : txt;
+      if (txt.indexOf("Penerima Ruangan:") !== -1 && txt.indexOf("Petugas Ruangan Pemohon:") !== -1 && !el.querySelector(".cssd-konf-badge")) {
         var recName = "";
         if (typeof state !== "undefined" && Array.isArray(state.permintaan)) {
-          var mReq = cardTxt.match(/REQ-[A-Z0-9-]+/i);
+          var mReq = txt.match(/REQ-[A-Z0-9-]+/i);
           if (mReq) {
             var found = state.permintaan.find(function(r) {
               return String(r.kode || r.reqId || r.id || "").indexOf(mReq[0]) !== -1;
@@ -13099,16 +13101,18 @@ ule);
             if (found) recName = found.petugasKonfirmasiCssd || found.dikonfirmasiCssd || found.petugasCssd || "";
           }
         }
-        var labelNama = recName || getCssdUserName() || "-";
-        var span = document.createElement("div");
-        span.className = "cssd-konf-badge";
-        span.style.cssText = "margin-top:4px;font-size:12px;color:#0f766e;font-weight:700;";
-        span.textContent = "Konfirmasi CSSD: " + labelNama;
-        el.appendChild(span);
+        var labelNama = recName || getCssdUserName() || "Petugas CSSD";
+        var badge = document.createElement("div");
+        badge.className = "cssd-konf-badge";
+        badge.style.cssText = "margin-top:4px;font-size:12px;color:#0f766e;font-weight:700;";
+        badge.textContent = "Konfirmasi CSSD: " + labelNama;
+        el.appendChild(badge);
       }
-    });
+    }
   }
-  setInterval(enrichKotorCards, 2500);
+
+  document.addEventListener("DOMContentLoaded", enrichKotorCards, { once: true });
+  setInterval(enrichKotorCards, 900);
 })();
 </script>
 
