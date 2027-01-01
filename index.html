@@ -13027,7 +13027,7 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
     obs.observe(document.body, { childList: true, subtree: true });
   }, { once: true });
 })();
-</script>ule);
+ule);
     obs.observe(document.body, { childList: true, subtree: true });
   }, { once: true });
 })();
@@ -13098,6 +13098,30 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
     });
   }
   setInterval(enrichKotorCards, 2500);
+})();
+</script>
+
+
+<script id="cssd-uji-mutu-dmy-guard">
+(function() {
+  function fixUjiMutuDate() {
+    var box = document.getElementById("isiUjiMutu");
+    if (!box) return;
+    var walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT, null, false);
+    var node;
+    while ((node = walker.nextNode())) {
+      var p = node.parentElement;
+      if (!p || /^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION)$/i.test(p.tagName)) continue;
+      var t = node.nodeValue;
+      if (t && /(20\d{2})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])/.test(t)) {
+        node.nodeValue = t.replace(/(20\d{2})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])/g, "$3-$2-$1");
+      }
+    }
+  }
+  document.addEventListener("DOMContentLoaded", fixUjiMutuDate, { once: true });
+  document.addEventListener("click", function() {
+    setTimeout(fixUjiMutuDate, 120);
+  }, true);
 })();
 </script>
 
