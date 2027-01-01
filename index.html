@@ -13000,7 +13000,7 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
     if (!txt) return txt;
     return txt.replace(/(20\d{2})[-\/](0[1-9]|1[0-2])[-\/](0[1-9]|[12]\d|3[01])/g, "$3-$2-$1");
   }
-  function sweepDates(root) {
+  function sweepTarget(root) {
     if (!root) return;
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
     var node;
@@ -13014,9 +13014,20 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
       }
     }
   }
+  var timer = null;
+  function sweepAll() {
+    ["isiLaporan", "isiKotor", "isiPermintaanRuangan", "isiNonInventaris", "isiPengambilanNonInv", "isiProsesCssd", "isiOka", "isiSuhu", "isiMutu", "isiReuse", "isiLinen", "isiUjiMutu"].forEach(function(id) {
+      sweepTarget(document.getElementById(id));
+    });
+  }
+  function schedule() {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(sweepAll, 250);
+  }
   document.addEventListener("DOMContentLoaded", function() {
-    sweepDates(document.body);
-    setTimeout(function() { sweepDates(document.body); }, 700);
+    sweepAll();
+    var obs = new MutationObserver(schedule);
+    obs.observe(document.body, { childList: true, subtree: true });
   }, { once: true });
 })();
 </script></script>
@@ -13057,26 +13068,9 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
     }
     return "";
   }
-
-  function formatDmyInEl(el) {
-    var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null, false);
-    var node;
-    var reIso = /(20\d{2})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])/g;
-    while ((node = walker.nextNode())) {
-      var p = node.parentElement;
-      if (!p || /^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION)$/i.test(p.tagName)) continue;
-      var t = node.nodeValue;
-      if (t && t.indexOf("-") !== -1) {
-        var next = t.replace(reIso, "$3-$2-$1");
-        if (next !== t) node.nodeValue = next;
-      }
-    }
-  }
-
   function enrichKotorCards() {
     var box = document.getElementById("isiKotor") || document.getElementById("daftarKotor");
     if (!box) return;
-    formatDmyInEl(box);
     var nodes = box.querySelectorAll("div, p");
     nodes.forEach(function(el) {
       var txt = el.textContent || "";
@@ -13102,8 +13096,7 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
       }
     });
   }
-
-  setInterval(enrichKotorCards, 800);
+  setInterval(enrichKotorCards, 2500);
 })();
 </script>
 
