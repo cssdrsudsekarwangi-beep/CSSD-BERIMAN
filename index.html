@@ -13125,17 +13125,33 @@ ule);
   function saveMap(m) {
     try { localStorage.setItem(MAP_KEY, JSON.stringify(m)); } catch (e) {}
   }
+  function currentCssdName() {
+    if (typeof getNamaPetugasCssdAktif === "function") {
+      var n = getNamaPetugasCssdAktif();
+      if (n) return String(n).trim();
+    }
+    if (typeof penggunaAktif !== "undefined" && penggunaAktif) {
+      var n2 = penggunaAktif.nama || penggunaAktif.username || "";
+      if (n2) return String(n2).trim();
+    }
+    if (window.penggunaAktif) {
+      var n3 = window.penggunaAktif.nama || window.penggunaAktif.username || "";
+      if (n3) return String(n3).trim();
+    }
+    var el = document.getElementById("labelPetugasProses") || document.getElementById("namaPetugasLogin");
+    if (el && (el.textContent || "").trim()) return el.textContent.trim();
+    return "";
+  }
   async function persistConfirmerToFirestore(reqCode, nama) {
     try {
       if (typeof firebaseDb === "undefined" || !firebaseDb || !reqCode || !nama) return;
       var fs = await import("https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js");
       var cols = ["permintaan_ruangan", "pengembalian_kotor"];
       for (var i = 0; i < cols.length; i++) {
-        var colName = cols[i];
-        var qSnap = await fs.getDocs(fs.collection(firebaseDb, colName));
+        var qSnap = await fs.getDocs(fs.collection(firebaseDb, cols[i]));
         qSnap.forEach(function(docSnap) {
           var d = docSnap.data() || {};
-          var key = String(d.kode || d.reqId || d.kodeReq || docSnap.id || "");
+          var key = String(d.kode || d.reqId || d.kodeReq || d.requestCode || docSnap.id || "");
           if (key.toUpperCase().indexOf(reqCode.toUpperCase()) !== -1) {
             fs.setDoc(docSnap.ref, { petugasKonfirmasiCssd: nama }, { merge: true }).catch(function() {});
           }
@@ -13150,18 +13166,18 @@ ule);
     var label = (btn.textContent || "").trim();
     if (!/konfirmasi/i.test(label) || /alat kotor/i.test(label)) return;
     var card = btn.closest(".subcard-ui, .card-ui, [data-req-id]") || btn.parentElement;
-    if (!card) return;
-    var mReq = (card.textContent || "").match(/REQ-[A-Z0-9-]+/i);
-    if (!mReq) return;
-    var nama = (typeof getNamaPetugasCssdAktif === "function" ? getNamaPetugasCssdAktif() : "") ||
-               (typeof penggunaAktif !== "undefined" && penggunaAktif && (penggunaAktif.nama || penggunaAktif.username)) ||
-               (window.penggunaAktif && (window.penggunaAktif.nama || window.penggunaAktif.username)) || "";
+    var mReq = card ? (card.textContent || "").match(/REQ-[A-Z0-9-]+/i) : null;
+    var nama = currentCssdName();
     if (!nama) return;
-    var code = mReq[0].toUpperCase();
     var map = loadMap();
-    map[code] = nama;
+    if (mReq) {
+      var code = mReq[0].toUpperCase();
+      map[code] = nama;
+      saveMap(map);
+      persistConfirmerToFirestore(code, nama);
+    }
+    map["__LAST__"] = nama;
     saveMap(map);
-    persistConfirmerToFirestore(code, nama);
   }, true);
 
   setInterval(function() {
@@ -13175,12 +13191,19 @@ ule);
       if (!/Konfirmasi CSSD:\s*-\s*$/i.test((el.textContent || "").trim())) continue;
       var card = el.closest(".subcard-ui, .card-ui, [data-req-id]") || el.parentElement;
       var mReq = card ? (card.textContent || "").match(/REQ-[A-Z0-9-]+/i) : null;
-      var nama = (mReq && map[mReq[0].toUpperCase()]) || "";
+      var code = mReq ? mReq[0].toUpperCase() : "";
+      var nama = (code && map[code]) || "";
+      if (!nama && typeof state !== "undefined" && Array.isArray(state.permintaan) && code) {
+        var found = state.permintaan.find(function(r) {
+          return String(r.kode || r.reqId || r.id || "").toUpperCase().indexOf(code) !== -1;
+        });
+        if (found) nama = found.petugasKonfirmasiCssd || found.dikonfirmasiCssd || found.petugasCssd || "";
+      }
       if (nama) {
         el.innerHTML = "Konfirmasi CSSD: <strong>" + nama + "</strong>";
       }
     }
-  }, 1500);
+  }, 1000);
 })();
 </script>
 
