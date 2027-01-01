@@ -8245,6 +8245,7 @@ window.renderPenerimaanCssd = function(){
           <span class="pill-ui pill-wait">Belum Kembali / Parsial</span>
         </div>
         <div class="muted-ui">Petugas Ruangan Pemohon: <strong>${r.pemohon || "-"}</strong>${r.petugasPenerima ? ` • Penerima Ruangan: <strong>${r.petugasPenerima}</strong>` : ""}</div>
+        <div class="muted-ui" style="margin-top:2px;">Konfirmasi CSSD: <strong>${r.petugasKonfirmasiCssd || r.dikonfirmasiCssd || r.petugasCssd || (window.penggunaAktif && (window.penggunaAktif.nama || window.penggunaAktif.username)) || "-"}</strong></div>
         <div class="kotor-parsial-box">
           ${parsialRowsHtml}
         </div>
@@ -13068,74 +13069,6 @@ ule);
 </script>
 
 
-<script id="cssd-kotor-konfirmasi-label-guard">
-(function() {
-  function getCssdUserName() {
-    if (typeof getNamaPetugasCssdAktif === "function") {
-      var n = getNamaPetugasCssdAktif();
-      if (n) return n;
-    }
-    if (window.penggunaAktif) {
-      return window.penggunaAktif.nama || window.penggunaAktif.username || "";
-    }
-    var lbl = document.getElementById("labelPetugasProses") || document.getElementById("namaPetugasLogin");
-    if (lbl && (lbl.textContent || "").trim()) return lbl.textContent.trim();
-    return "";
-  }
-
-  function cleanDuplicateBadges(root) {
-    if (!root) return;
-    var badges = root.querySelectorAll(".cssd-konf-badge");
-    for (var i = 0; i < badges.length; i++) {
-      var b = badges[i];
-      var host = b.closest(".subcard-ui, .card-ui, [data-req-id]") || b.parentElement;
-      if (!host) continue;
-      var sameHost = host.querySelectorAll(".cssd-konf-badge");
-      for (var j = 1; j < sameHost.length; j++) {
-        sameHost[j].remove();
-      }
-    }
-  }
-
-  function enrichKotorCards() {
-    var root = document.getElementById("isiKotor") || document.getElementById("daftarKotor");
-    if (!root) return;
-    cleanDuplicateBadges(root);
-
-    var lines = root.querySelectorAll(".muted-ui");
-    for (var i = 0; i < lines.length; i++) {
-      var line = lines[i];
-      var txt = line.textContent || "";
-      if (txt.indexOf("Petugas Ruangan Pemohon:") === -1) continue;
-      if (line.nextElementSibling && line.nextElementSibling.classList && line.nextElementSibling.classList.contains("cssd-konf-badge")) continue;
-
-      var card = line.closest(".subcard-ui, .card-ui, [data-req-id]") || line.parentElement;
-      if (card && card.querySelector(".cssd-konf-badge")) continue;
-
-      var cardTxt = card ? (card.textContent || "") : txt;
-      var recName = "";
-      if (typeof state !== "undefined" && Array.isArray(state.permintaan)) {
-        var mReq = cardTxt.match(/REQ-[A-Z0-9-]+/i);
-        if (mReq) {
-          var found = state.permintaan.find(function(r) {
-            return String(r.kode || r.reqId || r.id || "").indexOf(mReq[0]) !== -1;
-          });
-          if (found) recName = found.petugasKonfirmasiCssd || found.dikonfirmasiCssd || found.petugasCssd || "";
-        }
-      }
-      var labelNama = recName || getCssdUserName() || "Petugas CSSD";
-      var badge = document.createElement("div");
-      badge.className = "cssd-konf-badge muted-ui";
-      badge.style.marginTop = "2px";
-      badge.textContent = "Konfirmasi CSSD: " + labelNama;
-      line.insertAdjacentElement("afterend", badge);
-    }
-  }
-
-  document.addEventListener("DOMContentLoaded", enrichKotorCards, { once: true });
-  setInterval(enrichKotorCards, 1500);
-})();
-</script>
 
 
 <script id="cssd-uji-mutu-dmy-guard">
