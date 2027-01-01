@@ -3162,23 +3162,6 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
   body.printing-qr .qr-token{font-size:15px !important;font-weight:800 !important;color:#0f172a !important;letter-spacing:.6px !important;margin-top:6px !important;}
 }
 </style>
-
-<style id="cssd-reuse-print-fix">
-@media print {
-  #tabelRekapMonitoringReuse {
-    min-width: 0 !important;
-    width: 100% !important;
-    font-size: 9.5px !important;
-  }
-  #tabelRekapMonitoringReuse th,
-  #tabelRekapMonitoringReuse td {
-    padding: 4px 6px !important;
-    border: 1px solid #9ca3af !important;
-    word-break: break-word !important;
-  }
-}
-</style>
-
 </head>
 
 <body>
@@ -3685,7 +3668,6 @@ hr{border:0;border-top:1px solid #e6efeb;margin:20px 0;}
           <div class="field-ui">
             <label for="jenisSterilisasiSelect">Jenis Sterilisasi</label>
             <select id="jenisSterilisasiSelect" required>
-              <option value="" selected disabled>Pilih jenis sterilisasi</option>
               <option value="Suhu Tinggi">Suhu Tinggi</option>
               <option value="Suhu Rendah">Suhu Rendah</option>
               <option value="Desinfeksi Tingkat Tinggi">Desinfeksi Tingkat Tinggi</option>
@@ -5407,12 +5389,11 @@ function isiDropdownPeriodeBulanTahunBerjalan(selectedYm = ""){
   const sel = document.getElementById("periodeLaporan");
   if(!sel) return;
   const tahun = getTahunBerjalan();
-  const targetYm = (selectedYm && (selectedYm.startsWith(tahun + "-") || selectedYm === "2026-12")) ? selectedYm : getBulanBerjalanYm();
-  const prevOpt = `<option value="2026-12">Desember 2026</option>`;
-  sel.innerHTML = prevOpt + NAMA_BULAN_LIST.map((namaBulan, idx) => {
+  const targetYm = selectedYm && selectedYm.startsWith(tahun + "-") ? selectedYm : getBulanBerjalanYm();
+  sel.innerHTML = NAMA_BULAN_LIST.map((namaBulan, idx) => {
     const mm = String(idx + 1).padStart(2, "0");
     const ym = `${tahun}-${mm}`;
-    return `<option value="${ym}">${namaBulan} ${tahun}</option>`;
+    return `<option value="${ym}">${namaBulan}</option>`;
   }).join("");
   sel.value = targetYm;
 }
@@ -5833,18 +5814,6 @@ async function pastikanCreatedAtMsDokumenLama(){
   }
 }
 
-
-window.__cssdRealtimeUnsubs = window.__cssdRealtimeUnsubs || [];
-window.__cssdRealtimePaused = false;
-window.__cssdRegisterUnsub = function(fn){
-  if (typeof fn === "function") window.__cssdRealtimeUnsubs.push(fn);
-};
-window.__cssdClearUnsubs = function(){
-  while (window.__cssdRealtimeUnsubs.length) {
-    const fn = window.__cssdRealtimeUnsubs.pop();
-    try { fn(); } catch (e) {}
-  }
-};
 function attachRealtimeListeners(){
   if(listenersAttached || !firebaseDb || !MASTER_KATALOG_DOC) return;
   listenersAttached = true;
@@ -8711,13 +8680,7 @@ window.submitProsesSterilisasi = async function(e){
   const jam = nowJamWib();
   const tanggal = todayISO();
   const petugasCssd = getNamaPetugasCssdAktif();
-  const jenisSterilisasiEl = document.getElementById("jenisSterilisasiSelect");
-  const jenisSterilisasi = (jenisSterilisasiEl?.value || "").trim();
-  if (!jenisSterilisasi) {
-    alert("Silakan pilih Jenis Sterilisasi terlebih dahulu.");
-    jenisSterilisasiEl?.focus();
-    return;
-  }
+  const jenisSterilisasi = document.getElementById("jenisSterilisasiSelect")?.value || "Suhu Tinggi";
   const catatan = (document.getElementById("sterilCatatanInput")?.value || "").trim();
   const totalAlatSteril = collected.reduce((acc, it) => acc + Math.max(0, Number(it.jumlah || 0)), 0);
   const tapeMode = document.getElementById("tapeIndikatorSelect")?.value || "semua";
@@ -8761,8 +8724,6 @@ window.submitProsesSterilisasi = async function(e){
   const tapeQty = document.getElementById("tapeIndikatorQtyInput");
   if(tapeQty) tapeQty.value = "";
   toggleTapeIndikatorQty();
-  const jenisSelReset = document.getElementById("jenisSterilisasiSelect");
-  if(jenisSelReset) jenisSelReset.selectedIndex = 0;
   if(pesanEl) pesanEl.textContent = `✓ Proses sterilisasi (${jenisSterilisasi}) tersimpan ke Laporan & Rekap oleh ${petugasCssd} • ${jam}.`;
 };
 
@@ -12874,210 +12835,6 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
 
 
 
-
-
-<script id="cssd-jenis-steril-reset-guard">
-(function() {
-  function resetJenisSteril() {
-    var sel = document.getElementById("jenisSterilisasiSelect");
-    if (sel) {
-      sel.selectedIndex = 0;
-      sel.value = "";
-    }
-  }
-  document.addEventListener("DOMContentLoaded", resetJenisSteril);
-  window.addEventListener("pageshow", resetJenisSteril);
-  var origReset = HTMLFormElement.prototype.reset;
-  HTMLFormElement.prototype.reset = function() {
-    var res = origReset.apply(this, arguments);
-    if (this && this.id === "formProsesSterilisasi") {
-      resetJenisSteril();
-    }
-    return res;
-  };
-})();
-</script>
-
-
-<script id="cssd-read-throttle-guard">
-(function() {
-  // Non-destructive read-reduction guard:
-  // When tab is hidden for > 20s, pause Firestore network sync briefly to avoid idle listener churn,
-  // and resume cleanly when visible again. Does not remove or alter existing app features.
-  var hideTimer = null;
-  var pausedByHidden = false;
-  function pauseSync() {
-    try {
-      if (pausedByHidden) return;
-      var db = window.db || window.__cssdDb;
-      if (db && typeof db._delegate !== "undefined") return;
-      pausedByHidden = true;
-      window.__cssdRealtimePaused = true; window.dispatchEvent(new CustomEvent("cssd:visibility-paused"));
-    } catch (e) {}
-  }
-  function resumeSync() {
-    if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
-    if (!pausedByHidden) return;
-    pausedByHidden = false;
-    try {
-      window.__cssdRealtimePaused = false; window.dispatchEvent(new CustomEvent("cssd:visibility-resumed"));
-    } catch (e) {}
-  }
-  document.addEventListener("visibilitychange", function() {
-    if (document.hidden) {
-      hideTimer = setTimeout(pauseSync, 20000);
-    } else {
-      resumeSync();
-    }
-  });
-})();
-</script>
-
-
-<script id="cssd-auto-release-sesi-guard">
-(function() {
-  var releasing = false;
-  async function releaseOwnSessionIfOwned() {
-    if (releasing) return;
-    try {
-      if (typeof currentSession === "undefined" || !currentSession || currentSession.type !== "cssd") return;
-      var uname = (currentSession.username || currentSession.nama || "").toString().trim().toLowerCase();
-      if (!uname || typeof firebaseDb === "undefined" || !firebaseDb) return;
-      if (typeof hentikanGuardSesiPetugas === "function") hentikanGuardSesiPetugas();
-      var fs = await import("https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js");
-      var myDeviceId = (typeof getDeviceId === "function") ? getDeviceId() : "";
-      var ref = fs.doc(fs.db || firebaseDb, "sesi_petugas", uname);
-      var snap = await fs.getDoc(ref);
-      if (snap.exists()) {
-        var d = snap.data() || {};
-        if (!myDeviceId || !d.deviceId || d.deviceId === myDeviceId) {
-          releasing = true;
-          await fs.deleteDoc(ref);
-        }
-      }
-    } catch (e) {} finally {
-      releasing = false;
-    }
-  }
-
-  async function reattachSessionIfNeeded() {
-    try {
-      if (typeof currentSession === "undefined" || !currentSession || currentSession.type !== "cssd") return;
-      var uname = (currentSession.username || currentSession.nama || "").toString().trim().toLowerCase();
-      if (uname && typeof aktifkanSingleSessionLock === "function") {
-        await aktifkanSingleSessionLock(uname);
-      }
-    } catch (e) {}
-  }
-
-  document.addEventListener("visibilitychange", function() {
-    if (document.hidden) {
-      releaseOwnSessionIfOwned();
-    } else {
-      reattachSessionIfNeeded();
-    }
-  });
-  window.addEventListener("pagehide", function() {
-    releaseOwnSessionIfOwned();
-  });
-})();
-</script>
-
-
-
-
-<script id="cssd-date-and-room-color-guard">
-(function() {
-  // Deterministic soft color palette per ruangan (keeps text high-contrast & legible)
-  var ROOM_PALETTE = [
-    { bg: "#eff6ff", border: "#3b82f6", text: "#1d4ed8" },
-    { bg: "#fdf2f8", border: "#ec4899", text: "#be185d" },
-    { bg: "#ecfdf5", border: "#10b981", text: "#047857" },
-    { bg: "#fffbeb", border: "#f59e0b", text: "#b45309" },
-    { bg: "#f5f3ff", border: "#8b5cf6", text: "#6d28d9" },
-    { bg: "#f0fdfa", border: "#14b8a6", text: "#0f766e" },
-    { bg: "#fef2f2", border: "#ef4444", text: "#b91c1c" },
-    { bg: "#f8fafc", border: "#64748b", text: "#334155" }
-  ];
-
-  function hashRoom(name) {
-    var s = (name || "").toString().trim().toUpperCase();
-    var h = 0;
-    for (var i = 0; i < s.length; i++) {
-      h = ((h << 5) - h) + s.charCodeAt(i);
-      h |= 0;
-    }
-    return Math.abs(h) % ROOM_PALETTE.length;
-  }
-
-  function formatDatesInTextNodes(root) {
-    if (!root) return;
-    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
-    var node;
-    var reIso = /\b(20\d{2})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])\b/g;
-    while ((node = walker.nextNode())) {
-      var parent = node.parentElement;
-      if (!parent || /^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION)$/i.test(parent.tagName)) continue;
-      var txt = node.nodeValue;
-      if (txt && txt.indexOf("-") !== -1 && reIso.test(txt)) {
-        node.nodeValue = txt.replace(reIso, function(_, y, m, d) {
-          return d + "-" + m + "-" + y;
-        });
-      }
-      reIso.lastIndex = 0;
-    }
-  }
-
-  function colorizeRoomItems() {
-    var targets = document.querySelectorAll(
-      "#isiLaporan .subcard-ui > div, " +
-      "#isiLaporan tbody tr, " +
-      "#isiPermintaanRuangan .subcard-ui > div, " +
-      "#isiPenerimaanKotor .subcard-ui > div, " +
-      "#isiNonInventaris .subcard-ui > div, " +
-      "#isiPengambilanNonInv .subcard-ui > div"
-    );
-    targets.forEach(function(el) {
-      if (el.querySelector("table") || el.tagName === "THEAD") return;
-      var text = (el.innerText || "").trim();
-      if (!text) return;
-      var firstLine = text.split("\n")[0] || "";
-      var roomMatch = firstLine.match(/^([A-Z0-9][A-Z0-9\s\-\/\.]{1,28}?)(?:\s+[—•\-]|\s+\d{2}-\d{2}-20\d{2}|$)/i);
-      var room = roomMatch ? roomMatch[1].trim() : "";
-      if (!room || /^(NO|TANGGAL|PETUGAS|PERIODE|TOTAL|LIHAT SELANJUTNYA)/i.test(room)) return;
-      var pal = ROOM_PALETTE[hashRoom(room)];
-      if (el.tagName === "TR") {
-        el.style.borderLeft = "4px solid " + pal.border;
-        el.style.backgroundColor = pal.bg;
-      } else {
-        el.style.borderLeft = "4px solid " + pal.border;
-        el.style.backgroundColor = pal.bg;
-        el.style.borderRadius = "10px";
-        el.style.paddingLeft = "10px";
-      }
-    });
-  }
-
-  var timer = null;
-  function runPass() {
-    try {
-      formatDatesInTextNodes(document.body);
-      colorizeRoomItems();
-    } catch (e) {}
-  }
-
-  var observer = new MutationObserver(function() {
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(runPass, 120);
-  });
-
-  document.addEventListener("DOMContentLoaded", function() {
-    runPass();
-    observer.observe(document.body, { childList: true, subtree: true });
-  });
-  setInterval(runPass, 2000);
-})();
-</script>
 
 </body>
 </html>
