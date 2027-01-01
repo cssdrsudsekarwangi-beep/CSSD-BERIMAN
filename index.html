@@ -13005,6 +13005,7 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
     out = out.replace(/\b(0[1-9]|1[0-2])-(1[3-9]|2\d|3[01])-(20\d{2})\b/g, "$2-$1-$3");
     return out;
   }
+
   function sweepDates(root) {
     if (!root) return;
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
@@ -13019,10 +13020,19 @@ window.editVerifikasiMutu = async function(docId, rowIdx) {
       }
     }
   }
-  function run() { try { sweepDates(document.body); } catch (e) {} }
-  document.addEventListener("DOMContentLoaded", run, { once: true });
-  window.addEventListener("load", run, { once: true });
-  document.addEventListener("click", function() { queueMicrotask(run); }, true);
+
+  var t = null;
+  function scheduleSweep() {
+    if (t) clearTimeout(t);
+    t = setTimeout(function() {
+      try { sweepDates(document.body); } catch (e) {}
+    }, 150);
+  }
+
+  document.addEventListener("DOMContentLoaded", scheduleSweep, { once: true });
+  window.addEventListener("load", scheduleSweep, { once: true });
+  document.addEventListener("click", scheduleSweep, true);
+  document.addEventListener("change", scheduleSweep, true);
 })();
 </script></script>
 
